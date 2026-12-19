@@ -1,0 +1,278 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace LPD.Listener.Tunnels
+{
+    /// <summary>
+    /// Tunnel Microsoft dev tunnels via la CLI « devtunnel » (détectée dans le PATH, jamais embarquée).
+    /// Tunnel temporaire, accès anonyme : Dataverse ne s'authentifie pas auprès du tunnel, la sécurité repose sur la clé.
+    /// </summary>
+    public sealed class DevTunnelProvider : ITunnelProvider
+    {
+        public const string ExecutableName = "devtunnel.exe";
+        public const string InstallUrl = "https://learn.microsoft.com/azure/developer/dev-tunnels/get-started";
+
+        private static readonly Regex UrlPattern = new Regex(@"https://[A-Za-z0-9\-\.]+\.devtunnels\.ms(:\d+)?", RegexOptions.Compiled);
+        private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(60);
+
+        private readonly string _executablePath;
+        private Process _process;
+        private bool _closing;
+
+        public DevTunnelProvider(string executablePath)
+        {
+            _executablePath = executablePath ?? throw new ArgumentNullException(nameof(executablePath));
+        }
+
+        public string Name => "Microsoft dev tunnels";
+
+        public Uri PublicUrl { get; private set; }
+
+        public bool IsHealthy
+        {
+            get
+            {
+                try
+                {
+                    return _process != null && !_process.HasExited && PublicUrl != null;
+                }
+                catch (InvalidOperationException)
+                {
+                    return false;
+                }
+            }
+        }
+
+        public event EventHandler Lost;
+
+        public event Action<string> Output;
+
+        /// <summary>Chemin configuré s'il existe, sinon recherche dans le PATH et les emplacements d'installation usuels.</summary>
+        public static string FindExecutable(string configuredPath = null)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredPath) && File.Exists(configuredPath)) return configuredPath;
+
+            // PATH du processus, puis PATH enregistré : XrmToolBox lancé avant l'installation garde l'ancien PATH.
+            var paths = new[]
+            {
+                Environment.GetEnvironmentVariable("PATH"),
+                Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User),
+                Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)
+            };
+
+            var candidates = new List<string>();
+            foreach (var dir in paths.SelectMany(p => (p ?? string.Empty).Split(Path.PathSeparator)))
+            {
+                if (string.IsNullOrWhiteSpace(dir)) continue;
+                try
+                {
+                    candidates.Add(Path.Combine(Environment.ExpandEnvironmentVariables(dir.Trim().Trim('"')), ExecutableName));
+                }
+                catch (ArgumentException)
+                {
+                    // Entrée du PATH invalide.
+                }
+            }
+
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            candidates.Add(Path.Combine(localAppData, "Microsoft", "WinGet", "Links", ExecutableName));
+            candidates.Add(Path.Combine(localAppData, "Microsoft", "DevTunnels", ExecutableName));
+
+            var found = candidates.FirstOrDefault(File.Exists);
+            if (found != null) return found;
+
+            // Installation winget : WinGet\Packages\Microsoft.devtunnel_*\devtunnel.exe
+            var wingetPackages = Path.Combine(localAppData, "Microsoft", "WinGet", "Packages");
+            try
+            {
+                return Directory.Exists(wingetPackages)
+                    ? Directory.GetDirectories(wingetPackages, "Microsoft.devtunnel_*")
+                        .Select(d => Path.Combine(d, ExecutableName))
+                        .FirstOrDefault(File.Exists)
+                    : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Vrai si un compte est connecté à la CLI (prérequis de « devtunnel host »).</summary>
+        public async Task<bool> IsLoggedInAsync(CancellationToken cancellationToken)
+        {
+            var output = await RunToEndAsync("user show", cancellationToken).ConfigureAwait(false);
+            return output.IndexOf("Logged in as", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        /// <summary>Lance la connexion interactive (ouvre le navigateur).</summary>
+        public Process StartLogin() =>
+            Process.Start(new ProcessStartInfo(_executablePath, "user login") { UseShellExecute = true });
+
+        public Task<Uri> OpenAsync(int localPort, CancellationToken cancellationToken)
+        {
+            if (_process != null) throw new InvalidOperationException("Tunnel already open.");
+
+            var tcs = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var urls = new List<string>();
+            var log = new List<string>();
+
+            var process = new Process
+            {
+                StartInfo = new ProcessStartInfo(_executablePath, $"host -p {localPort} --allow-anonymous")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                },
+                EnableRaisingEvents = true
+            };
+
+            void OnLine(string line)
+            {
+                if (line == null) return;
+                Output?.Invoke(line);
+                lock (log)
+                {
+                    log.Add(line);
+                    foreach (Match match in UrlPattern.Matches(line))
+                    {
+                        if (match.Value.IndexOf("-inspect", StringComparison.OrdinalIgnoreCase) < 0) urls.Add(match.Value);
+                    }
+
+                    if (urls.Count > 0 && (line.IndexOf("Ready to accept connections", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                           line.IndexOf("Connect via browser", StringComparison.OrdinalIgnoreCase) >= 0))
+                    {
+                        tcs.TrySetResult(new Uri(ChooseUrl(urls, localPort)));
+                    }
+                }
+            }
+
+            process.OutputDataReceived += (s, e) => OnLine(e.Data);
+            process.ErrorDataReceived += (s, e) => OnLine(e.Data);
+            process.Exited += (s, e) =>
+            {
+                string details;
+                lock (log) details = string.Join(Environment.NewLine, log.Skip(Math.Max(0, log.Count - 10)));
+
+                if (tcs.TrySetException(new TunnelException("The devtunnel CLI stopped before opening the tunnel." +
+                                                             (details.Length > 0 ? Environment.NewLine + details : string.Empty))))
+                {
+                    return;
+                }
+                if (!_closing) Lost?.Invoke(this, EventArgs.Empty);
+            };
+
+            try
+            {
+                process.Start();
+            }
+            catch (Exception ex)
+            {
+                throw new TunnelException($"Could not start {_executablePath}: {ex.Message}", ex);
+            }
+
+            _process = process;
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+
+            return WaitForUrl(tcs.Task, cancellationToken);
+        }
+
+        private async Task<Uri> WaitForUrl(Task<Uri> urlTask, CancellationToken cancellationToken)
+        {
+            var timeout = Task.Delay(OpenTimeout, cancellationToken);
+            if (await Task.WhenAny(urlTask, timeout).ConfigureAwait(false) != urlTask)
+            {
+                await CloseAsync().ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                throw new TunnelException("The tunnel did not provide a public URL in time.");
+            }
+
+            PublicUrl = await urlTask.ConfigureAwait(false);
+            return PublicUrl;
+        }
+
+        /// <summary>Préfère l'URL sans port explicite (https://xxxx-5055.region.devtunnels.ms).</summary>
+        internal static string ChooseUrl(IReadOnlyCollection<string> urls, int port)
+        {
+            return urls.FirstOrDefault(u => u.IndexOf("-" + port + ".", StringComparison.Ordinal) >= 0 && !Regex.IsMatch(u, @"\.ms:\d+$"))
+                   ?? urls.FirstOrDefault(u => !Regex.IsMatch(u, @"\.ms:\d+$"))
+                   ?? urls.First();
+        }
+
+        public Task CloseAsync()
+        {
+            _closing = true;
+            var process = _process;
+            _process = null;
+            PublicUrl = null;
+
+            if (process == null) return Task.CompletedTask;
+
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill();
+                    process.WaitForExit(5000);
+                }
+            }
+            catch (Exception)
+            {
+                // Processus déjà arrêté.
+            }
+            finally
+            {
+                process.Dispose();
+            }
+            return Task.CompletedTask;
+        }
+
+        private async Task<string> RunToEndAsync(string arguments, CancellationToken cancellationToken)
+        {
+            using (var process = new Process
+            {
+                StartInfo = new ProcessStartInfo(_executablePath, arguments)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                }
+            })
+            {
+                process.Start();
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                var all = Task.WhenAll(stdout, stderr);
+
+                if (await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(30), cancellationToken)).ConfigureAwait(false) != all)
+                {
+                    try
+                    {
+                        process.Kill();
+                    }
+                    catch (Exception)
+                    {
+                    }
+                    cancellationToken.ThrowIfCancellationRequested();
+                    throw new TunnelException($"\"devtunnel {arguments}\" does not respond.");
+                }
+
+                return stdout.Result + Environment.NewLine + stderr.Result;
+            }
+        }
+
+        public void Dispose()
+        {
+            CloseAsync().GetAwaiter().GetResult();
+        }
+    }
+}

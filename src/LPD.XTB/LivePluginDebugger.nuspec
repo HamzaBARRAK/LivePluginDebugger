@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paquet pour la Tool Library XrmToolBox (spécification, section 22.1).
+  dotnet build -c Release, puis : nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=X.Y.Z
+  La version doit être identique à celle de l'assembly (Directory.Build.props).
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+  <metadata>
+    <id>LivePluginDebugger</id>
+    <version>$version$</version>
+    <title>Live Plugin Debugger</title>
+    <authors>Hamza BARRAK</authors>
+    <owners>Hamza BARRAK</owners>
+    <license type="expression">MIT</license>
+    <projectUrl>https://github.com/hamzabarrak/live-plugin-debugger</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/hamzabarrak/live-plugin-debugger/main/docs/icon.png</iconUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <description>Debug Dataverse plugins live in Visual Studio, as the operation happens: users, cloud flows, integrations and imports. A temporary webhook and twin steps send the real execution context to your machine; everything is removed when you stop.</description>
+    <summary>Live, step-by-step debugging of Dataverse plugins from XrmToolBox.</summary>
+    <releaseNotes>First version: Listen mode, comfortable / faithful fidelity, caller scope, capture and replay, execution timeline.</releaseNotes>
+    <tags>XrmToolBox Dataverse Dynamics365 Plugin Debugging</tags>
+    <dependencies>
+      <dependency id="XrmToolBox" version="1.2025.10.74" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="..\..\artifacts\Plugins\LivePluginDebugger.dll" target="lib\net48\Plugins" />
+    <file src="..\..\artifacts\Plugins\LivePluginDebugger\*.dll" target="lib\net48\Plugins\LivePluginDebugger" />
+    <file src="..\..\artifacts\Plugins\LivePluginDebugger\LPD.PluginHost.exe" target="lib\net48\Plugins\LivePluginDebugger" />
+    <file src="..\..\artifacts\Plugins\LivePluginDebugger\LPD.PluginHost.exe.config" target="lib\net48\Plugins\LivePluginDebugger" />
+  </files>
+</package>

@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Concurrent;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using LPD.Core.Pipe;
+using LPD.Core.Serialization;
+using LPD.Core.Service;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Xunit;
+
+namespace LPD.Tests
+{
+    /// <summary>Bout en bout local : XrmToolBox (simulé) ↔ pipe ↔ PluginHost.exe ↔ plugins de démonstration.</summary>
+    public class PluginHostTests : IAsyncLifetime
+    {
+        private static readonly string BaseDir = AppDomain.CurrentDomain.BaseDirectory;
+        private readonly ConcurrentQueue<TraceMessage> _traces = new ConcurrentQueue<TraceMessage>();
+        private readonly ConcurrentQueue<OrganizationRequest> _calls = new ConcurrentQueue<OrganizationRequest>();
+        private PluginHostClient _host;
+        private LoadResult _load;
+
+        public async Task InitializeAsync()
+        {
+            _host = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir);
+            _host.Trace += t => _traces.Enqueue(t);
+            _host.ServiceCallHandler = HandleCall;
+            await _host.StartAsync();
+            _load = await _host.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
+        }
+
+        public Task DisposeAsync()
+        {
+            _host.Dispose();
+            return Task.CompletedTask;
+        }
+
+        private ServiceCallResult HandleCall(ServiceCallMessage call)
+        {
+            var request = XrmSerializer.DeserializeRequest(call.RequestXml);
+            _calls.Enqueue(request);
+
+            OrganizationResponse response;
+            switch (request.RequestName)
+            {
+                case "Retrieve":
+                    var target = (EntityReference)request.Parameters["Target"];
+                    response = new OrganizationResponse { ResponseName = "Retrieve" };
+                    response.Results["Entity"] = new Entity(target.LogicalName, target.Id) { ["name"] = "Contoso", ["telephone1"] = "0102" };
+                    break;
+                case "RetrieveMultiple":
+                    response = new OrganizationResponse { ResponseName = "RetrieveMultiple" };
+                    response.Results["EntityCollection"] = new EntityCollection { Entities = { new Entity("contact", Guid.NewGuid()) } };
+                    break;
+                default:
+                    response = RequestClassifier.FakeResponse(request);
+                    break;
+            }
+            return new ServiceCallResult { ResponseXml = XrmSerializer.SerializeResponse(response) };
+        }
+
+        private Task<RunResult> Run(string typeName, string contextFile = "update-account-async.json", string unsecure = null, string secure = null) =>
+            _host.RunAsync(new RunRequest
+            {
+                RunId = Guid.NewGuid(),
+                TypeName = "LPD.DemoPlugins." + typeName,
+                UnsecureConfig = unsecure,
+                SecureConfig = secure,
+                ContextJson = File.ReadAllText(Path.Combine(BaseDir, "Samples", contextFile))
+            });
+
+        [Fact]
+        public void Load_lists_plugin_classes_and_checks_build()
+        {
+            Assert.True(_load.Success, _load.Error);
+            Assert.Contains(_load.PluginTypes, t => t.FullName == "LPD.DemoPlugins.AccountPreUpdatePlugin" && t.Constructor == "default");
+            Assert.Contains(_load.PluginTypes, t => t.FullName == "LPD.DemoPlugins.ConfigurationPlugin" && t.Constructor == "unsecure,secure");
+            Assert.DoesNotContain(_load.PluginTypes, t => t.FullName == "LPD.DemoPlugins.PluginBase");
+            Assert.True(_load.HasPdb);
+        }
+
+        [Fact]
+        public async Task Target_modification_is_visible_after_execution()
+        {
+            var result = await Run("AccountPreUpdatePlugin");
+
+            Assert.True(result.Success, result.StackTrace);
+            var after = ContextSerializer.Deserialize(result.ContextAfterJson);
+            Assert.StartsWith("Nom modifié", ((Entity)after.InputParameters["Target"]).GetAttributeValue<string>("description"));
+            Assert.Contains(_traces, t => t.Text.Contains("Description renseignée"));
+        }
+
+        [Fact]
+        public async Task Business_exception_is_reported()
+        {
+            var result = await Run("BusinessRulePlugin");
+
+            Assert.False(result.Success);
+            Assert.True(result.IsInvalidPluginExecution);
+            Assert.Contains("BLOCK", result.Message);
+        }
+
+        [Fact]
+        public async Task Service_calls_are_relayed_and_typed()
+        {
+            var result = await Run("RetrieveLoopPlugin");
+
+            Assert.True(result.Success, result.StackTrace);
+            Assert.Equal(3, _calls.Count(c => c.RequestName == "Retrieve"));
+            Assert.Single(_calls, c => c.RequestName == "RetrieveMultiple");
+            Assert.Contains(_traces, t => t.Text == "Contacts liés : 1");
+        }
+
+        [Fact]
+        public async Task Create_returns_id_from_handler()
+        {
+            var result = await Run("ContactPostCreatePlugin");
+
+            Assert.True(result.Success, result.StackTrace);
+            var trace = _traces.Single(t => t.Text.StartsWith("Tâche créée"));
+            Assert.True(RequestClassifier.IsFakeId(Guid.Parse(trace.Text.Split(':')[1].Trim())));
+        }
+
+        [Fact]
+        public async Task Configurations_reach_the_constructor()
+        {
+            var result = await Run("ConfigurationPlugin", unsecure: "clair", secure: "secret");
+
+            Assert.True(result.Success, result.StackTrace);
+            Assert.Contains(_traces, t => t.Text == "Configuration non sécurisée : clair");
+            Assert.Contains(_traces, t => t.Text == "Configuration sécurisée : 6 caractères");
+        }
+
+        [Fact]
+        public async Task Unknown_class_is_a_host_error()
+        {
+            var result = await Run("DoesNotExist");
+            Assert.True(result.HostError);
+        }
+
+        [Fact]
+        public async Task Host_crash_is_detected()
+        {
+            var exited = new TaskCompletionSource<bool>();
+            _host.Exited += (s, e) => exited.TrySetResult(true);
+
+            System.Diagnostics.Process.GetProcessById(_host.ProcessId).Kill();
+
+            Assert.Same(exited.Task, await Task.WhenAny(exited.Task, Task.Delay(5000)));
+            Assert.False(_host.IsRunning);
+        }
+    }
+}

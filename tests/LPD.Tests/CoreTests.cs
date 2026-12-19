@@ -1,0 +1,349 @@
+using System;
+using System.IO;
+using System.Linq;
+using LPD.Core.Capture;
+using LPD.Core.Filtering;
+using LPD.Core.Model;
+using LPD.Core.Registration;
+using LPD.Core.Serialization;
+using LPD.Core.Service;
+using LPD.Core.Session;
+using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Query;
+using Xunit;
+
+namespace LPD.Tests
+{
+    public class TwinStepCalculatorTests
+    {
+        private static StepDefinition Step(int stage, int mode, int rank) =>
+            new StepDefinition { Stage = stage, Mode = mode, Rank = rank };
+
+        [Fact]
+        public void Comfortable_is_async_post_operation_with_same_rank()
+        {
+            var plan = TwinStepCalculator.Compute(Step(20, 0, 5), FidelityMode.Comfortable);
+            Assert.Equal(40, plan.Stage);
+            Assert.Equal(1, plan.Mode);
+            Assert.Equal(5, plan.Rank);
+            Assert.True(plan.DiffersFromOriginal);
+        }
+
+        [Fact]
+        public void Faithful_keeps_stage_and_mode_and_runs_just_before()
+        {
+            var plan = TwinStepCalculator.Compute(Step(20, 0, 5), FidelityMode.Faithful);
+            Assert.Equal(20, plan.Stage);
+            Assert.Equal(0, plan.Mode);
+            Assert.Equal(4, plan.Rank);
+            Assert.False(plan.RankOrderNotGuaranteed);
+            Assert.False(plan.DiffersFromOriginal);
+        }
+
+        [Fact]
+        public void Faithful_rank_one_is_flagged()
+        {
+            var plan = TwinStepCalculator.Compute(Step(10, 0, 1), FidelityMode.Faithful);
+            Assert.Equal(1, plan.Rank);
+            Assert.True(plan.RankOrderNotGuaranteed);
+        }
+
+        [Fact]
+        public void Async_post_step_is_naturally_faithful()
+        {
+            Assert.True(TwinStepCalculator.IsNaturallyFaithful(Step(40, 1, 1)));
+            Assert.False(TwinStepCalculator.IsNaturallyFaithful(Step(40, 0, 1)));
+            Assert.False(TwinStepCalculator.Compute(Step(40, 1, 1), FidelityMode.Comfortable).DiffersFromOriginal);
+        }
+
+        [Fact]
+        public void Post_images_are_dropped_before_post_operation()
+        {
+            var pre = TwinStepCalculator.Compute(Step(20, 0, 2), FidelityMode.Faithful);
+            Assert.Null(TwinStepCalculator.TwinImageType(new StepImageDefinition { ImageType = 1 }, pre));
+            Assert.Equal(0, TwinStepCalculator.TwinImageType(new StepImageDefinition { ImageType = 2 }, pre));
+
+            var post = TwinStepCalculator.Compute(Step(20, 0, 2), FidelityMode.Comfortable);
+            Assert.Equal(1, TwinStepCalculator.TwinImageType(new StepImageDefinition { ImageType = 1 }, post));
+        }
+    }
+
+    public class CallerScopeTests
+    {
+        private static readonly Guid Me = Guid.NewGuid();
+        private static readonly Guid Tester = Guid.NewGuid();
+        private static readonly Guid FlowAccount = Guid.NewGuid();
+
+        [Fact]
+        public void Mine_only_accepts_current_user()
+        {
+            var scope = new CallerScope(CallerScopeMode.Mine, Me);
+            Assert.True(scope.IsInScope(Me));
+            Assert.False(scope.IsInScope(Tester));
+        }
+
+        [Fact]
+        public void Users_accepts_listed_users_only()
+        {
+            var scope = new CallerScope(CallerScopeMode.Users, Me, new[] { Tester, FlowAccount });
+            Assert.True(scope.IsInScope(FlowAccount));
+            Assert.False(scope.IsInScope(Me));
+        }
+
+        [Fact]
+        public void All_accepts_everyone()
+        {
+            Assert.True(new CallerScope(CallerScopeMode.All, Me).IsInScope(Guid.NewGuid()));
+        }
+
+        [Fact]
+        public void Filter_uses_initiating_user_not_executing_user()
+        {
+            var context = new RemoteExecutionContext { UserId = Tester, InitiatingUserId = Me };
+            Assert.True(new CallerScope(CallerScopeMode.Mine, Me).IsInScope(context));
+        }
+    }
+
+    public class ContextSerializerTests
+    {
+        private static string Sample(string name) => File.ReadAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Samples", name));
+
+        [Fact]
+        public void Deserializes_webhook_payload()
+        {
+            var context = ContextSerializer.Deserialize(Sample("update-account-async.json"));
+
+            Assert.Equal("Update", context.MessageName);
+            Assert.Equal("account", context.PrimaryEntityName);
+            Assert.Equal(40, context.Stage);
+            Assert.Equal(new Guid("33333333-3333-3333-3333-333333333333"), context.OwningExtension.Id);
+
+            var target = (Entity)context.InputParameters["Target"];
+            Assert.Equal("Contoso BLOCK", target.GetAttributeValue<string>("name"));
+            Assert.Equal(7, target.GetAttributeValue<OptionSetValue>("industrycode").Value);
+            Assert.Equal(1500.50m, target.GetAttributeValue<Money>("revenue").Value);
+            Assert.Equal("contact", target.GetAttributeValue<EntityReference>("primarycontactid").LogicalName);
+
+            Assert.Equal("Contoso", context.PreEntityImages["PreImage"].GetAttributeValue<string>("name"));
+            Assert.Equal(30, context.ParentContext.Stage);
+        }
+
+        [Fact]
+        public void Round_trip_preserves_target()
+        {
+            var original = ContextSerializer.Deserialize(Sample("update-account-async.json"));
+            ((Entity)original.InputParameters["Target"])["description"] = "modifié";
+
+            var copy = ContextSerializer.Deserialize(ContextSerializer.Serialize(original));
+
+            var target = (Entity)copy.InputParameters["Target"];
+            Assert.Equal("modifié", target.GetAttributeValue<string>("description"));
+            Assert.Equal(1500.50m, target.GetAttributeValue<Money>("revenue").Value);
+        }
+    }
+
+    public class XrmSerializerTests
+    {
+        [Fact]
+        public void Request_round_trip_as_generic()
+        {
+            var query = new QueryExpression("contact") { ColumnSet = new ColumnSet("fullname") };
+            query.Criteria.AddCondition("parentcustomerid", ConditionOperator.Equal, Guid.NewGuid());
+
+            var xml = XrmSerializer.SerializeRequest(new RetrieveMultipleRequest { Query = query });
+            var request = XrmSerializer.DeserializeRequest(xml);
+
+            Assert.Equal("RetrieveMultiple", request.RequestName);
+            var copy = Assert.IsType<QueryExpression>(request.Parameters["Query"]);
+            Assert.Equal("contact", copy.EntityName);
+            Assert.Single(copy.Criteria.Conditions);
+        }
+
+        [Fact]
+        public void Response_round_trip()
+        {
+            var response = new RetrieveMultipleResponse();
+            response.Results["EntityCollection"] = new EntityCollection { Entities = { new Entity("contact", Guid.NewGuid()) { ["fullname"] = "Ada" } } };
+
+            var copy = XrmSerializer.DeserializeResponse(XrmSerializer.SerializeResponse(response));
+            var collection = Assert.IsType<EntityCollection>(copy.Results["EntityCollection"]);
+            Assert.Equal("Ada", collection.Entities[0].GetAttributeValue<string>("fullname"));
+        }
+
+        [Fact]
+        public void Early_bound_entities_become_plain_entities()
+        {
+            var xml = XrmSerializer.SerializeRequest(new CreateRequest { Target = new EarlyBoundAccount { ["name"] = "Contoso" } });
+            var target = Assert.IsType<Entity>(XrmSerializer.DeserializeRequest(xml).Parameters["Target"]);
+            Assert.Equal("account", target.LogicalName);
+            Assert.Equal("Contoso", target.GetAttributeValue<string>("name"));
+        }
+
+        private sealed class EarlyBoundAccount : Entity
+        {
+            public EarlyBoundAccount() : base("account")
+            {
+            }
+        }
+    }
+
+    public class RequestClassifierTests
+    {
+        [Theory]
+        [InlineData("Retrieve", true)]
+        [InlineData("RetrieveMultiple", true)]
+        [InlineData("RetrieveEntity", true)]
+        [InlineData("WhoAmI", true)]
+        [InlineData("Create", false)]
+        [InlineData("Update", false)]
+        [InlineData("SetState", false)]
+        [InlineData("new_CustomApi", false)]
+        public void Classifies_reads_and_writes(string name, bool isRead) => Assert.Equal(isRead, RequestClassifier.IsRead(name));
+
+        [Fact]
+        public void Fake_create_returns_recognizable_id()
+        {
+            var response = RequestClassifier.FakeResponse(new CreateRequest { Target = new Entity("task") });
+            var id = Assert.IsType<Guid>(response.Results["id"]);
+            Assert.True(RequestClassifier.IsFakeId(id));
+        }
+
+        [Fact]
+        public void Detects_all_columns()
+        {
+            Assert.True(RequestClassifier.IsAllColumns(new RetrieveRequest { Target = new EntityReference("account", Guid.NewGuid()), ColumnSet = new ColumnSet(true) }));
+            Assert.False(RequestClassifier.IsAllColumns(new RetrieveRequest { Target = new EntityReference("account", Guid.NewGuid()), ColumnSet = new ColumnSet("name") }));
+        }
+    }
+
+    public class ReplayMatcherTests
+    {
+        [Fact]
+        public void Matches_exact_then_by_name_in_order()
+        {
+            var matcher = new ReplayMatcher(new[]
+            {
+                new RecordedCall { Sequence = 1, RequestName = "Retrieve", RequestXml = "a" },
+                new RecordedCall { Sequence = 2, RequestName = "Retrieve", RequestXml = "b" },
+                new RecordedCall { Sequence = 3, RequestName = "Create", RequestXml = "c" }
+            });
+
+            Assert.Equal(2, matcher.Match("Retrieve", "b").Sequence);
+            Assert.Equal(1, matcher.Match("Retrieve", "zzz").Sequence);
+            Assert.Null(matcher.Match("Retrieve", "a"));
+            Assert.Null(matcher.Match("Update", "x"));
+            Assert.Equal(1, matcher.Remaining);
+        }
+    }
+
+    public class SessionTests
+    {
+        [Fact]
+        public void Naming_and_description_round_trip()
+        {
+            var identity = new SessionIdentity
+            {
+                SessionId = Guid.NewGuid(),
+                Machine = "DEV-PC",
+                User = "dev@contoso.com",
+                StartedAt = new DateTimeOffset(2026, 12, 19, 10, 15, 0, TimeSpan.FromHours(1))
+            };
+            var original = Guid.NewGuid();
+
+            Assert.StartsWith("[DEBUG-TMP] LPD DEV-PC ", TempArtifactNaming.EndpointName(identity));
+            Assert.Equal("[DEBUG-TMP] My step", TempArtifactNaming.TwinStepName("My step"));
+
+            var values = TempArtifactNaming.ParseDescription(TempArtifactNaming.Description(identity, original));
+            Assert.Equal(identity.SessionId.ToString(), values[TempArtifactNaming.KeySession]);
+            Assert.Equal("DEV-PC", values[TempArtifactNaming.KeyMachine]);
+            Assert.Equal(original.ToString(), values[TempArtifactNaming.KeyOriginalStep]);
+        }
+
+        [Fact]
+        public void Long_step_names_are_truncated()
+        {
+            Assert.Equal(DataverseConstants.StepNameMaxLength, TempArtifactNaming.TwinStepName(new string('x', 400)).Length);
+        }
+
+        [Fact]
+        public void Registry_saves_and_reloads()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var registry = new SessionRegistry(folder);
+                var entry = new SessionRegistryEntry
+                {
+                    SessionId = Guid.NewGuid(),
+                    OrganizationUrl = "https://contoso-dev.crm4.dynamics.com/",
+                    StartedAt = DateTimeOffset.Now,
+                    ServiceEndpointId = Guid.NewGuid(),
+                    Status = SessionStatus.Active
+                };
+                entry.TwinSteps.Add(new TwinStepEntry { Id = Guid.NewGuid(), OriginalStepId = Guid.NewGuid(), Images = { Guid.NewGuid() } });
+                registry.Save(entry);
+                entry.Status = SessionStatus.Stopping;
+                registry.Save(entry);
+
+                var loaded = registry.LoadForOrganization("https://CONTOSO-dev.crm4.dynamics.com").Single();
+                Assert.Equal(entry.ServiceEndpointId, loaded.ServiceEndpointId);
+                Assert.Equal(SessionStatus.Stopping, loaded.Status);
+                Assert.Single(loaded.TwinSteps[0].Images);
+
+                registry.Remove(entry.SessionId);
+                Assert.Empty(registry.LoadAll());
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
+        public void Header_auth_value_is_escaped()
+        {
+            Assert.Equal("<settings><setting name=\"x-lpd-key\" value=\"a&amp;b\" /></settings>",
+                StepRegistrar.BuildHeaderAuthValue("x-lpd-key", "a&b"));
+        }
+    }
+
+    public class CaptureStoreTests
+    {
+        [Fact]
+        public void Save_and_read_compressed_capture()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new CaptureStore(folder);
+                var record = new ExecutionRecord
+                {
+                    MessageName = "Update",
+                    EntityName = "account",
+                    ReceivedContextJson = "{}",
+                    Status = ExecutionStatus.Success,
+                    Headers = { ["x-ms-dynamics-organization"] = "contoso" }
+                };
+                record.Calls.Add(new RecordedCall { Sequence = 1, RequestName = "Retrieve", RequestXml = "<x/>" });
+                record.Traces.Add(new TraceEntry { Text = "bonjour", OffsetMs = 3.5 });
+
+                var path = store.Save(record);
+                Assert.EndsWith(CaptureStore.Extension, path);
+
+                var copy = CaptureStore.Read(path);
+                Assert.Equal(record.Id, copy.Id);
+                Assert.Equal("contoso", copy.Headers["x-ms-dynamics-organization"]);
+                Assert.Equal("Retrieve", copy.Calls.Single().RequestName);
+                Assert.Equal("bonjour", copy.Traces.Single().Text);
+                Assert.Single(store.List());
+
+                Assert.Equal(1, store.DeleteAll());
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+    }
+}

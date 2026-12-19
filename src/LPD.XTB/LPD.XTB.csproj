@@ -1,0 +1,56 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>LPD.XTB</RootNamespace>
+    <AssemblyName>LivePluginDebugger</AssemblyName>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Dossier des dépendances de l'outil, à côté de LivePluginDebugger.dll dans Plugins -->
+    <ToolFolderName>LivePluginDebugger</ToolFolderName>
+    <PackageLayoutDir>$(MSBuildThisFileDirectory)..\..\artifacts\Plugins\</PackageLayoutDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="XrmToolBoxPackage" Version="$(XrmToolBoxVersion)" />
+    <!-- XrmToolBox 1.2026.9 est compilé contre cette version (son nuspec annonce 1.2025.7.63) -->
+    <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LPD.Core\LPD.Core.csproj" />
+    <ProjectReference Include="..\LPD.Listener\LPD.Listener.csproj" />
+    <!-- Construit avant l'outil ; sa sortie est copiée dans le dossier de l'outil, pas référencée -->
+    <ProjectReference Include="..\LPD.PluginHost\LPD.PluginHost.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.ComponentModel.Composition" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceModel" />
+  </ItemGroup>
+
+  <!--
+    Disposition attendue par XrmToolBox (spécification, section 22.1) :
+      Plugins\LivePluginDebugger.dll
+      Plugins\LivePluginDebugger\LPD.Core.dll, LPD.Listener.dll, LPD.PluginHost.exe(.config)
+    Le SDK Dataverse n'est pas embarqué : il est fourni par XrmToolBox.
+  -->
+  <Target Name="AssembleToolLayout" AfterTargets="Build">
+    <PropertyGroup>
+      <HostOutputDir>$(MSBuildThisFileDirectory)..\LPD.PluginHost\bin\$(Configuration)\net462\</HostOutputDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <ToolDependency Include="$(OutDir)LPD.Core.dll;$(OutDir)LPD.Core.pdb;$(OutDir)LPD.Listener.dll;$(OutDir)LPD.Listener.pdb" />
+      <ToolDependency Include="$(HostOutputDir)LPD.PluginHost.exe;$(HostOutputDir)LPD.PluginHost.exe.config;$(HostOutputDir)LPD.PluginHost.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb" DestinationFolder="$(PackageLayoutDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(ToolDependency)" DestinationFolder="$(PackageLayoutDir)$(ToolFolderName)" SkipUnchangedFiles="true" />
+    <!-- Pour lancer l'outil en développement depuis la sortie de build -->
+    <Copy SourceFiles="@(ToolDependency)" DestinationFolder="$(OutDir)$(ToolFolderName)" SkipUnchangedFiles="true" />
+    <!-- Déploiement optionnel : dotnet build -p:XrmToolBoxPluginsPath=%APPDATA%\MscrmTools\XrmToolBox\Plugins -->
+    <Copy Condition="'$(XrmToolBoxPluginsPath)' != ''" SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb" DestinationFolder="$(XrmToolBoxPluginsPath)" />
+    <Copy Condition="'$(XrmToolBoxPluginsPath)' != ''" SourceFiles="@(ToolDependency)" DestinationFolder="$(XrmToolBoxPluginsPath)\$(ToolFolderName)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using LPD.Core.Registration;
+
+namespace LPD.Core.Session
+{
+    /// <summary>Identité d'une session, reportée dans la description des éléments temporaires.</summary>
+    public sealed class SessionIdentity
+    {
+        public Guid SessionId { get; set; }
+        public string Machine { get; set; }
+        public string User { get; set; }
+        public DateTimeOffset StartedAt { get; set; }
+    }
+
+    /// <summary>Nommage et marquage des éléments temporaires (spécification, section 8.3).</summary>
+    public static class TempArtifactNaming
+    {
+        public const string Prefix = "[DEBUG-TMP]";
+        public const string EndpointPrefix = Prefix + " LPD";
+
+        /// <summary>Marqueur recherché dans les descriptions pour retrouver les orphelins.</summary>
+        public const string DescriptionMarker = "LPD session=";
+
+        public const string KeySession = "session";
+        public const string KeyMachine = "machine";
+        public const string KeyUser = "user";
+        public const string KeyStarted = "started";
+        public const string KeyOriginalStep = "originalStep";
+
+        public static string EndpointName(SessionIdentity session) =>
+            Truncate($"{EndpointPrefix} {session.Machine} {session.StartedAt.ToLocalTime():HH:mm}", DataverseConstants.StepNameMaxLength);
+
+        public static string TwinStepName(string originalName) =>
+            Truncate($"{Prefix} {originalName}", DataverseConstants.StepNameMaxLength);
+
+        public static string Description(SessionIdentity session, Guid? originalStepId = null)
+        {
+            var text = $"LPD {KeySession}={session.SessionId}; {KeyMachine}={session.Machine}; {KeyUser}={session.User}; " +
+                       $"{KeyStarted}={session.StartedAt.ToString("o", CultureInfo.InvariantCulture)}";
+            if (originalStepId.HasValue) text += $"; {KeyOriginalStep}={originalStepId.Value}";
+            return Truncate(text, DataverseConstants.DescriptionMaxLength);
+        }
+
+        /// <summary>Lit les paires clé=valeur d'une description ; vide si ce n'est pas un élément de l'outil.</summary>
+        public static Dictionary<string, string> ParseDescription(string description)
+        {
+            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(description)) return values;
+
+            var start = description.IndexOf(DescriptionMarker, StringComparison.Ordinal);
+            if (start < 0) return values;
+
+            foreach (var part in description.Substring(start + "LPD ".Length).Split(';'))
+            {
+                var index = part.IndexOf('=');
+                if (index <= 0) continue;
+                values[part.Substring(0, index).Trim()] = part.Substring(index + 1).Trim();
+            }
+            return values;
+        }
+
+        public static bool IsTemporaryName(string name) =>
+            name != null && name.StartsWith(Prefix, StringComparison.Ordinal);
+
+        private static string Truncate(string value, int max) => value.Length <= max ? value : value.Substring(0, max);
+    }
+}
