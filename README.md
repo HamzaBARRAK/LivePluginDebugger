@@ -25,8 +25,8 @@ Trigger (user, flow, API) ──► Dataverse ──► temporary twin step (web
 
 ## Requirements
 
-- XrmToolBox, connected to the environment with an account that can create service endpoints and steps (System Customizer or
-  System Administrator).
+- XrmToolBox, connected to the environment with an account that can create and delete service endpoints, steps and step
+  images. System Administrator has these privileges; System Customizer may not (the tool checks before creating anything).
 - The [devtunnel CLI](https://learn.microsoft.com/azure/developer/dev-tunnels/get-started) in the `PATH`, signed in once:
   `devtunnel user login`.
 - Your plugin built in **Debug**, with its `.pdb` next to the `.dll`.

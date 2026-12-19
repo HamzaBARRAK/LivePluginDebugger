@@ -856,7 +856,7 @@ namespace LPD.XTB
         {
             public MissingPrivilegesException(IEnumerable<string> privileges)
                 : base("Your account is missing privileges needed to create the temporary elements:\n  " + string.Join("\n  ", privileges) +
-                       "\n\nSystem Customizer or System Administrator is usually enough. Nothing was created.")
+                       "\n\nSystem Administrator has them; System Customizer may not (service endpoints, step images). Nothing was created.")
             {
             }
         }

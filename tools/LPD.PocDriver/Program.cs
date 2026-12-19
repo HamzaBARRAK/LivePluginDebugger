@@ -31,6 +31,7 @@ namespace LPD.PocDriver
   create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
                 renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
   flow-trigger  Crée le contact « LPD POC » qui déclenche le flow
+  remove-flow   Supprime le flow, sa référence de connexion et les contacts déclencheurs
   check-privileges <nom ou domaine>
                 Privilèges de session manquants pour un utilisateur (PrivilegeChecker de l'outil)
   inspect       Références de connexion, utilisateurs actifs et leurs rôles
@@ -73,6 +74,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "list-temp": driver.ListTemporary(); break;
                     case "inspect": driver.Inspect(); break;
                     case "create-flow": driver.CreateFlow(); break;
+                    case "remove-flow": driver.RemoveFlow(); break;
                     case "flow-trigger": driver.TriggerFlow(); break;
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     default:
@@ -381,6 +383,18 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
 
             public void Cleanup()
             {
+                RemoveFlow();
+                foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
+                {
+                    _service.Delete("sdkmessageprocessingstep", step.Id);
+                    Console.WriteLine("Step supprimé : " + step.Id);
+                }
+                CleanupRest();
+            }
+
+            /// <summary>Flow, référence de connexion et contacts déclencheurs.</summary>
+            public void RemoveFlow()
+            {
                 foreach (var flow in _service.RetrieveMultiple(FlowQuery()).Entities)
                 {
                     if (flow.GetAttributeValue<OptionSetValue>("statecode")?.Value != 0)
@@ -400,11 +414,10 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     _service.Delete("contact", contact.Id);
                     Console.WriteLine("Contact supprimé : " + contact.Id);
                 }
-                foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
-                {
-                    _service.Delete("sdkmessageprocessingstep", step.Id);
-                    Console.WriteLine("Step supprimé : " + step.Id);
-                }
+            }
+
+            private void CleanupRest()
+            {
                 foreach (var api in _service.RetrieveMultiple(Query("customapi", "uniquename", ApiName)).Entities)
                 {
                     _service.Delete("customapi", api.Id);
