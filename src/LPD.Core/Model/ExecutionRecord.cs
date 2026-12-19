@@ -49,10 +49,13 @@ namespace LPD.Core.Model
         /// <summary>Corps JSON tel que reçu du webhook.</summary>
         [DataMember] public string ReceivedContextJson { get; set; }
 
-        /// <summary>Contexte réellement présenté au plugin (étape simulée, Target reconstituée…).</summary>
+        /// <summary>
+        /// Contexte réellement présenté au plugin (étape simulée, Target reconstituée…), au format interne de
+        /// <see cref="Serialization.ContextSerializer"/> (XML ; JSON dans les captures antérieures au 19/12/2026).
+        /// </summary>
         [DataMember] public string ExecutedContextJson { get; set; }
 
-        /// <summary>Contexte après Execute : permet d'afficher la Target avant / après.</summary>
+        /// <summary>Contexte après Execute, même format : permet d'afficher la Target avant / après.</summary>
         [DataMember] public string ContextAfterJson { get; set; }
 
         [DataMember] public Dictionary<string, string> Headers { get; set; } = new Dictionary<string, string>();

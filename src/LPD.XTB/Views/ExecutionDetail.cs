@@ -441,9 +441,12 @@ namespace LPD.XTB.Views
             if (string.IsNullOrEmpty(json)) return "(empty)";
             try
             {
-                return JToken.Parse(json).ToString(Formatting.Indented);
+                // Format interne de l'outil : XML DataContract ; corps du webhook : JSON.
+                return json.TrimStart().StartsWith("<")
+                    ? System.Xml.Linq.XDocument.Parse(json).ToString()
+                    : JToken.Parse(json).ToString(Formatting.Indented);
             }
-            catch (JsonException)
+            catch (Exception ex) when (ex is JsonException || ex is System.Xml.XmlException)
             {
                 return json;
             }

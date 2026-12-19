@@ -10,6 +10,7 @@ using LPD.Core.Service;
 using LPD.Core.Session;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Messages;
+using Microsoft.Xrm.Sdk.Metadata;
 using Microsoft.Xrm.Sdk.Query;
 using Xunit;
 
@@ -207,6 +208,61 @@ namespace LPD.Tests
             Assert.False(context.PostEntityImages.Contains("AsynchronousStepPrimaryName"));
             Assert.True(context.PreEntityImages.Contains("PreImage"));
             Assert.Equal(20, context.Stage);
+        }
+
+        private static AttributeTypeCode? AccountTypes(string table, string column)
+        {
+            switch (column)
+            {
+                case "numberofemployees": return AttributeTypeCode.Integer;
+                case "new_lpddecimal": return AttributeTypeCode.Decimal;
+                case "address1_latitude":
+                case "address1_longitude": return AttributeTypeCode.Double;
+                case "accountid": return AttributeTypeCode.Uniqueidentifier;
+                case "name": return AttributeTypeCode.String;
+                default: return null;
+            }
+        }
+
+        [Fact]
+        public void Numbers_take_their_column_type()
+        {
+            // Reçu le 19/12/2026 : address1_longitude = 2.0 (double) arrive en « 2 », donc en int sans les métadonnées.
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-types.json"), AccountTypes);
+            var target = (Entity)context.InputParameters["Target"];
+
+            Assert.Equal(42, target.GetAttributeValue<int>("numberofemployees"));
+            Assert.Equal(12.34m, target.GetAttributeValue<decimal>("new_lpddecimal"));
+            Assert.Equal(2.0, target.GetAttributeValue<double>("address1_longitude"));
+            Assert.Equal(48.8566, target.GetAttributeValue<double>("address1_latitude"));
+            Assert.Equal(1234.5m, target.GetAttributeValue<Money>("creditlimit").Value);
+            Assert.Equal(34, target.GetAttributeValue<OptionSetValue>("industrycode").Value);
+            Assert.True(target.GetAttributeValue<bool>("donotemail"));
+            Assert.Equal(new DateTime(2026, 12, 19, 22, 0, 0, DateTimeKind.Utc), target.GetAttributeValue<DateTime>("lastusedincampaign"));
+        }
+
+        [Fact]
+        public void Text_column_holding_a_guid_stays_text_with_metadata()
+        {
+            var json = Sample("real-update-account-types.json").Replace("\"A. Datum LPD types 22:09:36\"", "\"83883308-7ad5-ea11-a813-000d3a33f3b4\"");
+            var reread = (Entity)ContextSerializer.Deserialize(json, AccountTypes).InputParameters["Target"];
+
+            Assert.IsType<string>(reread["name"]);
+            Assert.IsType<Guid>(reread["accountid"]);
+        }
+
+        [Fact]
+        public void Internal_format_keeps_number_types()
+        {
+            // Le contexte passe à PluginHost au format interne : un double entier ne doit pas redevenir int.
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-types.json"), AccountTypes);
+            var copy = (Entity)ContextSerializer.Clone(context).InputParameters["Target"];
+
+            Assert.IsType<double>(copy["address1_longitude"]);
+            Assert.IsType<decimal>(copy["new_lpddecimal"]);
+            Assert.IsType<int>(copy["numberofemployees"]);
+            Assert.IsType<Guid>(copy["accountid"]);
+            Assert.StartsWith("<", ContextSerializer.Serialize(context));
         }
 
         [Fact]

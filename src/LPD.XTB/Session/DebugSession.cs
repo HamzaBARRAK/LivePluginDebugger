@@ -61,6 +61,7 @@ namespace LPD.XTB.Session
         private readonly SessionRegistryEntry _entry;
         private readonly Dictionary<Guid, ActiveTwin> _twins = new Dictionary<Guid, ActiveTwin>();
         private readonly ConcurrentDictionary<Guid, string> _userNames = new ConcurrentDictionary<Guid, string>();
+        private readonly AttributeTypeCache _attributeTypes;
         private readonly string _secretKey = WebhookEndpoint.NewSecretKey();
         private WebhookEndpoint _endpoint;
         private ITunnelProvider _tunnel;
@@ -73,6 +74,7 @@ namespace LPD.XTB.Session
             ExecutionEngine engine, SessionRegistry registry, CallerScope scope)
         {
             _service = service;
+            _attributeTypes = new AttributeTypeCache(service);
             _environment = environment;
             _settings = settings;
             _engine = engine;
@@ -316,7 +318,7 @@ namespace LPD.XTB.Session
             RemoteExecutionContext context;
             try
             {
-                context = ContextSerializer.Deserialize(request.BodyText);
+                context = ContextSerializer.Deserialize(request.BodyText, _attributeTypes.TypeOf);
             }
             catch (Exception ex)
             {
