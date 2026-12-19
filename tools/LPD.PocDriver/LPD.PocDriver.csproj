@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -9,8 +9,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CrmSdk.XrmTooling.CoreAssembly" Version="9.1.1.65" />
-    <!-- Unifie les deux versions de System.Text.Json tirées par les dépendances (MSB3277) -->
-    <PackageReference Include="System.Text.Json" Version="6.0.10" />
+    <!-- Unifie les versions de System.Text.Json tirées par les dépendances (MSB3277, NU1605) -->
+    <PackageReference Include="System.Text.Json" Version="8.0.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PrivilegeChecker de l'outil, appelé tel quel -->
+    <ProjectReference Include="..\..\src\LPD.Core\LPD.Core.csproj" />
   </ItemGroup>
 
 </Project>

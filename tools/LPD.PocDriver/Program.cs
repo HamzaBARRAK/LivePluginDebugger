@@ -28,7 +28,13 @@ namespace LPD.PocDriver
                 <préfixe>_LpdEcho avec un step CustomApiPlugin (PostOperation)
   delete        Crée un compte temporaire puis le supprime
   call-api      Appelle la Custom API <préfixe>_LpdEcho
-  cleanup       Supprime tout ce que setup et register ont créé
+  create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
+                renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
+  flow-trigger  Crée le contact « LPD POC » qui déclenche le flow
+  check-privileges <nom ou domaine>
+                Privilèges de session manquants pour un utilisateur (PrivilegeChecker de l'outil)
+  inspect       Références de connexion, utilisateurs actifs et leurs rôles
+  cleanup       Supprime tout ce que setup, register et create-flow ont créé
   list-temp     Liste les webhooks et steps [DEBUG-TMP] laissés dans l'environnement
 
 Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPPDATA%\LPD.PocDriver.";
@@ -38,10 +44,12 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
         private const string LongTextSuffix = "_lpdtextelong";
         private const string DecimalSuffix = "_lpddecimal";
         private const string ApiSuffix = "_LpdEcho";
+        private const string FlowName = "LPD POC flow";
+        private const string FlowReferenceSuffix = "_lpdpocdataverse";
 
         private static int Main(string[] args)
         {
-            if (args.Length != 2)
+            if (args.Length < 2 || args.Length > 3)
             {
                 Console.WriteLine(Usage);
                 return 2;
@@ -63,6 +71,10 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "call-api": driver.CallApi(); break;
                     case "cleanup": driver.Cleanup(); break;
                     case "list-temp": driver.ListTemporary(); break;
+                    case "inspect": driver.Inspect(); break;
+                    case "create-flow": driver.CreateFlow(); break;
+                    case "flow-trigger": driver.TriggerFlow(); break;
+                    case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     default:
                         Console.WriteLine(Usage);
                         return 2;
@@ -207,6 +219,151 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 Console.WriteLine("Réponse : " + (response.Results.TryGetValue("Output", out var output) ? output : "(pas de Output)"));
             }
 
+            public void CreateFlow()
+            {
+                var referenceName = (Prefix + FlowReferenceSuffix).ToLowerInvariant();
+                if (!_service.RetrieveMultiple(Query("connectionreference", "connectionreferencelogicalname", referenceName)).Entities.Any())
+                {
+                    _service.Create(new Entity("connectionreference")
+                    {
+                        ["connectionreferencelogicalname"] = referenceName,
+                        ["connectionreferencedisplayname"] = "LPD POC Dataverse",
+                        ["connectorid"] = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    });
+                }
+                Console.WriteLine("Référence de connexion : " + referenceName);
+
+                var existing = _service.RetrieveMultiple(FlowQuery()).Entities.FirstOrDefault();
+                if (existing != null)
+                {
+                    Console.WriteLine("Flow déjà présent : " + existing.Id);
+                    return;
+                }
+
+                var id = _service.Create(new Entity("workflow")
+                {
+                    ["name"] = FlowName,
+                    ["category"] = new OptionSetValue(5),     // flow moderne (cloud flow)
+                    ["type"] = new OptionSetValue(1),         // définition
+                    ["primaryentity"] = "none",
+                    ["description"] = "Flow de test du Live Plugin Debugger (scénario cloud flow).",
+                    ["clientdata"] = FlowDefinition(referenceName, TestAccountId())
+                });
+                Console.WriteLine($"Flow créé (désactivé) : {id}");
+                Console.WriteLine("À activer : Power Automate > Solutions > Solution par défaut > Flux de cloud > « " + FlowName +
+                                  " » > Modifier, choisir la connexion Dataverse, Enregistrer, puis Activer.");
+            }
+
+            public void TriggerFlow()
+            {
+                var id = _service.Create(new Entity("contact") { ["firstname"] = DateTime.Now.ToString("HH:mm:ss"), ["lastname"] = TestAccountName });
+                Console.WriteLine("Contact créé : " + id);
+            }
+
+            public void CheckPrivileges(string user)
+            {
+                var query = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname", "domainname") };
+                query.Criteria.FilterOperator = LogicalOperator.Or;
+                query.Criteria.AddCondition("fullname", ConditionOperator.Equal, user);
+                query.Criteria.AddCondition("domainname", ConditionOperator.Equal, user);
+                var found = _service.RetrieveMultiple(query).Entities.FirstOrDefault()
+                            ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
+
+                var missing = LPD.Core.Registration.PrivilegeChecker.FindMissing(_service, found.Id);
+                Console.WriteLine($"{found.GetAttributeValue<string>("fullname")} : " + (missing == null
+                    ? "vérification impossible"
+                    : missing.Count == 0 ? "tous les privilèges de session" : "manquent " + string.Join(", ", missing)));
+            }
+
+            private static QueryExpression FlowQuery()
+            {
+                var query = Query("workflow", "name", FlowName, columns: "statecode");
+                query.Criteria.AddCondition("category", ConditionOperator.Equal, 5);
+                return query;
+            }
+
+            /// <summary>
+            /// Déclencheur Dataverse « ligne ajoutée » sur contact (filtré sur le nom « LPD POC »), action « mettre à jour
+            /// une ligne » sur le compte de test. Format clientdata d'un cloud flow de solution.
+            /// </summary>
+            private static string FlowDefinition(string referenceName, Guid accountId)
+            {
+                const string api = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps";
+                return @"{
+  ""properties"": {
+    ""connectionReferences"": {
+      ""shared_commondataserviceforapps"": {
+        ""runtimeSource"": ""embedded"",
+        ""connection"": { ""connectionReferenceLogicalName"": """ + referenceName + @""" },
+        ""api"": { ""name"": ""shared_commondataserviceforapps"" }
+      }
+    },
+    ""definition"": {
+      ""$schema"": ""https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#"",
+      ""contentVersion"": ""1.0.0.0"",
+      ""parameters"": {
+        ""$connections"": { ""defaultValue"": {}, ""type"": ""Object"" },
+        ""$authentication"": { ""defaultValue"": {}, ""type"": ""SecureObject"" }
+      },
+      ""triggers"": {
+        ""Contact_LPD_POC_ajoute"": {
+          ""type"": ""OpenApiConnectionWebhook"",
+          ""inputs"": {
+            ""host"": { ""connectionName"": ""shared_commondataserviceforapps"", ""operationId"": ""SubscribeWebhookTrigger"", ""apiId"": """ + api + @""" },
+            ""parameters"": {
+              ""subscriptionRequest/message"": 1,
+              ""subscriptionRequest/entityname"": ""contact"",
+              ""subscriptionRequest/scope"": 4,
+              ""subscriptionRequest/filterexpression"": ""lastname eq '" + TestAccountName + @"'""
+            },
+            ""authentication"": ""@parameters('$authentication')""
+          }
+        }
+      },
+      ""actions"": {
+        ""Renommer_le_compte_de_test"": {
+          ""runAfter"": {},
+          ""type"": ""OpenApiConnection"",
+          ""inputs"": {
+            ""host"": { ""connectionName"": ""shared_commondataserviceforapps"", ""operationId"": ""UpdateRecord"", ""apiId"": """ + api + @""" },
+            ""parameters"": {
+              ""entityName"": ""accounts"",
+              ""recordId"": """ + accountId + @""",
+              ""item/name"": """ + TestAccountName + @" flow @{formatDateTime(utcNow(), 'HH:mm:ss')}""
+            },
+            ""authentication"": ""@parameters('$authentication')""
+          }
+        }
+      }
+    }
+  },
+  ""schemaVersion"": ""1.0.0.0""
+}";
+            }
+
+            /// <summary>Références de connexion Dataverse, utilisateurs et leurs rôles : préparation des scénarios.</summary>
+            public void Inspect()
+            {
+                var references = new QueryExpression("connectionreference") { ColumnSet = new ColumnSet("connectionreferencelogicalname", "connectorid", "connectionid") };
+                foreach (var reference in _service.RetrieveMultiple(references).Entities)
+                {
+                    Console.WriteLine($"connectionreference {reference.GetAttributeValue<string>("connectionreferencelogicalname")} " +
+                                      $"{reference.GetAttributeValue<string>("connectorid")} connection={reference.GetAttributeValue<string>("connectionid") ?? "(aucune)"}");
+                }
+
+                var users = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname", "domainname", "isdisabled", "accessmode", "applicationid") };
+                users.Criteria.AddCondition("isdisabled", ConditionOperator.Equal, false);
+                foreach (var user in _service.RetrieveMultiple(users).Entities)
+                {
+                    var roles = new QueryExpression("role") { ColumnSet = new ColumnSet("name") };
+                    roles.AddLink("systemuserroles", "roleid", "roleid").LinkCriteria.AddCondition("systemuserid", ConditionOperator.Equal, user.Id);
+                    var names = string.Join(", ", _service.RetrieveMultiple(roles).Entities.Select(r => r.GetAttributeValue<string>("name")));
+                    Console.WriteLine($"user {user.GetAttributeValue<string>("fullname")} <{user.GetAttributeValue<string>("domainname")}> " +
+                                      $"accessmode={user.GetAttributeValue<OptionSetValue>("accessmode")?.Value} " +
+                                      $"app={(user.GetAttributeValue<Guid?>("applicationid")?.ToString() ?? "-")} roles=[{names}]");
+                }
+            }
+
             public void ListTemporary()
             {
                 var count = 0;
@@ -224,6 +381,25 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
 
             public void Cleanup()
             {
+                foreach (var flow in _service.RetrieveMultiple(FlowQuery()).Entities)
+                {
+                    if (flow.GetAttributeValue<OptionSetValue>("statecode")?.Value != 0)
+                    {
+                        _service.Update(new Entity("workflow", flow.Id) { ["statecode"] = new OptionSetValue(0), ["statuscode"] = new OptionSetValue(1) });
+                    }
+                    _service.Delete("workflow", flow.Id);
+                    Console.WriteLine("Flow supprimé : " + flow.Id);
+                }
+                foreach (var reference in _service.RetrieveMultiple(Query("connectionreference", "connectionreferencelogicalname", "%" + FlowReferenceSuffix, ConditionOperator.Like)).Entities)
+                {
+                    _service.Delete("connectionreference", reference.Id);
+                    Console.WriteLine("Référence de connexion supprimée : " + reference.Id);
+                }
+                foreach (var contact in _service.RetrieveMultiple(Query("contact", "lastname", TestAccountName)).Entities)
+                {
+                    _service.Delete("contact", contact.Id);
+                    Console.WriteLine("Contact supprimé : " + contact.Id);
+                }
                 foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("sdkmessageprocessingstep", step.Id);
