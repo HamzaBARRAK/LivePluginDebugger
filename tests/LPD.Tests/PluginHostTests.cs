@@ -108,6 +108,30 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public async Task Infinite_loop_is_stopped_by_restarting_the_host()
+        {
+            // Spécification, section 20.4 : l'hôte est tué, l'appelant reste stable et un nouvel hôte fonctionne.
+            var looping = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir);
+            await looping.StartAsync();
+            await looping.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
+
+            var run = looping.RunAsync(new RunRequest
+            {
+                RunId = Guid.NewGuid(),
+                TypeName = "LPD.DemoPlugins.InfiniteLoopPlugin",
+                ContextJson = File.ReadAllText(Path.Combine(BaseDir, "Samples", "update-account-async.json"))
+            });
+            Assert.NotSame(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(3))));
+
+            looping.Dispose();
+            Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(10))));
+            Assert.True(run.IsFaulted);
+
+            var result = await Run("AccountPreUpdatePlugin");
+            Assert.True(result.Success, result.StackTrace);
+        }
+
+        [Fact]
         public async Task Large_context_runs()
         {
             // POC du 19/12/2026 : Dataverse a envoyé 606 Ko (Target et ParentContext avec un texte de 300 000 caractères).

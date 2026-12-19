@@ -131,4 +131,36 @@ namespace LPD.DemoPlugins
             tracing.Trace("Configuration sécurisée : {0}", string.IsNullOrEmpty(_secure) ? "(vide)" : $"{_secure.Length} caractères");
         }
     }
+
+    /// <summary>
+    /// Boucle sans fin (spécification, section 20.4), seulement dans l'hôte local du Live Plugin Debugger :
+    /// sur le serveur, la même classe s'exécute aussi et ne doit pas bloquer l'opération.
+    /// </summary>
+    public sealed class InfiniteLoopPlugin : PluginBase
+    {
+        protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
+        {
+            if (!RunsInLocalHost())
+            {
+                tracing.Trace("Hors de l'hôte local : pas de boucle.");
+                return;
+            }
+
+            tracing.Trace("Boucle sans fin : arrêter avec ⟳ Reload.");
+            var turns = 0L;
+            while (true) turns++;
+        }
+
+        private static bool RunsInLocalHost()
+        {
+            try
+            {
+                return System.Diagnostics.Process.GetCurrentProcess().ProcessName == "LPD.PluginHost";
+            }
+            catch (Exception)
+            {
+                return false; // sandbox : accès aux processus refusé
+            }
+        }
+    }
 }

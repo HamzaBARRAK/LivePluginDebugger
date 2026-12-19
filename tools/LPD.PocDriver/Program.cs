@@ -25,8 +25,12 @@ namespace LPD.PocDriver
   update-max    Update : nom + texte de 1 048 576 caractères (environ 2 Mo)
   update-types  Update : nom + entier, double, décimal, montant, booléen, choix, date
   register      Step Delete account (SharedVariablesPlugin, PreOperation, PreImage) et Custom API
-                <préfixe>_LpdEcho avec un step CustomApiPlugin (PostOperation)
+                <préfixe>_LpdEcho avec un step CustomApiPlugin (PostOperation) ;
+                step Update account InfiniteLoopPlugin (PostOperation) si la classe est enregistrée
   delete        Crée un compte temporaire puis le supprime
+  update-assembly <dll>
+                Met à jour l'assembly enregistrée et crée les types de plugin manquants
+  burst <n>     Envoie n Update du compte de test (lots de 100)
   call-api      Appelle la Custom API <préfixe>_LpdEcho
   create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
                 renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
@@ -69,6 +73,8 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "update-types": driver.UpdateTypes(); break;
                     case "register": driver.Register(); break;
                     case "delete": driver.CreateAndDelete(); break;
+                    case "update-assembly" when args.Length == 3: driver.UpdateAssembly(args[2]); break;
+                    case "burst" when args.Length == 3: driver.Burst(int.Parse(args[2])); break;
                     case "call-api": driver.CallApi(); break;
                     case "cleanup": driver.Cleanup(); break;
                     case "list-temp": driver.ListTemporary(); break;
@@ -205,6 +211,73 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 }
                 Console.WriteLine("Custom API : " + api);
                 Console.WriteLine("Step Custom API : " + EnsureStep(StepPrefix + api, "LPD.DemoPlugins.CustomApiPlugin", api, null, 40));
+
+                // Boucle sans fin dans l'hôte local (§ 20.4) ; seulement si l'assembly enregistrée contient la classe.
+                if (_service.RetrieveMultiple(Query("plugintype", "typename", "LPD.DemoPlugins.InfiniteLoopPlugin")).Entities.Any())
+                {
+                    Console.WriteLine("Step boucle : " + EnsureStep(StepPrefix + "Update account loop", "LPD.DemoPlugins.InfiniteLoopPlugin", "Update", "account", 40));
+                }
+                else
+                {
+                    Console.WriteLine("InfiniteLoopPlugin absent de l'assembly enregistrée : lancer « update-assembly » puis « register ».");
+                }
+            }
+
+            /// <summary>
+            /// Met à jour le contenu de l'assembly enregistrée (même nom, même clé) et crée les types de plugin
+            /// qui manquent, comme le Plugin Registration Tool.
+            /// </summary>
+            public void UpdateAssembly(string path)
+            {
+                var file = Path.GetFullPath(path);
+                var name = System.Reflection.AssemblyName.GetAssemblyName(file);
+                var registered = _service.RetrieveMultiple(Query("pluginassembly", "name", name.Name)).Entities.SingleOrDefault()
+                                 ?? throw new InvalidOperationException($"assembly {name.Name} non enregistrée : l'enregistrer d'abord avec le Plugin Registration Tool.");
+
+                _service.Update(new Entity("pluginassembly", registered.Id)
+                {
+                    ["content"] = Convert.ToBase64String(File.ReadAllBytes(file)),
+                    ["version"] = name.Version.ToString()
+                });
+                Console.WriteLine($"Assembly {name.Name} {name.Version} mise à jour.");
+
+                var types = System.Reflection.Assembly.LoadFrom(file).GetTypes()
+                    .Where(t => t.IsClass && !t.IsAbstract && typeof(IPlugin).IsAssignableFrom(t));
+                foreach (var type in types)
+                {
+                    if (_service.RetrieveMultiple(Query("plugintype", "typename", type.FullName)).Entities.Any()) continue;
+                    _service.Create(new Entity("plugintype")
+                    {
+                        ["pluginassemblyid"] = registered.ToEntityReference(),
+                        ["typename"] = type.FullName,
+                        ["name"] = type.FullName,
+                        ["friendlyname"] = Guid.NewGuid().ToString()
+                    });
+                    Console.WriteLine("Type de plugin créé : " + type.FullName);
+                }
+            }
+
+            /// <summary>Envoie <paramref name="count"/> Update du compte de test, par lots (ExecuteMultiple).</summary>
+            public void Burst(int count)
+            {
+                var id = TestAccountId();
+                var started = DateTime.Now;
+                for (var done = 0; done < count;)
+                {
+                    var batch = new ExecuteMultipleRequest
+                    {
+                        Settings = new ExecuteMultipleSettings { ContinueOnError = false, ReturnResponses = false },
+                        Requests = new OrganizationRequestCollection()
+                    };
+                    for (var i = 0; i < 100 && done < count; i++, done++)
+                    {
+                        batch.Requests.Add(new UpdateRequest { Target = new Entity("account", id) { ["name"] = $"{TestAccountName} burst {done + 1}/{count}" } });
+                    }
+                    var response = (ExecuteMultipleResponse)_service.Execute(batch);
+                    if (response.IsFaulted) throw new InvalidOperationException("lot en échec : " + response.Responses.First(r => r.Fault != null).Fault.Message);
+                    Console.WriteLine($"{done}/{count}");
+                }
+                Console.WriteLine($"{count} Update envoyés en {(DateTime.Now - started).TotalSeconds:N0} s.");
             }
 
             public void CreateAndDelete()

@@ -236,6 +236,63 @@ namespace LPD.Tests
             Assert.Equal(20, context.Stage);
         }
 
+        [Fact]
+        public void Oversize_context_is_rebuilt_by_reading_the_record()
+        {
+            // Jamais déclenché par Dataverse pendant la POC (2,1 Mo reçus en entier) : contexte tronqué simulé comme le décrit
+            // la documentation (Target, images et contexte parent retirés, en-tête x-ms-dynamics-msg-size-exceeded).
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
+            context.InputParameters.Remove("Target");
+            context.PreEntityImages.Clear();
+            context.PostEntityImages.Clear();
+            context.ParentContext = null;
+
+            var original = new StepDefinition
+            {
+                Stage = 20, Mode = 0, Rank = 1, MessageName = "Update", FilteringAttributes = "name",
+                Images = { new StepImageDefinition { EntityAlias = "PreImage", ImageType = (int)ImageType.PreImage, Attributes = "name,description" } }
+            };
+            var twin = new LPD.XTB.Session.ActiveTwin { Original = original, Plan = TwinStepCalculator.Compute(original, FidelityMode.Comfortable) };
+            var service = new RecordReader(new Entity("account", context.PrimaryEntityId) { ["name"] = "Relu", ["description"] = "Relue" });
+            var record = new ExecutionRecord();
+            var headers = new System.Collections.Generic.Dictionary<string, string> { [DataverseConstants.HeaderSizeExceeded] = "true" };
+
+            LPD.XTB.Session.ContextEnvelope.Prepare(context, twin, true, LPD.XTB.Session.ContextEnvelope.IsOversize(headers), service, record);
+
+            var target = (Entity)context.InputParameters["Target"];
+            Assert.Equal(new[] { "name" }, service.Columns[0]);
+            Assert.Equal("Relu", target.GetAttributeValue<string>("name"));
+            Assert.Equal("Relue", context.PreEntityImages["PreImage"].GetAttributeValue<string>("description"));
+            Assert.True(record.Oversize);
+            Assert.True(record.Rebuilt);
+            Assert.Contains(record.Warnings, w => w.Contains("> 256 KB"));
+        }
+
+        /// <summary>Service qui répond aux Retrieve avec les colonnes demandées d'un enregistrement fixe.</summary>
+        private sealed class RecordReader : IOrganizationService
+        {
+            private readonly Entity _record;
+            public readonly System.Collections.Generic.List<string[]> Columns = new System.Collections.Generic.List<string[]>();
+
+            public RecordReader(Entity record) => _record = record;
+
+            public Entity Retrieve(string entityName, Guid id, ColumnSet columnSet)
+            {
+                Columns.Add(columnSet.AllColumns ? new[] { "*" } : columnSet.Columns.ToArray());
+                var copy = new Entity(entityName, id);
+                foreach (var attribute in _record.Attributes.Where(a => columnSet.AllColumns || columnSet.Columns.Contains(a.Key))) copy[attribute.Key] = attribute.Value;
+                return copy;
+            }
+
+            public Guid Create(Entity entity) => throw new NotSupportedException();
+            public void Update(Entity entity) => throw new NotSupportedException();
+            public void Delete(string entityName, Guid id) => throw new NotSupportedException();
+            public OrganizationResponse Execute(OrganizationRequest request) => throw new NotSupportedException();
+            public void Associate(string entityName, Guid entityId, Relationship relationship, EntityReferenceCollection relatedEntities) => throw new NotSupportedException();
+            public void Disassociate(string entityName, Guid entityId, Relationship relationship, EntityReferenceCollection relatedEntities) => throw new NotSupportedException();
+            public EntityCollection RetrieveMultiple(QueryBase query) => throw new NotSupportedException();
+        }
+
         private static AttributeTypeCode? AccountTypes(string table, string column)
         {
             switch (column)
