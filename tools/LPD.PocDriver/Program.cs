@@ -31,6 +31,7 @@ namespace LPD.PocDriver
   update-assembly <dll>
                 Met à jour l'assembly enregistrée et crée les types de plugin manquants
   burst <n>     Envoie n Update du compte de test (lots de 100)
+  soak <heures> Un Update par minute et relevé mémoire / handles de XrmToolBox et de l'hôte (CSV)
   call-api      Appelle la Custom API <préfixe>_LpdEcho
   create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
                 renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
@@ -75,6 +76,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "delete": driver.CreateAndDelete(); break;
                     case "update-assembly" when args.Length == 3: driver.UpdateAssembly(args[2]); break;
                     case "burst" when args.Length == 3: driver.Burst(int.Parse(args[2])); break;
+                    case "soak" when args.Length == 3: driver.Soak(double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "call-api": driver.CallApi(); break;
                     case "cleanup": driver.Cleanup(); break;
                     case "list-temp": driver.ListTemporary(); break;
@@ -254,6 +256,59 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["friendlyname"] = Guid.NewGuid().ToString()
                     });
                     Console.WriteLine("Type de plugin créé : " + type.FullName);
+                }
+            }
+
+            /// <summary>
+            /// Session longue (spécification, section 20.4) : un Update par minute pendant <paramref name="hours"/> heures,
+            /// et relevé des ressources de XrmToolBox et de l'hôte dans un fichier CSV.
+            /// </summary>
+            public void Soak(double hours)
+            {
+                var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LPD.PocDriver");
+                var csv = Path.Combine(folder, $"soak-{DateTime.Now:yyyyMMdd-HHmm}.csv");
+                var captures = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+                    "MscrmTools", "XrmToolBox", "Settings", "LivePluginDebugger", "Captures");
+                File.WriteAllText(csv, "time;xtb_ws_mb;xtb_private_mb;xtb_handles;xtb_threads;host_ws_mb;host_private_mb;host_handles;captures;devtunnel;update" + Environment.NewLine);
+                Console.WriteLine("Relevés : " + csv);
+
+                var end = DateTime.Now.AddHours(hours);
+                for (var turn = 1; DateTime.Now < end; turn++)
+                {
+                    string update;
+                    try
+                    {
+                        _service.Update(new Entity("account", TestAccountId()) { ["name"] = $"{TestAccountName} soak {turn}" });
+                        update = "ok";
+                    }
+                    catch (Exception ex)
+                    {
+                        update = "échec : " + ex.Message.Replace(';', ',').Replace(Environment.NewLine, " ");
+                    }
+
+                    var xtb = Sample("XrmToolBox");
+                    var host = Sample("LPD.PluginHost");
+                    var captureCount = Directory.Exists(captures) ? Directory.GetFiles(captures, "*.lpdcapture").Length : 0;
+                    var tunnels = System.Diagnostics.Process.GetProcessesByName("devtunnel").Length;
+                    var line = $"{DateTime.Now:HH:mm:ss};{xtb};{host};{captureCount};{tunnels};{update}";
+                    File.AppendAllText(csv, line + Environment.NewLine);
+                    Console.WriteLine(line);
+
+                    System.Threading.Thread.Sleep(TimeSpan.FromSeconds(60));
+                }
+            }
+
+            private static string Sample(string processName)
+            {
+                var process = System.Diagnostics.Process.GetProcessesByName(processName).OrderBy(p => p.StartTime).LastOrDefault();
+                if (process == null) return processName == "XrmToolBox" ? ";;;" : ";;";
+                using (process)
+                {
+                    var ws = process.WorkingSet64 / 1048576;
+                    var priv = process.PrivateMemorySize64 / 1048576;
+                    return processName == "XrmToolBox"
+                        ? $"{ws};{priv};{process.HandleCount};{process.Threads.Count}"
+                        : $"{ws};{priv};{process.HandleCount}";
                 }
             }
 
