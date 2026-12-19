@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -10,6 +11,36 @@ using Xunit;
 
 namespace LPD.Tests
 {
+    public class DevTunnelCleanupTests
+    {
+        [Fact]
+        public void Only_tunnels_of_dead_processes_are_stale()
+        {
+            var path = Path.Combine(Path.GetTempPath(), "lpd-tunnels-" + Guid.NewGuid().ToString("N") + ".txt");
+            var registry = new LPD.Listener.Tunnels.TunnelRegistry(path);
+            try
+            {
+                registry.Add("alive.euw");
+                using (var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 30 127.0.0.1")
+                       { UseShellExecute = false, CreateNoWindow = true }))
+                {
+                    registry.Add("dead.uks1", child);
+                    child.Kill();
+                    child.WaitForExit();
+                }
+
+                Assert.Equal(new[] { "dead.uks1" }, registry.Stale());
+
+                registry.Remove("dead.uks1");
+                Assert.Empty(registry.Stale());
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     public class ChildProcessJobTests
     {
         [Fact]

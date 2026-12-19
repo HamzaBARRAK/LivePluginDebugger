@@ -18,6 +18,61 @@ namespace LPD.Tests
         private static bool Enabled => Environment.GetEnvironmentVariable("LPD_TUNNEL_TESTS") == "1";
 
         [Fact]
+        public async Task Tunnel_left_by_a_killed_process_is_deleted_on_next_open()
+        {
+            if (!Enabled) return;
+
+            var executable = DevTunnelProvider.FindExecutable();
+            var registry = new TunnelRegistry(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "lpd-tunnels-" + Guid.NewGuid().ToString("N") + ".txt"));
+            var previous = DevTunnelProvider.Registry;
+            DevTunnelProvider.Registry = registry;
+            try
+            {
+                // Hôte « planté » : tué sans pouvoir supprimer son tunnel.
+                string orphan;
+                using (var host = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, "host -p 5097 --allow-anonymous --labels lpd")
+                       { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+                {
+                    // devtunnel n'écrit plus rien après « Ready » : ne pas relire une fois l'identifiant trouvé.
+                    orphan = null;
+                    while (orphan == null)
+                    {
+                        var line = host.StandardOutput.ReadLine();
+                        if (line == null) break;
+                        var match = System.Text.RegularExpressions.Regex.Match(line, @"Ready to accept connections for tunnel:\s*(\S+)");
+                        if (match.Success) orphan = match.Groups[1].Value;
+                    }
+                    Assert.NotNull(orphan);
+                    registry.Add(orphan, host);
+                    host.Kill();
+                    host.WaitForExit();
+                }
+                Assert.Contains(orphan, await ListAsync(executable));
+
+                using (var tunnel = new DevTunnelProvider(executable))
+                {
+                    await tunnel.OpenAsync(5098, CancellationToken.None);
+                    Assert.DoesNotContain(orphan, await ListAsync(executable));
+                    await tunnel.CloseAsync();
+                }
+                Assert.Empty(registry.Stale());
+            }
+            finally
+            {
+                DevTunnelProvider.Registry = previous;
+            }
+        }
+
+        private static async Task<string> ListAsync(string executable)
+        {
+            using (var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, "list --labels lpd")
+                   { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
+            {
+                return await process.StandardOutput.ReadToEndAsync();
+            }
+        }
+
+        [Fact]
         public async Task Webhook_is_reachable_through_a_real_tunnel()
         {
             if (!Enabled) return;

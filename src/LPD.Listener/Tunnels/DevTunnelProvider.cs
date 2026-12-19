@@ -21,8 +21,14 @@ namespace LPD.Listener.Tunnels
         private static readonly Regex UrlPattern = new Regex(@"https://[A-Za-z0-9\-\.]+\.devtunnels\.ms(:\d+)?", RegexOptions.Compiled);
         private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(60);
 
+        /// <summary>Étiquette des tunnels créés par l'outil (nettoyage des tunnels orphelins).</summary>
+        public const string Label = "lpd";
+
+        private static readonly Regex ReadyPattern = new Regex(@"Ready to accept connections for tunnel:\s*(\S+)", RegexOptions.Compiled);
+
         private readonly string _executablePath;
         private Process _process;
+        private string _tunnelId;
         private bool _closing;
 
         public DevTunnelProvider(string executablePath)
@@ -114,17 +120,50 @@ namespace LPD.Listener.Tunnels
         public Process StartLogin() =>
             Process.Start(new ProcessStartInfo(_executablePath, "user login") { UseShellExecute = true });
 
-        public Task<Uri> OpenAsync(int localPort, CancellationToken cancellationToken)
+        public async Task<Uri> OpenAsync(int localPort, CancellationToken cancellationToken)
         {
             if (_process != null) throw new InvalidOperationException("Tunnel already open.");
 
+            await DeleteStaleTunnelsAsync(cancellationToken).ConfigureAwait(false);
+            return await HostAsync(localPort, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Supprime les tunnels laissés par une instance de l'outil qui n'existe plus : un processus devtunnel tué
+        /// (plantage, arrêt forcé de XrmToolBox) ne supprime pas son tunnel, et le nombre de tunnels par compte est
+        /// limité (POC du 19/12/2026). Le registre local associe chaque tunnel au processus qui l'a créé ;
+        /// « hostConnections » n'est pas fiable (0 pendant les premières secondes d'un tunnel hébergé).
+        /// </summary>
+        private async Task DeleteStaleTunnelsAsync(CancellationToken cancellationToken)
+        {
+            foreach (var id in Registry.Stale())
+            {
+                try
+                {
+                    await RunToEndAsync($"delete {id} -f", cancellationToken).ConfigureAwait(false);
+                    Output?.Invoke("Stale tunnel deleted: " + id);
+                }
+                catch (TunnelException ex)
+                {
+                    Output?.Invoke($"Stale tunnel {id} not deleted: {ex.Message}");
+                }
+                Registry.Remove(id);
+            }
+        }
+
+        /// <summary>Registre des tunnels de ce poste ; remplaçable pour les tests.</summary>
+        internal static TunnelRegistry Registry { get; set; } = new TunnelRegistry(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LivePluginDebugger", "tunnels.txt"));
+
+        private Task<Uri> HostAsync(int localPort, CancellationToken cancellationToken)
+        {
             var tcs = new TaskCompletionSource<Uri>(TaskCreationOptions.RunContinuationsAsynchronously);
             var urls = new List<string>();
             var log = new List<string>();
 
             var process = new Process
             {
-                StartInfo = new ProcessStartInfo(_executablePath, $"host -p {localPort} --allow-anonymous")
+                StartInfo = new ProcessStartInfo(_executablePath, $"host -p {localPort} --allow-anonymous --labels {Label}")
                 {
                     UseShellExecute = false,
                     CreateNoWindow = true,
@@ -141,6 +180,12 @@ namespace LPD.Listener.Tunnels
                 lock (log)
                 {
                     log.Add(line);
+                    var ready = ReadyPattern.Match(line);
+                    if (ready.Success && _tunnelId == null)
+                    {
+                        _tunnelId = ready.Groups[1].Value;
+                        Registry.Add(_tunnelId);
+                    }
                     foreach (Match match in UrlPattern.Matches(line))
                     {
                         if (match.Value.IndexOf("-inspect", StringComparison.OrdinalIgnoreCase) < 0) urls.Add(match.Value);
@@ -210,14 +255,16 @@ namespace LPD.Listener.Tunnels
                    ?? urls.First();
         }
 
-        public Task CloseAsync()
+        public async Task CloseAsync()
         {
             _closing = true;
             var process = _process;
+            var tunnelId = _tunnelId;
             _process = null;
+            _tunnelId = null;
             PublicUrl = null;
 
-            if (process == null) return Task.CompletedTask;
+            if (process == null) return;
 
             try
             {
@@ -235,7 +282,19 @@ namespace LPD.Listener.Tunnels
             {
                 process.Dispose();
             }
-            return Task.CompletedTask;
+
+            // Tuer « devtunnel host » laisse le tunnel en place : il est supprimé explicitement.
+            if (tunnelId == null) return;
+            try
+            {
+                await RunToEndAsync($"delete {tunnelId} -f", CancellationToken.None).ConfigureAwait(false);
+                Registry.Remove(tunnelId);
+            }
+            catch (TunnelException ex)
+            {
+                // Reste au registre : supprimé à la prochaine ouverture, une fois ce processus terminé.
+                Output?.Invoke($"Tunnel {tunnelId} not deleted: {ex.Message}");
+            }
         }
 
         private async Task<string> RunToEndAsync(string arguments, CancellationToken cancellationToken)
