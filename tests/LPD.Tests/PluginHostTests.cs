@@ -81,6 +81,33 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public async Task Replay_is_saved_as_capture()
+        {
+            // POC du 19/12/2026 : un rejeu réussi dans XrmToolBox n'a laissé aucun fichier .lpdcapture.
+            var folder = Path.Combine(Path.GetTempPath(), "lpd-replay-" + Guid.NewGuid().ToString("N"));
+            var store = new LPD.Core.Capture.CaptureStore(folder);
+            using (var engine = new LPD.XTB.Session.ExecutionEngine(_host, store))
+            {
+                var context = ContextSerializer.Deserialize(File.ReadAllText(Path.Combine(BaseDir, "Samples", "real-delete-account-comfortable.json")));
+                var original = new LPD.Core.Model.ExecutionRecord
+                {
+                    MessageName = "Delete",
+                    EntityName = "account",
+                    ReceivedContextJson = File.ReadAllText(Path.Combine(BaseDir, "Samples", "real-delete-account-comfortable.json")),
+                    ExecutedContextJson = ContextSerializer.Serialize(context)
+                };
+                var step = new LPD.Core.Model.StepDefinition { PluginTypeName = "LPD.DemoPlugins.SharedVariablesPlugin" };
+
+                var replay = await engine.ReplayAsync(original, step, LPD.Core.Model.ReplayMode.Faithful, null);
+
+                Assert.Equal(LPD.Core.Model.ExecutionStatus.Success, replay.Status);
+                Assert.NotNull(replay.FilePath);
+                Assert.True(File.Exists(replay.FilePath));
+            }
+            Directory.Delete(folder, true);
+        }
+
+        [Fact]
         public async Task Large_context_runs()
         {
             // POC du 19/12/2026 : Dataverse a envoyé 606 Ko (Target et ParentContext avec un texte de 300 000 caractères).

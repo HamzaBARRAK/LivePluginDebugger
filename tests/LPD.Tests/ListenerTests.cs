@@ -10,6 +10,26 @@ using Xunit;
 
 namespace LPD.Tests
 {
+    public class ChildProcessJobTests
+    {
+        [Fact]
+        public void Child_process_is_attached_to_the_kill_on_close_job()
+        {
+            using (var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ping", "-n 30 127.0.0.1")
+                   { UseShellExecute = false, CreateNoWindow = true }))
+            {
+                try
+                {
+                    Assert.True(LPD.Listener.Tunnels.ChildProcessJob.Attach(child));
+                }
+                finally
+                {
+                    child.Kill();
+                }
+            }
+        }
+    }
+
     public class WebhookEndpointTests
     {
         [Fact]

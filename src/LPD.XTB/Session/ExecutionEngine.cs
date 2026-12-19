@@ -68,6 +68,9 @@ namespace LPD.XTB.Session
         public event Action<ExecutionRecord, TraceEntry> TraceAdded;
         public event Action<ExecutionRecord, RecordedCall> CallAdded;
 
+        /// <summary>La capture n'a pas pu être écrite sur disque (elle reste disponible en mémoire).</summary>
+        public event Action<ExecutionRecord, Exception> SaveFailed;
+
         public bool IsBusy => _runs.Count > 0;
 
         /// <summary>Exécutions en cours ou en attente (un point d'arrêt peut en retenir plusieurs).</summary>
@@ -286,9 +289,10 @@ namespace LPD.XTB.Session
             {
                 _captures.Save(record);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // Le disque ne doit pas interrompre le débogage ; la capture reste en mémoire.
+                // Le disque ne doit pas interrompre le débogage ; la capture reste en mémoire, mais l'échec est signalé.
+                SaveFailed?.Invoke(record, ex);
             }
         }
 

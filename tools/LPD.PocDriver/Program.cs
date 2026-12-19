@@ -29,6 +29,7 @@ namespace LPD.PocDriver
   delete        Crée un compte temporaire puis le supprime
   call-api      Appelle la Custom API <préfixe>_LpdEcho
   cleanup       Supprime tout ce que setup et register ont créé
+  list-temp     Liste les webhooks et steps [DEBUG-TMP] laissés dans l'environnement
 
 Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPPDATA%\LPD.PocDriver.";
 
@@ -61,6 +62,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "delete": driver.CreateAndDelete(); break;
                     case "call-api": driver.CallApi(); break;
                     case "cleanup": driver.Cleanup(); break;
+                    case "list-temp": driver.ListTemporary(); break;
                     default:
                         Console.WriteLine(Usage);
                         return 2;
@@ -203,6 +205,21 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 var request = new OrganizationRequest(ApiName) { ["Input"] = $"Bonjour {DateTime.Now:HH:mm:ss}" };
                 var response = _service.Execute(request);
                 Console.WriteLine("Réponse : " + (response.Results.TryGetValue("Output", out var output) ? output : "(pas de Output)"));
+            }
+
+            public void ListTemporary()
+            {
+                var count = 0;
+                foreach (var entity in new[] { "serviceendpoint", "sdkmessageprocessingstep" })
+                {
+                    var query = Query(entity, "name", "[[]DEBUG-TMP]%", ConditionOperator.Like, "name");
+                    foreach (var item in _service.RetrieveMultiple(query).Entities)
+                    {
+                        Console.WriteLine($"{entity} {item.Id} {item.GetAttributeValue<string>("name")}");
+                        count++;
+                    }
+                }
+                Console.WriteLine(count == 0 ? "Aucun élément [DEBUG-TMP]." : $"{count} élément(s) [DEBUG-TMP].");
             }
 
             public void Cleanup()

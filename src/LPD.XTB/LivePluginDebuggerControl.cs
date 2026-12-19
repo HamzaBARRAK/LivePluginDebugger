@@ -90,6 +90,11 @@ namespace LPD.XTB
             _engine.ExecutionUpdated += r => this.InvokeIfNeeded(() => OnExecutionUpdated(r));
             _engine.TraceAdded += (r, t) => this.InvokeIfNeeded(() => _detail.MarkDirty(r));
             _engine.CallAdded += (r, c) => this.InvokeIfNeeded(() => _detail.MarkDirty(r));
+            _engine.SaveFailed += (r, ex) =>
+            {
+                LogError($"Capture not saved ({r.MessageName} {r.EntityName}, {r.Source}): {ex}");
+                this.InvokeIfNeeded(() => ShowBanner("Capture not saved to disk: " + ex.Message, BannerKind.Warning));
+            };
 
             BuildUi();
             ApplySettingsToUi();

@@ -178,6 +178,9 @@ namespace LPD.Listener.Tunnels
                 throw new TunnelException($"Could not start {_executablePath}: {ex.Message}", ex);
             }
 
+            // Arrêté par Windows si XrmToolBox est tué : le tunnel public ne doit pas survivre à l'outil.
+            if (!ChildProcessJob.Attach(process)) Output?.Invoke("Warning: the tunnel process will not stop automatically if XrmToolBox is killed.");
+
             _process = process;
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
