@@ -81,6 +81,26 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public async Task Large_context_runs()
+        {
+            // POC du 19/12/2026 : Dataverse a envoyé 606 Ko (Target et ParentContext avec un texte de 300 000 caractères).
+            var context = ContextSerializer.Deserialize(File.ReadAllText(Path.Combine(BaseDir, "Samples", "real-update-account-comfortable.json")));
+            var big = new string('x', 300000);
+            ((Entity)context.InputParameters["Target"])["new_lpdtextelong"] = big;
+            ((Entity)context.ParentContext.InputParameters["Target"])["new_lpdtextelong"] = big;
+
+            var run = _host.RunAsync(new RunRequest
+            {
+                RunId = Guid.NewGuid(),
+                TypeName = "LPD.DemoPlugins.AccountPreUpdatePlugin",
+                ContextJson = ContextSerializer.Serialize(context)
+            });
+
+            Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20))));
+            Assert.True(run.Result.Success, run.Result.Message);
+        }
+
+        [Fact]
         public async Task Target_modification_is_visible_after_execution()
         {
             var result = await Run("AccountPreUpdatePlugin");

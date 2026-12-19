@@ -60,7 +60,18 @@ namespace LPD.Core.Registration
                 step["filteringattributes"] = original.FilteringAttributes;
             }
 
-            _service.Create(step);
+            try
+            {
+                _service.Create(step);
+            }
+            catch (FaultException<OrganizationServiceFault>) when (plan.Rank == 0)
+            {
+                // Rang 0 refusé : rang 1, l'ordre avec le step d'origine n'est plus garanti.
+                plan.Rank = 1;
+                plan.RankOrderNotGuaranteed = true;
+                step["rank"] = plan.Rank;
+                _service.Create(step);
+            }
         }
 
         public void CreateImage(Guid id, Guid twinStepId, StepImageDefinition image, int imageType)

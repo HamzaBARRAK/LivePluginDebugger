@@ -83,7 +83,7 @@ namespace LPD.XTB.Views
 
             _export = new Button { Text = "Export…", AutoSize = true };
             _export.Click += (s, e) => ExportRequested?.Invoke(this, EventArgs.Empty);
-            _pipelineInspector = new Button { Text = "Open in Pipeline Inspector", AutoSize = true };
+            _pipelineInspector = new Button { Text = "Open in Event Pipeline Inspector", AutoSize = true };
             _pipelineInspector.Click += (s, e) => PipelineInspectorRequested?.Invoke(this, EventArgs.Empty);
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(2) };

@@ -34,8 +34,10 @@ namespace LPD.Core.Registration
                 // Même étape, même mode, juste avant le step d'origine.
                 plan.Stage = original.Stage;
                 plan.Mode = original.Mode;
-                plan.Rank = Math.Max(1, original.Rank - 1);
-                plan.RankOrderNotGuaranteed = original.Rank <= 1;
+                // Rang d'origine 1 (défaut du Plugin Registration Tool) : à rang égal, le jumeau est passé après l'original
+                // (POC du 19/12/2026). Le jumeau prend 0 ; StepRegistrar revient à 1 si Dataverse refuse.
+                plan.Rank = Math.Max(0, original.Rank - 1);
+                plan.RankOrderNotGuaranteed = original.Rank <= 0;
             }
             else
             {

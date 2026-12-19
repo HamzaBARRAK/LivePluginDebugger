@@ -367,7 +367,7 @@ namespace LPD.XTB.Session
 
             if (twin.Plan.RankOrderNotGuaranteed)
             {
-                record.Warnings.Add("Original step has rank 1: the twin may run after it (order not guaranteed).");
+                record.Warnings.Add($"Twin and original step share rank {twin.Plan.Rank}: the twin may run after it (order not guaranteed).");
             }
 
             var waitForRun = twin.Plan.IsSynchronous && !_settings.SyncRespondImmediately;

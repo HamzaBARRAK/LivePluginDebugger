@@ -34,7 +34,7 @@ namespace LPD.XTB
     /// </summary>
     public sealed class LivePluginDebuggerControl : PluginControlBase, IGitHubPlugin, IHelpPlugin, IMessageBusHost
     {
-        private const string PipelineInspectorToolName = "Pipeline Inspector";
+        private const string PipelineInspectorToolName = "Event Pipeline Inspector";
         private const string ToolLibraryUrl = "https://www.xrmtoolbox.com/plugins/";
 
         private readonly ToolSettings _settings;
@@ -1222,12 +1222,13 @@ namespace LPD.XTB
             {
                 handler(this, new MessageBusEventArgs(PipelineInspectorToolName)
                 {
-                    TargetArgument = $"entity={record.EntityName};message={record.MessageName};step={record.StepId}"
+                    // Format lu par Event Pipeline Inspector : "table|message" ; l'id du step en 3e partie est ignoré pour l'instant.
+                    TargetArgument = $"{record.EntityName}|{record.MessageName}|{record.StepId}"
                 });
             }
             catch (Exception)
             {
-                if (MessageBox.Show(this, "Pipeline Inspector does not seem to be installed. Open the XrmToolBox Tool Library page?",
+                if (MessageBox.Show(this, "Event Pipeline Inspector does not seem to be installed. Open the XrmToolBox Tool Library page?",
                         ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 {
                     OpenUrl(ToolLibraryUrl);

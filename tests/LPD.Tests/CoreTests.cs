@@ -42,10 +42,18 @@ namespace LPD.Tests
         }
 
         [Fact]
-        public void Faithful_rank_one_is_flagged()
+        public void Faithful_rank_one_gives_rank_zero()
         {
             var plan = TwinStepCalculator.Compute(Step(10, 0, 1), FidelityMode.Faithful);
-            Assert.Equal(1, plan.Rank);
+            Assert.Equal(0, plan.Rank);
+            Assert.False(plan.RankOrderNotGuaranteed);
+        }
+
+        [Fact]
+        public void Faithful_rank_zero_is_flagged()
+        {
+            var plan = TwinStepCalculator.Compute(Step(10, 0, 0), FidelityMode.Faithful);
+            Assert.Equal(0, plan.Rank);
             Assert.True(plan.RankOrderNotGuaranteed);
         }
 
@@ -142,6 +150,33 @@ namespace LPD.Tests
             Assert.Equal("A. Datum Corporation", context.PreEntityImages["PreImage"].GetAttributeValue<string>("name"));
             Assert.True(context.PostEntityImages.Contains("AsynchronousStepPrimaryName"));
             Assert.Equal(30, context.ParentContext.Stage);
+        }
+
+        [Fact]
+        public void Deserializes_real_update_from_faithful_twin()
+        {
+            // Reçu le 19/12/2026 : jumeau synchrone PreOperation au même rang (1) que l'original, passé après lui :
+            // la Target contient déjà la description posée par la version serveur du plugin.
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-faithful.json"));
+
+            Assert.Equal(20, context.Stage);
+            Assert.Equal(0, context.Mode);
+            Assert.True(context.IsInTransaction);
+            Assert.StartsWith("Nom modifié le", ((Entity)context.InputParameters["Target"]).GetAttributeValue<string>("description"));
+            Assert.True(context.PreEntityImages.Contains("PreImage"));
+            Assert.False(context.PostEntityImages.Contains("AsynchronousStepPrimaryName"));
+        }
+
+        [Fact]
+        public void Faithful_twin_at_rank_zero_runs_before_original()
+        {
+            // Reçu le 19/12/2026 : jumeau au rang 0, original au rang 1 : la Target n'a pas encore la description du plugin serveur.
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-faithful-rank0.json"));
+
+            var target = (Entity)context.InputParameters["Target"];
+            Assert.Equal(20, context.Stage);
+            Assert.True(target.Contains("name"));
+            Assert.False(target.Contains("description"));
         }
 
         [Fact]
