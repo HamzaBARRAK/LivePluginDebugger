@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net462</TargetFramework>
     <RootNamespace>LPD.DemoPlugins</RootNamespace>
+    <!-- Dataverse n'accepte que des assemblies de plugin signées (nom fort) -->
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>LPD.DemoPlugins.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>

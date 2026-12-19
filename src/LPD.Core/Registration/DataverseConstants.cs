@@ -1,8 +1,9 @@
 namespace LPD.Core.Registration
 {
     /// <summary>
-    /// Valeurs Dataverse utilisées pour l'enregistrement du webhook et des steps jumeaux.
-    /// À confirmer pendant la preuve de concept (spécification, section 15) : elles sont isolées ici.
+    /// Valeurs Dataverse utilisées pour l'enregistrement du webhook et des steps jumeaux (spécification, section 15).
+    /// Confirmé le 19/12/2026 sur un environnement réel : contract 8, authtype 5 avec authvalue
+    /// &lt;settings&gt;&lt;setting name="…" value="…" /&gt;&lt;/settings&gt;, messageformat 2, userclaim 1, en-têtes x-ms-dynamics-*.
     /// </summary>
     public static class DataverseConstants
     {
@@ -29,7 +30,10 @@ namespace LPD.Core.Registration
         /// <summary>En-tête HTTP qui porte la clé secrète de session (authtype HttpHeader).</summary>
         public const string KeyHeaderName = "x-lpd-key";
 
-        // En-têtes envoyés par Dataverse au webhook (liste exacte à relever pendant la preuve de concept).
+        /// <summary>PostImage ajoutée par Dataverse à tout step asynchrone (nom principal de l'enregistrement).</summary>
+        public const string AsyncPrimaryNameImage = "AsynchronousStepPrimaryName";
+
+        // En-têtes envoyés par Dataverse au webhook (relevés sur un environnement réel ; le dernier n'apparaît qu'au-delà de 256 Ko).
         public const string HeaderOrganization = "x-ms-dynamics-organization";
         public const string HeaderEntityName = "x-ms-dynamics-entity-name";
         public const string HeaderRequestName = "x-ms-dynamics-request-name";

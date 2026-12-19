@@ -130,6 +130,63 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public void Deserializes_real_update_from_comfortable_twin()
+        {
+            // Reçu le 19/12/2026 : jumeau asynchrone PostOperation d'un step Update account PreOperation avec PreImage.
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
+
+            Assert.Equal("Update", context.MessageName);
+            Assert.Equal(40, context.Stage);
+            Assert.Equal(1, context.Mode);
+            Assert.Equal("A. Datum Corporation 2", ((Entity)context.InputParameters["Target"]).GetAttributeValue<string>("name"));
+            Assert.Equal("A. Datum Corporation", context.PreEntityImages["PreImage"].GetAttributeValue<string>("name"));
+            Assert.True(context.PostEntityImages.Contains("AsynchronousStepPrimaryName"));
+            Assert.Equal(30, context.ParentContext.Stage);
+        }
+
+        [Fact]
+        public void Deserializes_real_create_from_comfortable_twin()
+        {
+            var context = ContextSerializer.Deserialize(Sample("real-create-contact-comfortable.json"));
+
+            Assert.Equal("Create", context.MessageName);
+            Assert.Equal("contact", context.PrimaryEntityName);
+            var target = (Entity)context.InputParameters["Target"];
+            Assert.Equal(1, target.GetAttributeValue<OptionSetValue>("statuscode").Value);
+            Assert.Equal("systemuser", target.GetAttributeValue<EntityReference>("ownerid").LogicalName);
+            Assert.Equal(context.PrimaryEntityId, (Guid)context.OutputParameters["id"]);
+            Assert.Equal(context.PrimaryEntityId, target.GetAttributeValue<Guid>("contactid"));
+            Assert.Equal(DateTimeKind.Utc, target.GetAttributeValue<DateTime>("createdon").Kind);
+            Assert.Equal(2026, target.GetAttributeValue<DateTime>("createdon").Year);
+        }
+
+        [Fact]
+        public void Comfortable_twin_hides_async_system_image()
+        {
+            var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
+            var original = new StepDefinition { Stage = 20, Mode = 0, Rank = 1 };
+            var twin = new LPD.XTB.Session.ActiveTwin { Original = original, Plan = TwinStepCalculator.Compute(original, FidelityMode.Comfortable) };
+
+            LPD.XTB.Session.ContextEnvelope.Prepare(context, twin, true, false, null, new ExecutionRecord());
+
+            Assert.False(context.PostEntityImages.Contains("AsynchronousStepPrimaryName"));
+            Assert.True(context.PreEntityImages.Contains("PreImage"));
+            Assert.Equal(20, context.Stage);
+        }
+
+        [Fact]
+        public void Typed_values_survive_round_trip()
+        {
+            // Le contexte repasse en JSON vers PluginHost : les types restaurés doivent tenir après un aller-retour.
+            var copy = ContextSerializer.Clone(ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json")));
+
+            var target = (Entity)copy.InputParameters["Target"];
+            Assert.IsType<Guid>(target["accountid"]);
+            Assert.IsType<DateTime>(target["modifiedon"]);
+            Assert.IsType<Guid>(((Entity)copy.ParentContext.InputParameters["Target"])["accountid"]);
+        }
+
+        [Fact]
         public void Round_trip_preserves_target()
         {
             var original = ContextSerializer.Deserialize(Sample("update-account-async.json"));

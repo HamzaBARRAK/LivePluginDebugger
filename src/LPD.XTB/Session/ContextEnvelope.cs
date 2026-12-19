@@ -26,6 +26,13 @@ namespace LPD.XTB.Session
             // Le plugin voit son propre step, pas le jumeau.
             context.OwningExtension = new EntityReference("sdkmessageprocessingstep", original.Id) { Name = original.Name };
 
+            // Dataverse ajoute cette PostImage à tout step asynchrone : le step d'origine ne la reçoit pas.
+            if (!twin.Plan.IsSynchronous && original.Mode == (int)StepMode.Synchronous &&
+                !original.Images.Any(i => i.EntityAlias == DataverseConstants.AsyncPrimaryNameImage))
+            {
+                context.PostEntityImages.Remove(DataverseConstants.AsyncPrimaryNameImage);
+            }
+
             if (twin.Plan.DiffersFromOriginal)
             {
                 if (original.Stage < (int)PipelineStage.PostOperation && twin.Plan.Stage == (int)PipelineStage.PostOperation)
