@@ -181,6 +181,32 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public void Deserializes_real_delete_from_comfortable_twin()
+        {
+            // Reçu le 19/12/2026 : Delete account PreOperation avec PreImage ; la variable partagée du plugin serveur est déjà là.
+            var context = ContextSerializer.Deserialize(Sample("real-delete-account-comfortable.json"));
+
+            Assert.Equal("Delete", context.MessageName);
+            var target = Assert.IsType<EntityReference>(context.InputParameters["Target"]);
+            Assert.Equal(context.PrimaryEntityId, target.Id);
+            Assert.StartsWith("LPD POC delete", context.PreEntityImages["PreImage"].GetAttributeValue<string>("name"));
+            Assert.True(context.SharedVariables.Contains("lpd.demo"));
+        }
+
+        [Fact]
+        public void Deserializes_real_custom_api_from_comfortable_twin()
+        {
+            // Reçu le 19/12/2026 : Custom API globale ; OutputParameters vide dans le jumeau asynchrone.
+            var context = ContextSerializer.Deserialize(Sample("real-customapi-comfortable.json"));
+
+            Assert.Equal("new_LpdEcho", context.MessageName);
+            Assert.Equal("none", context.PrimaryEntityName);
+            Assert.Equal(Guid.Empty, context.PrimaryEntityId);
+            Assert.StartsWith("Bonjour", (string)context.InputParameters["Input"]);
+            Assert.Empty(context.OutputParameters);
+        }
+
+        [Fact]
         public void Deserializes_real_create_from_comfortable_twin()
         {
             var context = ContextSerializer.Deserialize(Sample("real-create-contact-comfortable.json"));

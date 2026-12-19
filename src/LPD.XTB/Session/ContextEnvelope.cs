@@ -37,8 +37,8 @@ namespace LPD.XTB.Session
             {
                 if (original.Stage < (int)PipelineStage.PostOperation && twin.Plan.Stage == (int)PipelineStage.PostOperation)
                 {
-                    record.Warnings.Add("Comfortable mode: context received after the operation. The Target may already contain the changes " +
-                                        "made by Pre plugins, including the server version of this plugin.");
+                    record.Warnings.Add("Comfortable mode: context received after the operation. The Target and SharedVariables may already " +
+                                        "contain the changes made by Pre plugins, including the server version of this plugin.");
                 }
 
                 if (simulateStage)
