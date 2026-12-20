@@ -70,6 +70,12 @@
   <data name="Session_ReconnectAttemptFailed" xml:space="preserve"><value>Échec de la tentative de reconnexion {0} : {1}</value></data>
   <data name="Session_ReconnectFailed" xml:space="preserve"><value>Tunnel perdu et reconnexion impossible. Arrêtez la session ou redémarrez-la.</value></data>
   <data name="Session_RollbackIncomplete" xml:space="preserve"><value>Annulation incomplète : {0} — utilisez le nettoyage.</value></data>
+  <data name="Session_TunnelClosed" xml:space="preserve"><value>tunnel fermé</value></data>
+  <data name="Session_TunnelUnreachable" xml:space="preserve"><value>Le listener n'est plus joignable par le tunnel ({0}) : les exécutions n'arrivent pas. Nouvelle vérification en cours…</value></data>
+  <data name="Session_TunnelUnreachableLog" xml:space="preserve"><value>Test de santé via le tunnel en échec {0} fois de suite : {1}</value></data>
+  <data name="Session_TunnelReachable" xml:space="preserve"><value>Tunnel de nouveau joignable : {0}</value></data>
+  <data name="Session_TunnelRestarting" xml:space="preserve"><value>Tunnel injoignable après {0} tests de santé alors que devtunnel tourne : redémarrage.</value></data>
+  <data name="Session_AllCallsSystemJobs" xml:space="preserve"><value>« Tous les appels » avec des jumeaux asynchrones : chaque exécution des steps jumeaux crée un job système, même hors périmètre. À éviter sur un environnement très actif.</value></data>
   <data name="Envelope_ComfortableAfterOperation" xml:space="preserve"><value>Fidélité confortable : contexte reçu après l'opération. La Target et les variables partagées (SharedVariables) peuvent déjà contenir les modifications des plugins Pre, y compris celles de la version serveur de ce plugin.</value></data>
   <data name="Envelope_Rebuilt" xml:space="preserve"><value>Contexte reçu incomplet (&gt; 256 KB) : Target et images reconstituées en relisant l'enregistrement. La PreImage est approximative (lue après l'opération).</value></data>
   <data name="Envelope_RebuildFailed" xml:space="preserve"><value>Contexte reçu incomplet (&gt; 256 KB) et échec de la reconstitution : {0}</value></data>

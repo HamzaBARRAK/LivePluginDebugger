@@ -52,6 +52,10 @@ namespace LPD.XTB.Session
     internal sealed class DebugSession : IDisposable
     {
         private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(25);
+        private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
+
+        /// <summary>Intervalle de la surveillance du tunnel en session active (section 8.6).</summary>
+        internal static readonly TimeSpan HealthCheckInterval = TunnelHealthMonitor.DefaultInterval;
 
         private readonly IOrganizationService _service;
         private readonly EnvironmentInfo _environment;
@@ -66,6 +70,7 @@ namespace LPD.XTB.Session
         private readonly string _secretKey = WebhookEndpoint.NewSecretKey();
         private WebhookEndpoint _endpoint;
         private ITunnelProvider _tunnel;
+        private TunnelHealthMonitor _monitor;
         private volatile CallerScope _scope;
         private volatile bool _accepting;
         private int _ignored;
@@ -110,6 +115,29 @@ namespace LPD.XTB.Session
         public IReadOnlyCollection<ActiveTwin> Twins => _twins.Values.ToList();
         public int IgnoredCount => Volatile.Read(ref _ignored);
         public bool HasSynchronousTwins => _twins.Values.Any(t => t.Plan.IsSynchronous);
+
+        public bool HasAsynchronousTwins
+        {
+            get { lock (_twins) return _twins.Values.Any(t => !t.Plan.IsSynchronous); }
+        }
+
+        /// <summary>
+        /// Section 7 : en « Tous les appels », chaque exécution d'un jumeau asynchrone crée un job système, même
+        /// hors périmètre. Vrai quand le périmètre courant est « Tous les appels » avec au moins un jumeau
+        /// asynchrone : l'interface peut avertir (texte Session_AllCallsSystemJobs).
+        /// </summary>
+        public bool AllCallsCreatesSystemJobs
+        {
+            get
+            {
+                List<TwinStepPlan> plans;
+                lock (_twins) plans = _twins.Values.Select(t => t.Plan).ToList();
+                return CreatesSystemJobsForAllCalls(_scope, plans);
+            }
+        }
+
+        internal static bool CreatesSystemJobsForAllCalls(CallerScope scope, IEnumerable<TwinStepPlan> plans) =>
+            scope?.Mode == CallerScopeMode.All && plans.Any(p => p != null && !p.IsSynchronous);
 
         /// <summary>Modifiable à tout moment, sans redémarrer la session ni recréer les steps jumeaux.</summary>
         public CallerScope Scope
@@ -202,6 +230,9 @@ namespace LPD.XTB.Session
                 _entry.Status = SessionStatus.Active;
                 _registry.Save(_entry);
                 IsActive = true;
+
+                // Test initial échoué (bandeau déjà rouge) : le premier succès de la surveillance le rétablira.
+                StartHealthMonitor(health == null);
             }
             catch (Exception)
             {
@@ -215,6 +246,7 @@ namespace LPD.XTB.Session
         public List<DeletedArtifact> Stop(Action<string> progress)
         {
             IsActive = false;
+            StopHealthMonitor();
             _entry.Status = SessionStatus.Stopping;
             TrySaveEntry();
 
@@ -287,28 +319,97 @@ namespace LPD.XTB.Session
             var deadline = DateTime.UtcNow + HealthTimeout;
             string last = null;
 
-            using (var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) })
+            using (var client = new HttpClient { Timeout = ProbeTimeout })
             {
                 while (DateTime.UtcNow < deadline)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    try
-                    {
-                        var request = new HttpRequestMessage(HttpMethod.Get, url);
-                        request.Headers.Add(DataverseConstants.KeyHeaderName, _secretKey);
-                        var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false);
-                        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-                        if (response.IsSuccessStatusCode && body.Contains("LPD OK")) return null;
-                        last = $"HTTP {(int)response.StatusCode}";
-                    }
-                    catch (Exception ex) when (!(ex is OperationCanceledException) || !cancellationToken.IsCancellationRequested)
-                    {
-                        last = ex.GetBaseException().Message;
-                    }
+                    last = await ProbeHealthOnceAsync(client, url, cancellationToken).ConfigureAwait(false);
+                    if (last == null) return null;
                     await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
                 }
             }
             return last ?? Tr.T("Session_HealthTimeout");
+        }
+
+        /// <summary>Un seul appel de l'URL de santé : null si le listener répond « LPD OK », sinon la raison.</summary>
+        private async Task<string> ProbeHealthOnceAsync(HttpClient client, Uri url, CancellationToken cancellationToken)
+        {
+            try
+            {
+                using (var request = new HttpRequestMessage(HttpMethod.Get, url))
+                {
+                    request.Headers.Add(DataverseConstants.KeyHeaderName, _secretKey);
+                    using (var response = await client.SendAsync(request, cancellationToken).ConfigureAwait(false))
+                    {
+                        var body = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
+                        if (response.IsSuccessStatusCode && body.Contains("LPD OK")) return null;
+                        return $"HTTP {(int)response.StatusCode}";
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                // Délai de HttpClient dépassé.
+                return Tr.T("Session_HealthTimeout");
+            }
+            catch (Exception ex) when (!(ex is OperationCanceledException))
+            {
+                return ex.GetBaseException().Message;
+            }
+        }
+
+        /// <summary>Sonde périodique : appel unique via l'URL publique du tunnel courant.</summary>
+        private async Task<string> ProbeTunnelAsync(CancellationToken cancellationToken)
+        {
+            var endpoint = _endpoint;
+            var tunnelBase = _tunnel?.PublicUrl;
+            if (endpoint == null || tunnelBase == null) return Tr.T("Session_TunnelClosed");
+
+            using (var client = new HttpClient { Timeout = ProbeTimeout })
+            {
+                return await ProbeHealthOnceAsync(client, endpoint.BuildHealthUrl(tunnelBase), cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Surveillance du tunnel en session active (section 8.6) : bandeau rouge après deux échecs consécutifs,
+        /// retour à la normale au premier succès ; un dev tunnel injoignable alors que son processus tourne est
+        /// redémarré par le chemin de reconnexion habituel (qui met à jour l'URL du webhook).
+        /// </summary>
+        private void StartHealthMonitor(bool healthy)
+        {
+            var monitor = new TunnelHealthMonitor(ProbeTunnelAsync, HealthCheckInterval)
+            {
+                RestartThreshold = _settings.TunnelType == TunnelKind.DevTunnels ? TunnelHealthMonitor.DefaultRestartThreshold : 0,
+                IsPaused = () => Volatile.Read(ref _reconnecting) == 1
+            };
+            monitor.Reset(healthy);
+            monitor.Unhealthy += reason =>
+            {
+                if (!IsActive) return;
+                Log?.Invoke(Tr.F("Session_TunnelUnreachableLog", monitor.ConsecutiveFailures, reason));
+                Problem?.Invoke(Tr.F("Session_TunnelUnreachable", reason));
+            };
+            monitor.Healthy += () =>
+            {
+                if (IsActive) Recovered?.Invoke(Tr.F("Session_TunnelReachable", _tunnel?.PublicUrl));
+            };
+            monitor.RestartRequested += failures =>
+            {
+                if (!IsActive) return;
+                Log?.Invoke(Tr.F("Session_TunnelRestarting", failures));
+                BeginReconnect();
+            };
+
+            _monitor = monitor;
+            monitor.Start();
+        }
+
+        private void StopHealthMonitor()
+        {
+            var monitor = Interlocked.Exchange(ref _monitor, null);
+            monitor?.Stop();
         }
 
         private async Task<HttpResponseData> OnWebhookAsync(HttpRequestData request, CancellationToken cancellationToken)
@@ -432,7 +533,10 @@ namespace LPD.XTB.Session
             });
         }
 
-        private void OnTunnelLost(object sender, EventArgs e)
+        private void OnTunnelLost(object sender, EventArgs e) => BeginReconnect();
+
+        /// <summary>Reconnexion en arrière-plan (processus du tunnel arrêté, ou tunnel injoignable).</summary>
+        private void BeginReconnect()
         {
             if (!IsActive || Interlocked.Exchange(ref _reconnecting, 1) == 1) return;
 
@@ -447,6 +551,8 @@ namespace LPD.XTB.Session
                         try
                         {
                             await ReconnectAsync().ConfigureAwait(false);
+                            // Le test de santé de la reconnexion vient de réussir : la surveillance repart saine.
+                            _monitor?.Reset(true);
                             Recovered?.Invoke(Tr.F("Session_TunnelReconnected", _tunnel.PublicUrl));
                             return;
                         }
@@ -504,6 +610,7 @@ namespace LPD.XTB.Session
 
         private void CloseTransport()
         {
+            StopHealthMonitor();
             _accepting = false;
             var tunnel = _tunnel;
             _tunnel = null;

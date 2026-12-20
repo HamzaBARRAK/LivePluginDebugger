@@ -70,6 +70,12 @@
   <data name="Session_ReconnectAttemptFailed" xml:space="preserve"><value>Reconnection attempt {0} failed: {1}</value></data>
   <data name="Session_ReconnectFailed" xml:space="preserve"><value>Tunnel lost and reconnection failed. Stop the session, or restart it.</value></data>
   <data name="Session_RollbackIncomplete" xml:space="preserve"><value>Rollback incomplete: {0} — use Clean up.</value></data>
+  <data name="Session_TunnelClosed" xml:space="preserve"><value>tunnel closed</value></data>
+  <data name="Session_TunnelUnreachable" xml:space="preserve"><value>The listener is no longer reachable through the tunnel ({0}): executions are not arriving. Checking again…</value></data>
+  <data name="Session_TunnelUnreachableLog" xml:space="preserve"><value>Health check through the tunnel failed {0} times in a row: {1}</value></data>
+  <data name="Session_TunnelReachable" xml:space="preserve"><value>Tunnel reachable again: {0}</value></data>
+  <data name="Session_TunnelRestarting" xml:space="preserve"><value>Tunnel unreachable after {0} health checks although devtunnel is running: restarting it.</value></data>
+  <data name="Session_AllCallsSystemJobs" xml:space="preserve"><value>"All calls" with asynchronous twins: every execution of the twin steps creates a system job, even out of scope. Avoid it on a busy environment.</value></data>
   <data name="Envelope_ComfortableAfterOperation" xml:space="preserve"><value>Comfortable mode: context received after the operation. The Target and SharedVariables may already contain the changes made by Pre plugins, including the server version of this plugin.</value></data>
   <data name="Envelope_Rebuilt" xml:space="preserve"><value>Incomplete context received (&gt; 256 KB): Target and images rebuilt by re-reading the record. The PreImage is approximate (read after the operation).</value></data>
   <data name="Envelope_RebuildFailed" xml:space="preserve"><value>Incomplete context received (&gt; 256 KB) and the rebuild failed: {0}</value></data>
