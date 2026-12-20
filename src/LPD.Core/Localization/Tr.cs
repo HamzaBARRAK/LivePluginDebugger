@@ -15,10 +15,10 @@ namespace LPD.Core.Localization
     }
 
     /// <summary>
-    /// Textes de l'interface (spécification, section 13.2) : anglais par défaut, français en ressources.
-    /// Chaque domaine a sa paire de fichiers <c>Resources/&lt;Domaine&gt;.resx</c> et <c>&lt;Domaine&gt;.fr.resx</c>,
-    /// incorporés dans l'assembly (pas d'assembly satellite : XrmToolBox ne les chercherait pas dans le dossier Plugins).
-    /// Les clés sont uniques sur l'ensemble des fichiers ; un test vérifie que chaque clé utilisée existe dans les deux langues.
+    /// UI strings (specification, section 13.2): English by default, French in resources.
+    /// Each domain has its pair of files <c>Resources/&lt;Domain&gt;.resx</c> and <c>&lt;Domain&gt;.fr.resx</c>,
+    /// embedded in the assembly (no satellite assembly: XrmToolBox would not look for them in the Plugins folder).
+    /// Keys are unique across all files; a test checks that every key in use exists in both languages.
     /// </summary>
     public static class Tr
     {
@@ -44,21 +44,21 @@ namespace LPD.Core.Localization
             IsFrench = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
         }
 
-        /// <summary>Langue en cours. Par défaut, celle de Windows (français si l'interface Windows est en français).</summary>
+        /// <summary>Current language. Defaults to the Windows one (French if the Windows UI is in French).</summary>
         public static bool IsFrench { get; private set; }
 
         public static void SetLanguage(UiLanguage language) =>
             IsFrench = language == UiLanguage.French ||
                        (language == UiLanguage.Auto && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr");
 
-        /// <summary>Texte de la clé dans la langue en cours ; à défaut l'anglais, puis la clé elle-même.</summary>
+        /// <summary>Text for the key in the current language; falls back to English, then to the key itself.</summary>
         public static string T(string key)
         {
             if (IsFrench && French.TryGetValue(key, out var fr) && fr != null) return fr;
             return English.TryGetValue(key, out var en) && en != null ? en : key;
         }
 
-        /// <summary>Texte composite (<c>{0}</c>, <c>{1:N0}</c>…) mis en forme avec la culture courante.</summary>
+        /// <summary>Composite text (<c>{0}</c>, <c>{1:N0}</c>…) formatted with the current culture.</summary>
         public static string F(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, T(key), args);
 
         internal static IReadOnlyDictionary<string, string> EnglishTexts => English;
@@ -66,8 +66,8 @@ namespace LPD.Core.Localization
     }
 
     /// <summary>
-    /// Valeurs d'une énumération affichées traduites dans une grille de propriétés : clé « Enum_&lt;Type&gt;_&lt;Valeur&gt; »,
-    /// à défaut le nom de la valeur. L'enregistrement des paramètres (XML) garde les noms.
+    /// Enum values displayed translated in a property grid: key "Enum_&lt;Type&gt;_&lt;Value&gt;",
+    /// falling back to the value name. Saved settings (XML) keep the names.
     /// </summary>
     public sealed class TrEnumConverter : EnumConverter
     {
@@ -99,7 +99,7 @@ namespace LPD.Core.Localization
         }
     }
 
-    /// <summary>Nom affiché dans une grille de propriétés, traduit.</summary>
+    /// <summary>Translated display name in a property grid.</summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
     public sealed class TrDisplayNameAttribute : DisplayNameAttribute
     {
@@ -108,7 +108,7 @@ namespace LPD.Core.Localization
         public override string DisplayName => Tr.T(Key);
     }
 
-    /// <summary>Description affichée dans une grille de propriétés, traduite.</summary>
+    /// <summary>Translated description in a property grid.</summary>
     [AttributeUsage(AttributeTargets.All)]
     public sealed class TrDescriptionAttribute : DescriptionAttribute
     {
@@ -117,7 +117,7 @@ namespace LPD.Core.Localization
         public override string Description => Tr.T(Key);
     }
 
-    /// <summary>Catégorie d'une grille de propriétés, traduite.</summary>
+    /// <summary>Translated category in a property grid.</summary>
     [AttributeUsage(AttributeTargets.Property)]
     public sealed class TrCategoryAttribute : CategoryAttribute
     {

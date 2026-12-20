@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 
 namespace LPD.Core.Pipe
 {
-    /// <summary>Enveloppe d'un message du pipe : Body contient le JSON du message typé.</summary>
+    /// <summary>Pipe message envelope: Body holds the JSON of the typed message.</summary>
     [DataContract]
     public sealed class PipeMessage
     {
@@ -16,17 +16,17 @@ namespace LPD.Core.Pipe
 
     public static class MessageKinds
     {
-        // Hôte → XrmToolBox
+        // Host → XrmToolBox
         public const string Hello = "hello";
         public const string Trace = "trace";
         public const string ServiceCall = "svc";
 
-        // XrmToolBox → Hôte
+        // XrmToolBox → Host
         public const string Load = "load";
         public const string Run = "run";
         public const string Shutdown = "shutdown";
 
-        // Réponses
+        // Replies
         public const string LoadResult = "load-result";
         public const string RunResult = "run-result";
         public const string ServiceResult = "svc-result";
@@ -52,7 +52,7 @@ namespace LPD.Core.Pipe
     {
         [DataMember] public string FullName { get; set; }
 
-        /// <summary>« unsecure,secure », « unsecure » ou « default ».</summary>
+        /// <summary>"unsecure,secure", "unsecure" or "default".</summary>
         [DataMember] public string Constructor { get; set; }
     }
 
@@ -97,7 +97,7 @@ namespace LPD.Core.Pipe
         [DataMember] public double DurationMs { get; set; }
         [DataMember] public string ContextAfterJson { get; set; }
 
-        /// <summary>Erreur de l'hôte lui-même (classe introuvable, contexte illisible…), pas du plugin.</summary>
+        /// <summary>Error in the host itself (class not found, unreadable context…), not in the plugin.</summary>
         [DataMember] public bool HostError { get; set; }
     }
 
@@ -115,7 +115,7 @@ namespace LPD.Core.Pipe
     {
         [DataMember] public Guid RunId { get; set; }
 
-        /// <summary>Utilisateur demandé à CreateOrganizationService ; null = SYSTEM.</summary>
+        /// <summary>User passed to CreateOrganizationService; null = SYSTEM.</summary>
         [DataMember] public Guid? CallerId { get; set; }
 
         [DataMember] public string RequestXml { get; set; }

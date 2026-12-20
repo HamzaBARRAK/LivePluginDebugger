@@ -9,8 +9,8 @@ using Microsoft.Xrm.Sdk.Metadata;
 namespace LPD.Core.Serialization
 {
     /// <summary>
-    /// Type des colonnes, lu une fois par table dans les métadonnées : redonne leur type aux valeurs simples
-    /// du JSON du webhook (voir <see cref="ContextSerializer"/>).
+    /// Column types, read once per table from the metadata: restores the type of simple values
+    /// in the webhook JSON (see <see cref="ContextSerializer"/>).
     /// </summary>
     public sealed class AttributeTypeCache
     {
@@ -44,7 +44,7 @@ namespace LPD.Core.Serialization
             }
             catch (Exception)
             {
-                // Métadonnées illisibles : conversion par le format des valeurs.
+                // Metadata unreadable: convert based on the value format.
                 return new Dictionary<string, AttributeTypeCode>();
             }
         }

@@ -1,9 +1,9 @@
 namespace LPD.Core.Registration
 {
     /// <summary>
-    /// Valeurs Dataverse utilisées pour l'enregistrement du webhook et des steps jumeaux (spécification, section 15).
-    /// Confirmé le 19/12/2026 sur un environnement réel : contract 8, authtype 5 avec authvalue
-    /// &lt;settings&gt;&lt;setting name="…" value="…" /&gt;&lt;/settings&gt;, messageformat 2, userclaim 1, en-têtes x-ms-dynamics-*.
+    /// Dataverse values used to register the webhook and the twin steps (specification, section 15).
+    /// Confirmed on 2026-12-19 on a real environment: contract 8, authtype 5 with authvalue
+    /// &lt;settings&gt;&lt;setting name="…" value="…" /&gt;&lt;/settings&gt;, messageformat 2, userclaim 1, x-ms-dynamics-* headers.
     /// </summary>
     public static class DataverseConstants
     {
@@ -27,33 +27,33 @@ namespace LPD.Core.Registration
         // sdkmessageprocessingstep.statecode
         public const int StepStateDisabled = 1;
 
-        /// <summary>En-tête HTTP qui porte la clé secrète de session (authtype HttpHeader).</summary>
+        /// <summary>HTTP header carrying the session secret key (authtype HttpHeader).</summary>
         public const string KeyHeaderName = "x-lpd-key";
 
-        /// <summary>PostImage ajoutée par Dataverse à tout step asynchrone (nom principal de l'enregistrement).</summary>
+        /// <summary>PostImage added by Dataverse to every asynchronous step (primary name of the record).</summary>
         public const string AsyncPrimaryNameImage = "AsynchronousStepPrimaryName";
 
-        // En-têtes envoyés par Dataverse au webhook (relevés sur un environnement réel ; le dernier n'apparaît qu'au-delà de 256 Ko).
+        // Headers sent by Dataverse to the webhook (observed on a real environment; the last one only appears above 256 KB).
         public const string HeaderOrganization = "x-ms-dynamics-organization";
         public const string HeaderEntityName = "x-ms-dynamics-entity-name";
         public const string HeaderRequestName = "x-ms-dynamics-request-name";
         public const string HeaderCorrelationId = "x-ms-correlation-request-id";
         public const string HeaderSizeExceeded = "x-ms-dynamics-msg-size-exceeded";
 
-        /// <summary>Délai maximal d'un webhook synchrone avant l'échec de l'opération d'origine.</summary>
+        /// <summary>Maximum duration of a synchronous webhook before the originating operation fails.</summary>
         public const int SyncWebhookTimeoutSeconds = 60;
 
-        /// <summary>Taille maximale du message envoyé au webhook.</summary>
+        /// <summary>Maximum size of the message sent to the webhook.</summary>
         public const int MaxMessageSizeBytes = 256 * 1024;
 
-        /// <summary>Longueur maximale de sdkmessageprocessingstep.name.</summary>
+        /// <summary>Maximum length of sdkmessageprocessingstep.name.</summary>
         public const int StepNameMaxLength = 256;
 
-        /// <summary>Longueur maximale des colonnes description.</summary>
+        /// <summary>Maximum length of description columns.</summary>
         public const int DescriptionMaxLength = 2000;
 
         /// <summary>
-        /// Code d'erreur Dataverse « l'enregistrement n'existe pas » (ObjectDoesNotExist).
+        /// Dataverse error code "the record does not exist" (ObjectDoesNotExist).
         /// </summary>
         public const int ErrorObjectDoesNotExist = unchecked((int)0x80040217);
     }

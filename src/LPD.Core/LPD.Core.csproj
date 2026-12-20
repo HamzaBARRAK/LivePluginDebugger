@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net462 (et non netstandard2.0) : le SDK Dataverse n'existe qu'en .NET Framework,
-         et ce projet est partagé par PluginHost.exe (4.6.2) et l'outil XrmToolBox (4.8). -->
+    <!-- net462 (not netstandard2.0): the Dataverse SDK only exists for .NET Framework,
+         and this project is shared by PluginHost.exe (4.6.2) and the XrmToolBox tool (4.8). -->
     <TargetFramework>net462</TargetFramework>
     <RootNamespace>LPD.Core</RootNamespace>
   </PropertyGroup>
@@ -21,7 +21,7 @@
     <InternalsVisibleTo Include="LPD.Tests" />
   </ItemGroup>
 
-  <!-- Textes de l'interface : anglais et français dans l'assembly même (pas d'assembly satellite), lus par Localization/Tr.cs -->
+  <!-- UI strings: English and French embedded in the assembly itself (no satellite assembly), read by Localization/Tr.cs -->
   <ItemGroup>
     <EmbeddedResource Update="Resources\*.resx" WithCulture="false" LogicalName="LPD.Core.Resources.%(Filename).resources" />
   </ItemGroup>

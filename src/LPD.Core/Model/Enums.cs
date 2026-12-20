@@ -1,16 +1,16 @@
 namespace LPD.Core.Model
 {
-    /// <summary>Réglage de fidélité d'un step jumeau (spécification, section 6).</summary>
+    /// <summary>Fidelity setting of a twin step (specification, section 6).</summary>
     public enum FidelityMode
     {
-        /// <summary>Jumeau asynchrone en PostOperation : aucune limite de temps.</summary>
+        /// <summary>Asynchronous twin in PostOperation: no time limit.</summary>
         Comfortable = 0,
 
-        /// <summary>Jumeau synchrone à la même étape, rang juste avant l'original : 60 secondes.</summary>
+        /// <summary>Synchronous twin at the same stage, ranked just before the original: 60 seconds.</summary>
         Faithful = 1
     }
 
-    /// <summary>Périmètre des appels captés (spécification, section 7).</summary>
+    /// <summary>Scope of captured calls (specification, section 7).</summary>
     public enum CallerScopeMode
     {
         Mine = 0,
@@ -18,7 +18,7 @@ namespace LPD.Core.Model
         All = 2
     }
 
-    /// <summary>Étapes du pipeline Dataverse (valeurs de sdkmessageprocessingstep.stage).</summary>
+    /// <summary>Dataverse pipeline stages (values of sdkmessageprocessingstep.stage).</summary>
     public enum PipelineStage
     {
         PreValidation = 10,
@@ -27,14 +27,14 @@ namespace LPD.Core.Model
         PostOperation = 40
     }
 
-    /// <summary>Mode d'exécution d'un step (valeurs de sdkmessageprocessingstep.mode).</summary>
+    /// <summary>Execution mode of a step (values of sdkmessageprocessingstep.mode).</summary>
     public enum StepMode
     {
         Synchronous = 0,
         Asynchronous = 1
     }
 
-    /// <summary>Type d'image (valeurs de sdkmessageprocessingstepimage.imagetype).</summary>
+    /// <summary>Image type (values of sdkmessageprocessingstepimage.imagetype).</summary>
     public enum ImageType
     {
         PreImage = 0,
@@ -59,10 +59,10 @@ namespace LPD.Core.Model
 
     public enum ReplayMode
     {
-        /// <summary>Réponses enregistrées rejouées dans l'ordre.</summary>
+        /// <summary>Recorded responses replayed in order.</summary>
         Faithful = 0,
 
-        /// <summary>Appels exécutés sur l'environnement.</summary>
+        /// <summary>Calls executed against the environment.</summary>
         CurrentData = 1
     }
 

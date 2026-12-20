@@ -10,12 +10,12 @@ using LPD.Core.Serialization;
 namespace LPD.Core.Pipe
 {
     /// <summary>
-    /// Côté XrmToolBox : lance PluginHost.exe, lui parle par pipe nommé (chargement, exécution),
-    /// et répond à ses appels au service d'organisation.
+    /// XrmToolBox side: starts PluginHost.exe, talks to it over a named pipe (load, run),
+    /// and answers its organization service calls.
     /// </summary>
     public sealed class PluginHostClient : IDisposable
     {
-        /// <summary>Variable d'environnement transmettant à l'hôte la langue de XrmToolBox (fr | en).</summary>
+        /// <summary>Environment variable passing the XrmToolBox language to the host (fr | en).</summary>
         public const string LanguageVariable = "LPD_LANGUAGE";
 
         private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
@@ -33,12 +33,12 @@ namespace LPD.Core.Pipe
             _sdkDirectory = sdkDirectory;
         }
 
-        /// <summary>Exécute un appel au service demandé par le plugin. Appelé hors du thread de lecture.</summary>
+        /// <summary>Executes a service call requested by the plugin. Called off the reader thread.</summary>
         public Func<ServiceCallMessage, ServiceCallResult> ServiceCallHandler { get; set; }
 
         public event Action<TraceMessage> Trace;
 
-        /// <summary>L'hôte s'est arrêté sans qu'on le demande (plantage, processus tué).</summary>
+        /// <summary>The host stopped without being asked to (crash, process killed).</summary>
         public event EventHandler Exited;
 
         public int ProcessId { get; private set; }
@@ -84,11 +84,11 @@ namespace LPD.Core.Pipe
                 },
                 EnableRaisingEvents = true
             };
-            // Messages de l'hôte (avertissements de chargement, traces système) dans la langue de l'outil.
+            // Host messages (load warnings, system traces) in the tool's language.
             process.StartInfo.EnvironmentVariables[LanguageVariable] = Tr.IsFrench ? "fr" : "en";
             process.Exited += (s, e) =>
             {
-                // Hôte arrêté ou tué à la demande (Stop, Kill), éventuellement déjà remplacé : pas d'événement.
+                // Host stopped or killed on request (Stop, Kill), possibly already replaced: no event.
                 var current = _process;
                 if (!_stopping && (current == null || ReferenceEquals(current, process))) Exited?.Invoke(this, EventArgs.Empty);
             };
@@ -128,7 +128,7 @@ namespace LPD.Core.Pipe
         public Task<LoadResult> LoadAsync(string assemblyPath, CancellationToken cancellationToken = default) =>
             RequireChannel().RequestAsync<LoadRequest, LoadResult>(MessageKinds.Load, new LoadRequest { AssemblyPath = assemblyPath }, cancellationToken);
 
-        /// <summary>Exécute le plugin ; la tâche reste en attente tant que Visual Studio est arrêté sur un point d'arrêt.</summary>
+        /// <summary>Runs the plugin; the task stays pending while Visual Studio is stopped at a breakpoint.</summary>
         public Task<RunResult> RunAsync(RunRequest request, CancellationToken cancellationToken = default) =>
             RequireChannel().RequestAsync<RunRequest, RunResult>(MessageKinds.Run, request, cancellationToken);
 
@@ -172,14 +172,14 @@ namespace LPD.Core.Pipe
                         }
                         catch (IOException)
                         {
-                            // Hôte arrêté entre-temps.
+                            // Host stopped in the meantime.
                         }
                     });
                     break;
             }
         }
 
-        /// <summary>Arrête l'hôte (tue le processus : il peut être bloqué sur un point d'arrêt ou une boucle infinie).</summary>
+        /// <summary>Stops the host (kills the process: it may be stuck at a breakpoint or in an infinite loop).</summary>
         public void Stop()
         {
             _stopping = true;
@@ -194,7 +194,7 @@ namespace LPD.Core.Pipe
                 }
                 catch (Exception)
                 {
-                    // Canal déjà fermé.
+                    // Channel already closed.
                 }
                 channel.Dispose();
             }
@@ -210,7 +210,7 @@ namespace LPD.Core.Pipe
             }
             catch (Exception)
             {
-                // Déjà arrêté.
+                // Already stopped.
             }
             finally
             {
@@ -219,9 +219,9 @@ namespace LPD.Core.Pipe
         }
 
         /// <summary>
-        /// Tue l'hôte immédiatement, sans message d'arrêt ni délai de grâce (spécification, section 20.4 :
-        /// plugin emballé, boucle infinie, hôte figé). Les requêtes en cours échouent ; <see cref="Exited"/> n'est pas levé ;
-        /// un nouvel appel à <see cref="StartAsync"/> relance un hôte. Sans effet si l'hôte n'est pas lancé.
+        /// Kills the host immediately, without a shutdown message or grace period (specification, section 20.4:
+        /// runaway plugin, infinite loop, frozen host). Pending requests fail; <see cref="Exited"/> is not raised;
+        /// a new call to <see cref="StartAsync"/> starts a new host. No effect if the host is not running.
         /// </summary>
         public void Kill()
         {
@@ -242,7 +242,7 @@ namespace LPD.Core.Pipe
                 }
                 catch (Exception)
                 {
-                    // Déjà arrêté.
+                    // Already stopped.
                 }
                 finally
                 {

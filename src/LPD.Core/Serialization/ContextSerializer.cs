@@ -15,13 +15,13 @@ using Microsoft.Xrm.Sdk.Query;
 namespace LPD.Core.Serialization
 {
     /// <summary>
-    /// Lecture du RemoteExecutionContext envoyé par le webhook (JSON de Dataverse), et format interne de l'outil
-    /// (pipe vers l'hôte, contexte exécuté, contexte après exécution) : XML DataContract, qui conserve le type des
-    /// valeurs simples (xsi:type) contrairement au JSON.
+    /// Reads the RemoteExecutionContext sent by the webhook (Dataverse JSON), and the tool's internal format
+    /// (pipe to the host, executed context, context after execution): DataContract XML, which preserves the type of
+    /// simple values (xsi:type), unlike JSON.
     /// </summary>
     public static class ContextSerializer
     {
-        // Types susceptibles d'apparaître comme valeurs d'attributs ou de paramètres.
+        // Types that may appear as attribute or parameter values.
         private static readonly Type[] KnownTypes =
         {
             typeof(Entity),
@@ -50,14 +50,14 @@ namespace LPD.Core.Serialization
             typeof(string[]),
             typeof(int[]),
             typeof(object[]),
-            // SharedVariables « ChangedEntityTypes » d'un contexte réel
+            // SharedVariables "ChangedEntityTypes" from a real context
             typeof(KeyValuePair<string, string>),
             typeof(KeyValuePair<string, string>[])
         };
 
         /// <summary>
-        /// Lit un contexte : format interne (XML) ou JSON du webhook. Pour le JSON, <paramref name="attributeType"/>
-        /// (table, colonne → type, ou null si inconnu) redonne leur type aux valeurs simples.
+        /// Reads a context: internal format (XML) or webhook JSON. For JSON, <paramref name="attributeType"/>
+        /// (table, column → type, or null if unknown) restores the type of simple values.
         /// </summary>
         public static RemoteExecutionContext Deserialize(string text, Func<string, string, AttributeTypeCode?> attributeType = null)
         {
@@ -77,8 +77,8 @@ namespace LPD.Core.Serialization
         }
 
         /// <summary>
-        /// Format interne : XML DataContract. Si une valeur d'un type inattendu l'empêche, JSON (le type des nombres
-        /// entiers n'est alors plus garanti).
+        /// Internal format: DataContract XML. If a value of an unexpected type prevents it, JSON (the type of integer
+        /// numbers is then no longer guaranteed).
         /// </summary>
         public static string Serialize(RemoteExecutionContext context)
         {
@@ -100,16 +100,16 @@ namespace LPD.Core.Serialization
             }
         }
 
-        /// <summary>Copie profonde par sérialisation.</summary>
+        /// <summary>Deep copy through serialization.</summary>
         public static RemoteExecutionContext Clone(RemoteExecutionContext context) => Deserialize(Serialize(context));
 
         private static readonly Regex JsonDate = new Regex(@"^/Date\((-?\d+)(?:[+-]\d{4})?\)/$", RegexOptions.Compiled);
         private static readonly Regex GuidText = new Regex(@"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$", RegexOptions.Compiled);
 
         /// <summary>
-        /// Le JSON du webhook ne porte pas le type des valeurs simples (relevé sur un environnement réel) : un Guid ou une
-        /// date arrive en chaîne, un double ou un decimal entier (2) en int. Avec les métadonnées, chaque colonne reprend
-        /// son type ; sans elles, les chaînes au format Guid ou /Date(…)/ sont converties et les nombres restent tels quels.
+        /// The webhook JSON does not carry the type of simple values (observed on a real environment): a Guid or a
+        /// date arrives as a string, a whole-valued double or decimal (2) as an int. With the metadata, each column gets
+        /// its type back; without it, strings in Guid or /Date(…)/ format are converted and numbers are left as is.
         /// </summary>
         private static void Normalize(RemoteExecutionContext context, Func<string, string, AttributeTypeCode?> attributeType)
         {

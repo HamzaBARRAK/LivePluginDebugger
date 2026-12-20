@@ -10,8 +10,8 @@ using LPD.Core.Serialization;
 namespace LPD.Core.Pipe
 {
     /// <summary>
-    /// Canal duplex sur un flux (pipe nommé) : messages JSON préfixés par leur longueur,
-    /// requêtes avec réponse corrélée par identifiant. Utilisé des deux côtés.
+    /// Duplex channel over a stream (named pipe): length-prefixed JSON messages,
+    /// requests with replies correlated by identifier. Used on both sides.
     /// </summary>
     public sealed class PipeChannel : IDisposable
     {
@@ -30,8 +30,8 @@ namespace LPD.Core.Pipe
         }
 
         /// <summary>
-        /// Message entrant qui n'est pas une réponse. Appelé sur le thread de lecture :
-        /// un gestionnaire long doit passer la main à un autre thread.
+        /// Incoming message that is not a reply. Raised on the reader thread:
+        /// a long-running handler must hand off to another thread.
         /// </summary>
         public event Action<PipeMessage> MessageReceived;
 
@@ -59,7 +59,7 @@ namespace LPD.Core.Pipe
             return Json.Deserialize<TResult>(reply.Body);
         }
 
-        /// <summary>Version bloquante, pour le thread du plugin dans l'hôte.</summary>
+        /// <summary>Blocking version, for the plugin thread in the host.</summary>
         public TResult Request<TRequest, TResult>(string kind, TRequest body) =>
             RequestAsync<TRequest, TResult>(kind, body).GetAwaiter().GetResult();
 
@@ -172,7 +172,7 @@ namespace LPD.Core.Pipe
             }
             catch (Exception)
             {
-                // Fermeture best effort.
+                // Best-effort close.
             }
             Close(null);
         }

@@ -8,7 +8,7 @@ using Microsoft.Xrm.Sdk.Query;
 
 namespace LPD.Core.Registration
 {
-    /// <summary>Recherche des steps enregistrés pour les classes de la DLL (spécification, section 5.2).</summary>
+    /// <summary>Finds the steps registered for the classes of the DLL (specification, section 5.2).</summary>
     public sealed class StepDiscovery
     {
         private const int BatchSize = 100;
@@ -163,7 +163,7 @@ namespace LPD.Core.Registration
             }
             catch (Exception)
             {
-                // Lecture souvent réservée aux administrateurs : saisie manuelle proposée dans l'interface.
+                // Reading is often restricted to administrators: manual entry is offered in the UI.
                 foreach (var step in withSecure) step.SecureConfigurationUnreadable = true;
             }
         }

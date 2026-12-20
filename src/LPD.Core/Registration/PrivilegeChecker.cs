@@ -7,7 +7,7 @@ using Microsoft.Xrm.Sdk.Query;
 
 namespace LPD.Core.Registration
 {
-    /// <summary>Vérifie, avant toute création, les droits nécessaires à une session (spécification, section 15.5).</summary>
+    /// <summary>Checks, before creating anything, the privileges a session requires (specification, section 15.5).</summary>
     public static class PrivilegeChecker
     {
         public static readonly string[] SessionPrivileges =
@@ -21,8 +21,8 @@ namespace LPD.Core.Registration
         };
 
         /// <summary>
-        /// Privilèges manquants ; liste vide si tout est présent. Null si la vérification est impossible
-        /// (droits de lecture insuffisants, on-premises ancien…) : la création dira alors ce qui manque.
+        /// Missing privileges; empty list if everything is granted. Null if the check is not possible
+        /// (insufficient read permissions, old on-premises version…): creation will then report what is missing.
         /// </summary>
         public static List<string> FindMissing(IOrganizationService service, Guid userId)
         {

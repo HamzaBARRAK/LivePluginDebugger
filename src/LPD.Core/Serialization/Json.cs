@@ -6,8 +6,8 @@ using System.Text;
 namespace LPD.Core.Serialization
 {
     /// <summary>
-    /// Sérialisation JSON des types de l'outil (registre, captures, messages du pipe).
-    /// DataContractJsonSerializer : aucune dépendance tierce dans PluginHost.exe.
+    /// JSON serialization of the tool's types (registry, captures, pipe messages).
+    /// DataContractJsonSerializer: no third-party dependency in PluginHost.exe.
     /// </summary>
     public static class Json
     {

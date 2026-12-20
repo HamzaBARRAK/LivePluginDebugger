@@ -6,8 +6,8 @@ using LPD.Core.Model;
 namespace LPD.Core.Capture
 {
     /// <summary>
-    /// Rejeu fidèle : renvoie les réponses enregistrées dans l'ordre, en faisant correspondre
-    /// le type de requête puis les paramètres (spécification, section 10.2).
+    /// Faithful replay: returns the recorded responses in order, matching on
+    /// the request type and then the parameters (specification, section 10.2).
     /// </summary>
     public sealed class ReplayMatcher
     {
@@ -21,16 +21,16 @@ namespace LPD.Core.Capture
             _used = new bool[_calls.Count];
         }
 
-        /// <summary>Appel enregistré correspondant, ou null si le code fait un appel non enregistré.</summary>
+        /// <summary>The matching recorded call, or null if the code makes a call that was not recorded.</summary>
         public RecordedCall Match(string requestName, string requestXml)
         {
             lock (_lock)
             {
-                // 1. Même requête, mêmes paramètres, premier non consommé.
+                // 1. Same request, same parameters, first one not yet consumed.
                 var index = Find(c => string.Equals(c.RequestName, requestName, StringComparison.Ordinal) &&
                                       string.Equals(c.RequestXml, requestXml, StringComparison.Ordinal));
 
-                // 2. Sinon le prochain appel du même type, dans l'ordre d'enregistrement.
+                // 2. Otherwise the next call of the same type, in recording order.
                 if (index < 0) index = Find(c => string.Equals(c.RequestName, requestName, StringComparison.Ordinal));
 
                 if (index < 0) return null;

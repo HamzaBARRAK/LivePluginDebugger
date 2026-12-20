@@ -8,7 +8,7 @@ using Microsoft.Xrm.Sdk.Query;
 
 namespace LPD.Core.Session
 {
-    /// <summary>Élément temporaire trouvé dans l'environnement.</summary>
+    /// <summary>Temporary item found in the environment.</summary>
     public sealed class OrphanArtifact
     {
         public string LogicalName { get; set; }
@@ -23,7 +23,7 @@ namespace LPD.Core.Session
 
         public bool IsFromThisMachine(string machine) => string.Equals(Machine, machine, StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Plus de 24 heures : orphelin probable (spécification, section 8.5).</summary>
+        /// <summary>Older than 24 hours: probably an orphan (specification, section 8.5).</summary>
         public bool IsProbablyOrphan(DateTimeOffset now)
         {
             var started = StartedAt ?? (CreatedOn.HasValue ? new DateTimeOffset(CreatedOn.Value) : (DateTimeOffset?)null);
@@ -31,7 +31,7 @@ namespace LPD.Core.Session
         }
     }
 
-    /// <summary>Recherche dans Dataverse des éléments temporaires laissés par l'outil.</summary>
+    /// <summary>Searches Dataverse for temporary items left behind by the tool.</summary>
     public sealed class OrphanFinder
     {
         private readonly IOrganizationService _service;
@@ -43,7 +43,7 @@ namespace LPD.Core.Session
 
         public List<OrphanArtifact> FindAll()
         {
-            // Recherche sur la description : les crochets de « [DEBUG-TMP] » seraient interprétés par LIKE.
+            // Search on the description: the brackets in "[DEBUG-TMP]" would be interpreted by LIKE.
             var endpoints = Query("serviceendpoint", new[] { "name", "description", "createdon" });
             var steps = Query("sdkmessageprocessingstep", new[] { "name", "description", "createdon", "eventhandler" });
 
@@ -85,7 +85,7 @@ namespace LPD.Core.Session
             }
         }
 
-        /// <summary>Supprime les steps avant les service endpoints (les images suivent leur step).</summary>
+        /// <summary>Deletes steps before service endpoints (images go with their step).</summary>
         public List<DeletedArtifact> Delete(IEnumerable<OrphanArtifact> artifacts)
         {
             var registrar = new StepRegistrar(_service);

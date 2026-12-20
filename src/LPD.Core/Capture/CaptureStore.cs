@@ -9,7 +9,7 @@ using LPD.Core.Serialization;
 
 namespace LPD.Core.Capture
 {
-    /// <summary>Stockage des captures : un fichier .lpdcapture (JSON compressé) par exécution.</summary>
+    /// <summary>Capture storage: one .lpdcapture file (compressed JSON) per execution.</summary>
     public sealed class CaptureStore
     {
         public const string Extension = ".lpdcapture";

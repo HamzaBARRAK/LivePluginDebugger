@@ -5,7 +5,7 @@ using LPD.Core.Registration;
 
 namespace LPD.Core.Session
 {
-    /// <summary>Identité d'une session, reportée dans la description des éléments temporaires.</summary>
+    /// <summary>Identity of a session, written into the description of temporary items.</summary>
     public sealed class SessionIdentity
     {
         public Guid SessionId { get; set; }
@@ -14,13 +14,13 @@ namespace LPD.Core.Session
         public DateTimeOffset StartedAt { get; set; }
     }
 
-    /// <summary>Nommage et marquage des éléments temporaires (spécification, section 8.3).</summary>
+    /// <summary>Naming and tagging of temporary items (specification, section 8.3).</summary>
     public static class TempArtifactNaming
     {
         public const string Prefix = "[DEBUG-TMP]";
         public const string EndpointPrefix = Prefix + " LPD";
 
-        /// <summary>Marqueur recherché dans les descriptions pour retrouver les orphelins.</summary>
+        /// <summary>Marker searched for in descriptions to find orphans.</summary>
         public const string DescriptionMarker = "LPD session=";
 
         public const string KeySession = "session";
@@ -43,7 +43,7 @@ namespace LPD.Core.Session
             return Truncate(text, DataverseConstants.DescriptionMaxLength);
         }
 
-        /// <summary>Lit les paires clé=valeur d'une description ; vide si ce n'est pas un élément de l'outil.</summary>
+        /// <summary>Reads the key=value pairs of a description; empty if it is not an item created by the tool.</summary>
         public static Dictionary<string, string> ParseDescription(string description)
         {
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

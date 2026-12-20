@@ -4,12 +4,12 @@ using System.Threading.Tasks;
 
 namespace LPD.Listener.Tunnels
 {
-    /// <summary>Tunnel public vers un port local du poste (spécification, section 14.2).</summary>
+    /// <summary>Public tunnel to a local port on the machine (specification, section 14.2).</summary>
     public interface ITunnelProvider : IDisposable
     {
         string Name { get; }
 
-        /// <summary>Ouvre le tunnel et renvoie son URL publique (sans chemin).</summary>
+        /// <summary>Opens the tunnel and returns its public URL (without a path).</summary>
         Task<Uri> OpenAsync(int localPort, CancellationToken cancellationToken);
 
         Task CloseAsync();
@@ -18,7 +18,7 @@ namespace LPD.Listener.Tunnels
 
         Uri PublicUrl { get; }
 
-        /// <summary>Le tunnel s'est arrêté sans qu'on le demande.</summary>
+        /// <summary>The tunnel stopped without being asked to.</summary>
         event EventHandler Lost;
 
         event Action<string> Output;

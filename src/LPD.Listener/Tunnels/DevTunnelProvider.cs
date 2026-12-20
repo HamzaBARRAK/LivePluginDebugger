@@ -11,8 +11,8 @@ using LPD.Core.Localization;
 namespace LPD.Listener.Tunnels
 {
     /// <summary>
-    /// Tunnel Microsoft dev tunnels via la CLI « devtunnel » (détectée dans le PATH, jamais embarquée).
-    /// Tunnel temporaire, accès anonyme : Dataverse ne s'authentifie pas auprès du tunnel, la sécurité repose sur la clé.
+    /// Microsoft dev tunnels tunnel via the "devtunnel" CLI (detected in the PATH, never bundled).
+    /// Temporary tunnel, anonymous access: Dataverse does not authenticate to the tunnel, security relies on the key.
     /// </summary>
     public sealed class DevTunnelProvider : ITunnelProvider
     {
@@ -22,7 +22,7 @@ namespace LPD.Listener.Tunnels
         private static readonly Regex UrlPattern = new Regex(@"https://[A-Za-z0-9\-\.]+\.devtunnels\.ms(:\d+)?", RegexOptions.Compiled);
         private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(60);
 
-        /// <summary>Étiquette des tunnels créés par l'outil (nettoyage des tunnels orphelins).</summary>
+        /// <summary>Label of the tunnels created by the tool (cleanup of orphaned tunnels).</summary>
         public const string Label = "lpd";
 
         private static readonly Regex ReadyPattern = new Regex(@"Ready to accept connections for tunnel:\s*(\S+)", RegexOptions.Compiled);
@@ -60,12 +60,12 @@ namespace LPD.Listener.Tunnels
 
         public event Action<string> Output;
 
-        /// <summary>Chemin configuré s'il existe, sinon recherche dans le PATH et les emplacements d'installation usuels.</summary>
+        /// <summary>Configured path if it exists, otherwise searches the PATH and the usual install locations.</summary>
         public static string FindExecutable(string configuredPath = null)
         {
             if (!string.IsNullOrWhiteSpace(configuredPath) && File.Exists(configuredPath)) return configuredPath;
 
-            // PATH du processus, puis PATH enregistré : XrmToolBox lancé avant l'installation garde l'ancien PATH.
+            // Process PATH, then the stored PATH: an XrmToolBox started before the install keeps the old PATH.
             var paths = new[]
             {
                 Environment.GetEnvironmentVariable("PATH"),
@@ -83,7 +83,7 @@ namespace LPD.Listener.Tunnels
                 }
                 catch (ArgumentException)
                 {
-                    // Entrée du PATH invalide.
+                    // Invalid PATH entry.
                 }
             }
 
@@ -95,7 +95,7 @@ namespace LPD.Listener.Tunnels
             var found = candidates.FirstOrDefault(File.Exists);
             if (found != null) return found;
 
-            // Installation winget : WinGet\Packages\Microsoft.devtunnel_*\devtunnel.exe
+            // winget install: WinGet\Packages\Microsoft.devtunnel_*\devtunnel.exe
             var wingetPackages = Path.Combine(localAppData, "Microsoft", "WinGet", "Packages");
             try
             {
@@ -111,11 +111,11 @@ namespace LPD.Listener.Tunnels
             }
         }
 
-        /// <summary>Copie de la CLI téléchargée par l'outil quand elle n'est pas installée (aucun droit administrateur requis).</summary>
+        /// <summary>Copy of the CLI downloaded by the tool when it is not installed (no administrator rights required).</summary>
         public static string DownloadedPath => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LivePluginDebugger", ExecutableName);
 
-        /// <summary>Lien de téléchargement officiel de la CLI pour l'architecture du poste.</summary>
+        /// <summary>Official CLI download link for the machine's architecture.</summary>
         public static string DownloadUrl =>
             string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"), "ARM64", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"), "ARM64", StringComparison.OrdinalIgnoreCase)
@@ -123,8 +123,8 @@ namespace LPD.Listener.Tunnels
                 : "https://aka.ms/TunnelsCliDownload/win-x64";
 
         /// <summary>
-        /// Télécharge la CLI officielle dans <see cref="DownloadedPath"/>. Le fichier n'est gardé que s'il porte une signature
-        /// Authenticode valide de Microsoft. Renvoie le chemin de l'exécutable.
+        /// Downloads the official CLI to <see cref="DownloadedPath"/>. The file is kept only if it has a valid Microsoft
+        /// Authenticode signature. Returns the path of the executable.
         /// </summary>
         public static string Download()
         {
@@ -166,18 +166,18 @@ namespace LPD.Listener.Tunnels
             }
             catch (System.Security.Cryptography.CryptographicException)
             {
-                return false; // fichier non signé
+                return false; // unsigned file
             }
         }
 
-        /// <summary>Vrai si un compte est connecté à la CLI (prérequis de « devtunnel host »).</summary>
+        /// <summary>True if an account is signed in to the CLI (prerequisite for "devtunnel host").</summary>
         public async Task<bool> IsLoggedInAsync(CancellationToken cancellationToken)
         {
             var output = await RunToEndAsync("user show", cancellationToken).ConfigureAwait(false);
             return output.IndexOf("Logged in as", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        /// <summary>Lance la connexion interactive (ouvre le navigateur).</summary>
+        /// <summary>Starts the interactive sign-in (opens the browser).</summary>
         public Process StartLogin() =>
             Process.Start(new ProcessStartInfo(_executablePath, "user login") { UseShellExecute = true });
 
@@ -190,10 +190,10 @@ namespace LPD.Listener.Tunnels
         }
 
         /// <summary>
-        /// Supprime les tunnels laissés par une instance de l'outil qui n'existe plus : un processus devtunnel tué
-        /// (plantage, arrêt forcé de XrmToolBox) ne supprime pas son tunnel, et le nombre de tunnels par compte est
-        /// limité (POC du 19/12/2026). Le registre local associe chaque tunnel au processus qui l'a créé ;
-        /// « hostConnections » n'est pas fiable (0 pendant les premières secondes d'un tunnel hébergé).
+        /// Deletes the tunnels left behind by a tool instance that no longer exists: a killed devtunnel process
+        /// (crash, XrmToolBox force-closed) does not delete its tunnel, and the number of tunnels per account is
+        /// limited (POC of 2026-12-19). The local registry maps each tunnel to the process that created it;
+        /// "hostConnections" is not reliable (0 during the first seconds of a hosted tunnel).
         /// </summary>
         private async Task DeleteStaleTunnelsAsync(CancellationToken cancellationToken)
         {
@@ -212,7 +212,7 @@ namespace LPD.Listener.Tunnels
             }
         }
 
-        /// <summary>Registre des tunnels de ce poste ; remplaçable pour les tests.</summary>
+        /// <summary>Registry of this machine's tunnels; replaceable for tests.</summary>
         internal static TunnelRegistry Registry { get; set; } = new TunnelRegistry(Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LivePluginDebugger", "tunnels.txt"));
 
@@ -284,7 +284,7 @@ namespace LPD.Listener.Tunnels
                 throw new TunnelException(Tr.F("Tunnel_CouldNotStart", _executablePath, ex.Message), ex);
             }
 
-            // Arrêté par Windows si XrmToolBox est tué : le tunnel public ne doit pas survivre à l'outil.
+            // Terminated by Windows if XrmToolBox is killed: the public tunnel must not outlive the tool.
             if (!ChildProcessJob.Attach(process)) Output?.Invoke("Warning: the tunnel process will not stop automatically if XrmToolBox is killed.");
 
             _process = process;
@@ -308,7 +308,7 @@ namespace LPD.Listener.Tunnels
             return PublicUrl;
         }
 
-        /// <summary>Préfère l'URL sans port explicite (https://xxxx-5055.region.devtunnels.ms).</summary>
+        /// <summary>Prefers the URL without an explicit port (https://xxxx-5055.region.devtunnels.ms).</summary>
         internal static string ChooseUrl(IReadOnlyCollection<string> urls, int port)
         {
             return urls.FirstOrDefault(u => u.IndexOf("-" + port + ".", StringComparison.Ordinal) >= 0 && !Regex.IsMatch(u, @"\.ms:\d+$"))
@@ -337,14 +337,14 @@ namespace LPD.Listener.Tunnels
             }
             catch (Exception)
             {
-                // Processus déjà arrêté.
+                // Process already stopped.
             }
             finally
             {
                 process.Dispose();
             }
 
-            // Tuer « devtunnel host » laisse le tunnel en place : il est supprimé explicitement.
+            // Killing "devtunnel host" leaves the tunnel in place: it is deleted explicitly.
             if (tunnelId == null) return;
             try
             {
@@ -353,7 +353,7 @@ namespace LPD.Listener.Tunnels
             }
             catch (TunnelException ex)
             {
-                // Reste au registre : supprimé à la prochaine ouverture, une fois ce processus terminé.
+                // Stays in the registry: deleted on the next open, once this process has exited.
                 Output?.Invoke($"Tunnel {tunnelId} not deleted: {ex.Message}");
             }
         }

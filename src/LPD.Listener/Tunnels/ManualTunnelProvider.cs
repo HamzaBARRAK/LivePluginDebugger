@@ -6,8 +6,8 @@ using LPD.Core.Localization;
 namespace LPD.Listener.Tunnels
 {
     /// <summary>
-    /// URL publique fournie par l'utilisateur (reverse proxy d'entreprise, autre outil de tunnel déjà lancé…).
-    /// L'outil n'ouvre rien : il suppose que l'URL relaie vers le port local du listener.
+    /// Public URL supplied by the user (corporate reverse proxy, another tunnel tool already running…).
+    /// The tool opens nothing: it assumes the URL forwards to the listener's local port.
     /// </summary>
     public sealed class ManualTunnelProvider : ITunnelProvider
     {
@@ -17,7 +17,7 @@ namespace LPD.Listener.Tunnels
         {
             _url = url ?? throw new ArgumentNullException(nameof(url));
             if (_url.Scheme != Uri.UriSchemeHttps) throw new ArgumentException(Tr.T("Tunnel_ManualUrlNotHttps"), nameof(url));
-            // Le webhook appelle /lpd/<session> à la racine : un préfixe de chemin serait ignoré, la configuration serait fausse.
+            // The webhook calls /lpd/<session> at the root: a path prefix would be ignored and the configuration would be wrong.
             if (_url.AbsolutePath.Trim('/').Length > 0) throw new ArgumentException(Tr.T("Tunnel_ManualUrlPath"), nameof(url));
         }
 

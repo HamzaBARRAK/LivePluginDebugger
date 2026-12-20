@@ -13,8 +13,8 @@ namespace LPD.Core.Filtering
     }
 
     /// <summary>
-    /// Périmètre des appels (spécification, section 7). Immuable : on remplace l'instance pour changer
-    /// de réglage en cours de session, sans verrou côté listener.
+    /// Call scope (specification, section 7). Immutable: the instance is replaced to change
+    /// the setting during a session, without any lock on the listener side.
     /// </summary>
     public sealed class CallerScope : IScopeFilter
     {
@@ -30,8 +30,8 @@ namespace LPD.Core.Filtering
         public IReadOnlyCollection<Guid> Users { get; }
 
         /// <summary>
-        /// Le filtre porte sur l'utilisateur qui a déclenché l'opération (InitiatingUserId),
-        /// et non sur l'utilisateur d'exécution du step (impersonation possible).
+        /// The filter applies to the user who triggered the operation (InitiatingUserId),
+        /// not to the step's execution user (impersonation is possible).
         /// </summary>
         public bool IsInScope(IExecutionContext context) => IsInScope(context?.InitiatingUserId ?? Guid.Empty);
 

@@ -35,8 +35,8 @@ namespace LPD.Listener
     }
 
     /// <summary>
-    /// Serveur HTTP/1.1 minimal sur la boucle locale. Le tunnel relaie les requêtes vers ce port.
-    /// TcpListener plutôt que HttpListener : ni droits d'URL (urlacl), ni rejet sur l'en-tête Host du tunnel.
+    /// Minimal HTTP/1.1 server on the loopback interface. The tunnel forwards requests to this port.
+    /// TcpListener rather than HttpListener: no URL reservation (urlacl) needed, no rejection based on the tunnel's Host header.
     /// </summary>
     public sealed class MiniHttpServer : IDisposable
     {
@@ -57,7 +57,7 @@ namespace LPD.Listener
 
         public event Action<string> Log;
 
-        /// <summary>Démarre l'écoute ; port 0 = port libre choisi par le système.</summary>
+        /// <summary>Starts listening; port 0 = free port chosen by the system.</summary>
         public void Start(int port)
         {
             _listener = new TcpListener(IPAddress.Loopback, port);
@@ -103,7 +103,7 @@ namespace LPD.Listener
                     var stream = client.GetStream();
                     var reader = new BufferedReader(stream);
 
-                    // Connexions persistantes : plusieurs requêtes par connexion.
+                    // Persistent connections: several requests per connection.
                     while (!_cts.IsCancellationRequested)
                     {
                         var request = await ReadRequest(reader, (IPEndPoint)client.Client.RemoteEndPoint).ConfigureAwait(false);
@@ -127,7 +127,7 @@ namespace LPD.Listener
                 }
                 catch (IOException)
                 {
-                    // Connexion fermée par le tunnel.
+                    // Connection closed by the tunnel.
                 }
                 catch (ObjectDisposedException)
                 {
@@ -201,7 +201,7 @@ namespace LPD.Listener
                     var size = int.Parse(semicolon >= 0 ? sizeLine.Substring(0, semicolon) : sizeLine, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                     if (size == 0)
                     {
-                        // Trailers éventuels jusqu'à la ligne vide.
+                        // Any trailers, up to the empty line.
                         while (!string.IsNullOrEmpty(await reader.ReadLineAsync(IdleTimeout).ConfigureAwait(false)))
                         {
                         }
@@ -257,11 +257,11 @@ namespace LPD.Listener
             }
             catch (Exception)
             {
-                // Arrêt best effort.
+                // Best-effort stop.
             }
         }
 
-        /// <summary>Lecture tamponnée ligne par ligne puis octets bruts.</summary>
+        /// <summary>Buffered reading, line by line then raw bytes.</summary>
         private sealed class BufferedReader
         {
             private readonly Stream _stream;

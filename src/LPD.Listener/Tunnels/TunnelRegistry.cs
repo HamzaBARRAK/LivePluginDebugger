@@ -7,10 +7,10 @@ using System.Linq;
 namespace LPD.Listener.Tunnels
 {
     /// <summary>
-    /// Tunnels dev tunnels créés sur ce poste, avec le processus qui les héberge (PID et heure de démarrage,
-    /// pour ne pas confondre avec un PID réutilisé). Un tunnel dont le processus n'existe plus est orphelin.
-    /// Format : une ligne « id|pid|ticks de démarrage » par tunnel. Les erreurs d'accès au fichier sont ignorées :
-    /// le registre ne doit jamais empêcher d'ouvrir un tunnel.
+    /// Dev tunnels created on this machine, with the process hosting them (PID and start time,
+    /// so as not to confuse it with a reused PID). A tunnel whose process no longer exists is orphaned.
+    /// Format: one "id|pid|start ticks" line per tunnel. File access errors are ignored:
+    /// the registry must never prevent a tunnel from opening.
     /// </summary>
     internal sealed class TunnelRegistry
     {
@@ -35,7 +35,7 @@ namespace LPD.Listener.Tunnels
 
         public void Remove(string tunnelId) => Update(entries => entries.RemoveAll(e => e.Id == tunnelId));
 
-        /// <summary>Tunnels dont le processus propriétaire n'existe plus.</summary>
+        /// <summary>Tunnels whose owning process no longer exists.</summary>
         public IReadOnlyList<string> Stale()
         {
             lock (Gate)
@@ -55,11 +55,11 @@ namespace LPD.Listener.Tunnels
             }
             catch (ArgumentException)
             {
-                return false; // aucun processus avec ce PID
+                return false; // no process with this PID
             }
             catch (Exception)
             {
-                return true; // processus inaccessible : dans le doute, il est vivant
+                return true; // process inaccessible: when in doubt, assume it is alive
             }
         }
 
@@ -76,7 +76,7 @@ namespace LPD.Listener.Tunnels
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    // Registre indisponible : le tunnel sera seulement supprimé à sa fermeture.
+                    // Registry unavailable: the tunnel will only be deleted when it is closed.
                 }
             }
         }

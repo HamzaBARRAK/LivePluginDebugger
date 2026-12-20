@@ -23,7 +23,7 @@ namespace LPD.Core.Session
         [DataMember(Name = "images")] public List<Guid> Images { get; set; } = new List<Guid>();
     }
 
-    /// <summary>Entrée du registre local : tout ce qui a été (ou va être) créé dans l'environnement.</summary>
+    /// <summary>Local registry entry: everything that has been (or is about to be) created in the environment.</summary>
     [DataContract]
     public sealed class SessionRegistryEntry
     {
@@ -37,7 +37,7 @@ namespace LPD.Core.Session
         [DataMember(Name = "twinSteps")] public List<TwinStepEntry> TwinSteps { get; set; } = new List<TwinStepEntry>();
         [DataMember(Name = "status")] public string Status { get; set; }
 
-        /// <summary>Processus XrmToolBox qui porte la session (PID et heure de démarrage, contre la réutilisation des PID).</summary>
+        /// <summary>XrmToolBox process that owns the session (PID and start time, to guard against PID reuse).</summary>
         [DataMember(Name = "processId")] public int ProcessId { get; set; }
         [DataMember(Name = "processStartTicks")] public long ProcessStartTicks { get; set; }
 
@@ -52,12 +52,12 @@ namespace LPD.Core.Session
         }
 
         /// <summary>
-        /// Vrai si le processus qui porte la session tourne encore : une autre instance de XrmToolBox
-        /// sur ce poste, dont les éléments temporaires ne sont pas des orphelins.
+        /// True if the process that owns the session is still running: another XrmToolBox instance
+        /// on this machine, whose temporary items are not orphans.
         /// </summary>
         public bool IsOwnerAlive()
         {
-            if (ProcessId == 0) return false; // entrée écrite par une version précédente
+            if (ProcessId == 0) return false; // entry written by an earlier version
             try
             {
                 using (var process = Process.GetProcessById(ProcessId))
@@ -67,18 +67,18 @@ namespace LPD.Core.Session
             }
             catch (ArgumentException)
             {
-                return false; // aucun processus avec ce PID
+                return false; // no process with this PID
             }
             catch (Exception)
             {
-                return true; // processus inaccessible : dans le doute, il est vivant
+                return true; // process inaccessible: when in doubt, assume it is alive
             }
         }
     }
 
     /// <summary>
-    /// Registre local des sessions (spécification, section 8.4) : un fichier JSON par session,
-    /// écrit avant chaque création dans l'environnement.
+    /// Local session registry (specification, section 8.4): one JSON file per session,
+    /// written before each creation in the environment.
     /// </summary>
     public sealed class SessionRegistry
     {
@@ -134,7 +134,7 @@ namespace LPD.Core.Session
                     }
                     catch (Exception)
                     {
-                        // Fichier illisible : ignoré, la recherche dans Dataverse prend le relais.
+                        // Unreadable file: ignored, the Dataverse search takes over.
                     }
                 }
                 return entries.OrderBy(e => e.StartedAt).ToList();

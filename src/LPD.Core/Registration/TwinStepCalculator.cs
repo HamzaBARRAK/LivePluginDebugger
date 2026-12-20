@@ -3,7 +3,7 @@ using LPD.Core.Model;
 
 namespace LPD.Core.Registration
 {
-    /// <summary>Paramètres d'enregistrement d'un step jumeau.</summary>
+    /// <summary>Registration settings of a twin step.</summary>
     public sealed class TwinStepPlan
     {
         public FidelityMode Fidelity { get; set; }
@@ -11,16 +11,16 @@ namespace LPD.Core.Registration
         public int Mode { get; set; }
         public int Rank { get; set; }
 
-        /// <summary>Le rang d'origine vaut 1 : le jumeau ne peut pas passer avant (spécification, section 6).</summary>
+        /// <summary>The original rank is 1: the twin cannot run before it (specification, section 6).</summary>
         public bool RankOrderNotGuaranteed { get; set; }
 
-        /// <summary>Le jumeau n'est pas à la même étape ou dans le même mode que l'original.</summary>
+        /// <summary>The twin is not at the same stage or in the same mode as the original.</summary>
         public bool DiffersFromOriginal { get; set; }
 
         public bool IsSynchronous => Mode == (int)StepMode.Synchronous;
     }
 
-    /// <summary>Calcul du step jumeau selon le réglage de fidélité (spécification, sections 6 et 15.2).</summary>
+    /// <summary>Computes the twin step according to the fidelity setting (specification, sections 6 and 15.2).</summary>
     public static class TwinStepCalculator
     {
         public static TwinStepPlan Compute(StepDefinition original, FidelityMode fidelity)
@@ -31,17 +31,17 @@ namespace LPD.Core.Registration
 
             if (fidelity == FidelityMode.Faithful)
             {
-                // Même étape, même mode, juste avant le step d'origine.
+                // Same stage, same mode, just before the original step.
                 plan.Stage = original.Stage;
                 plan.Mode = original.Mode;
-                // Rang d'origine 1 (défaut du Plugin Registration Tool) : à rang égal, le jumeau est passé après l'original
-                // (POC du 19/12/2026). Le jumeau prend 0 ; StepRegistrar revient à 1 si Dataverse refuse.
+                // Original rank 1 (Plugin Registration Tool default): at equal rank, the twin ran after the original
+                // (POC of 2026-12-19). The twin takes 0; StepRegistrar falls back to 1 if Dataverse rejects it.
                 plan.Rank = Math.Max(0, original.Rank - 1);
                 plan.RankOrderNotGuaranteed = original.Rank <= 0;
             }
             else
             {
-                // Asynchrone en PostOperation : aucune limite de temps, aucun impact sur l'utilisateur.
+                // Asynchronous in PostOperation: no time limit, no impact on the user.
                 plan.Stage = (int)PipelineStage.PostOperation;
                 plan.Mode = (int)StepMode.Asynchronous;
                 plan.Rank = Math.Max(1, original.Rank);
@@ -51,13 +51,13 @@ namespace LPD.Core.Registration
             return plan;
         }
 
-        /// <summary>Un step PostOperation asynchrone est déjà fidèle en réglage confortable.</summary>
+        /// <summary>An asynchronous PostOperation step is already faithful under the comfortable setting.</summary>
         public static bool IsNaturallyFaithful(StepDefinition original) =>
             original.Stage == (int)PipelineStage.PostOperation && original.Mode == (int)StepMode.Asynchronous;
 
         /// <summary>
-        /// Indique si une image du step d'origine peut être recopiée sur le jumeau
-        /// (pas de PostImage avant PostOperation).
+        /// Tells whether an image of the original step can be copied to the twin
+        /// (no PostImage before PostOperation).
         /// </summary>
         public static int? TwinImageType(StepImageDefinition image, TwinStepPlan plan)
         {

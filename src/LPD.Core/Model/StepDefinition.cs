@@ -4,7 +4,7 @@ using System.Runtime.Serialization;
 
 namespace LPD.Core.Model
 {
-    /// <summary>Image d'un step enregistré (sdkmessageprocessingstepimage).</summary>
+    /// <summary>Image of a registered step (sdkmessageprocessingstepimage).</summary>
     [DataContract]
     public sealed class StepImageDefinition
     {
@@ -13,7 +13,7 @@ namespace LPD.Core.Model
         [DataMember] public string EntityAlias { get; set; }
         [DataMember] public int ImageType { get; set; }
 
-        /// <summary>Colonnes de l'image, séparées par des virgules ; vide = toutes.</summary>
+        /// <summary>Image columns, comma-separated; empty = all.</summary>
         [DataMember] public string Attributes { get; set; }
 
         [DataMember] public string MessagePropertyName { get; set; }
@@ -22,7 +22,7 @@ namespace LPD.Core.Model
         public bool IsPost => ImageType == (int)Model.ImageType.PostImage || ImageType == (int)Model.ImageType.Both;
     }
 
-    /// <summary>Step enregistré dans l'environnement pour une classe de la DLL (sdkmessageprocessingstep).</summary>
+    /// <summary>Step registered in the environment for a class of the DLL (sdkmessageprocessingstep).</summary>
     [DataContract]
     public sealed class StepDefinition
     {
@@ -34,7 +34,7 @@ namespace LPD.Core.Model
         [DataMember] public string MessageName { get; set; }
         [DataMember] public Guid? MessageFilterId { get; set; }
 
-        /// <summary>Nom logique de la table ; vide pour un message global.</summary>
+        /// <summary>Logical name of the table; empty for a global message.</summary>
         [DataMember] public string PrimaryEntity { get; set; }
 
         [DataMember] public int Stage { get; set; }
@@ -50,11 +50,11 @@ namespace LPD.Core.Model
         [DataMember] public List<StepImageDefinition> Images { get; set; } = new List<StepImageDefinition>();
 
         /// <summary>
-        /// Configuration sécurisée : jamais sérialisée (ni registre, ni captures, ni journaux).
+        /// Secure configuration: never serialized (not in the registry, captures or logs).
         /// </summary>
         [IgnoreDataMember] public string SecureConfiguration { get; set; }
 
-        /// <summary>Vrai si la configuration sécurisée existe mais n'a pas pu être lue (droits).</summary>
+        /// <summary>True if the secure configuration exists but could not be read (permissions).</summary>
         [IgnoreDataMember] public bool SecureConfigurationUnreadable { get; set; }
 
         public bool IsGlobalMessage => string.IsNullOrEmpty(PrimaryEntity) || PrimaryEntity == "none";

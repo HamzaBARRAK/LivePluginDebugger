@@ -9,8 +9,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.Core.Registration
 {
     /// <summary>
-    /// Création et suppression du webhook, des steps jumeaux et de leurs images.
-    /// Les identifiants sont choisis par l'appelant pour être inscrits au registre avant la création.
+    /// Creation and deletion of the webhook, the twin steps and their images.
+    /// Identifiers are chosen by the caller so they can be written to the registry before creation.
     /// </summary>
     public sealed class StepRegistrar
     {
@@ -62,7 +62,7 @@ namespace LPD.Core.Registration
             }
             if (original.ImpersonatingUserId.HasValue && original.ImpersonatingUserId.Value != Guid.Empty)
             {
-                // « Exécuter dans le contexte de l'utilisateur » : même UserId que le step d'origine (spécification, section 6).
+                // "Run in user's context": same UserId as the original step (specification, section 6).
                 step["impersonatinguserid"] = new EntityReference("systemuser", original.ImpersonatingUserId.Value);
             }
 
@@ -72,7 +72,7 @@ namespace LPD.Core.Registration
             }
             catch (FaultException<OrganizationServiceFault> ex) when (plan.Rank == 0 && IsRankFault(ex))
             {
-                // Rang 0 refusé : rang 1, l'ordre avec le step d'origine n'est plus garanti.
+                // Rank 0 rejected: use rank 1; ordering relative to the original step is no longer guaranteed.
                 plan.Rank = 1;
                 plan.RankOrderNotGuaranteed = true;
                 step["rank"] = plan.Rank;
@@ -95,7 +95,7 @@ namespace LPD.Core.Registration
             _service.Create(entity);
         }
 
-        /// <summary>Supprime un élément ; un élément déjà absent n'est pas une erreur.</summary>
+        /// <summary>Deletes an item; an item that is already gone is not an error.</summary>
         public DeleteOutcome Delete(string logicalName, Guid id)
         {
             try
@@ -109,7 +109,7 @@ namespace LPD.Core.Registration
             }
         }
 
-        /// <summary>Supprime dans l'ordre : images, steps jumeaux, service endpoint.</summary>
+        /// <summary>Deletes in order: images, twin steps, service endpoint.</summary>
         public List<DeletedArtifact> DeleteSessionArtifacts(Session.SessionRegistryEntry entry, Action<string> progress = null)
         {
             var results = new List<DeletedArtifact>();
@@ -152,8 +152,8 @@ namespace LPD.Core.Registration
             $"<settings><setting name=\"{SecurityElement.Escape(headerName)}\" value=\"{SecurityElement.Escape(value)}\" /></settings>";
 
         /// <summary>
-        /// Vrai si le refus porte sur le rang : pas de code d'erreur dédié connu, on s'en tient au message
-        /// (ou à celui d'une erreur imbriquée). Toute autre erreur (droits, filtre, utilisateur…) est relancée telle quelle.
+        /// True if the rejection is about the rank: no dedicated error code is known, so the message is checked
+        /// (or that of an inner fault). Any other error (permissions, filter, user…) is rethrown as is.
         /// </summary>
         public static bool IsRankFault(FaultException<OrganizationServiceFault> exception)
         {

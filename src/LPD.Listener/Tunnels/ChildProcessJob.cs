@@ -6,16 +6,16 @@ using System.Runtime.InteropServices;
 namespace LPD.Listener.Tunnels
 {
     /// <summary>
-    /// Job Windows « kill on close » propre au processus courant : un processus enfant qui y est rattaché est arrêté
-    /// par Windows quand le processus courant disparaît, même tué (POC du 19/12/2026 : devtunnel restait ouvert
-    /// après l'arrêt forcé de XrmToolBox). Le handle du job n'est jamais fermé explicitement : sa fermeture à la mort
-    /// du processus est justement ce qui déclenche l'arrêt des enfants.
+    /// "Kill on close" Windows job owned by the current process: a child process attached to it is terminated
+    /// by Windows when the current process goes away, even if killed (POC of 2026-12-19: devtunnel stayed open
+    /// after XrmToolBox was force-closed). The job handle is never closed explicitly: its closing when the process
+    /// dies is precisely what terminates the children.
     /// </summary>
     internal static class ChildProcessJob
     {
         private static readonly Lazy<IntPtr> Job = new Lazy<IntPtr>(Create);
 
-        /// <summary>Rattache le processus au job ; sans effet (false) si Windows le refuse.</summary>
+        /// <summary>Attaches the process to the job; no effect (false) if Windows refuses.</summary>
         public static bool Attach(Process process)
         {
             try

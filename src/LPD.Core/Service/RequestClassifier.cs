@@ -10,8 +10,8 @@ using Microsoft.Xrm.Sdk.Query;
 namespace LPD.Core.Service
 {
     /// <summary>
-    /// Classement des requêtes du plugin : lecture ou écriture (mode lecture seule), résumé lisible,
-    /// signalement des Retrieve sur toutes les colonnes, réponses simulées.
+    /// Classification of plugin requests: read or write (read-only mode), readable summary,
+    /// flagging of Retrieve calls on all columns, simulated responses.
     /// </summary>
     public static class RequestClassifier
     {
@@ -25,7 +25,7 @@ namespace LPD.Core.Service
             "SearchSuggest", "SearchQuery", "SearchStatistics"
         };
 
-        /// <summary>Lectures exécutées même en mode lecture seule ; tout le reste est considéré comme une écriture.</summary>
+        /// <summary>Reads executed even in read-only mode; everything else is treated as a write.</summary>
         public static bool IsRead(string requestName) =>
             !string.IsNullOrEmpty(requestName) &&
             (ReadRequests.Contains(requestName) || requestName.StartsWith("Retrieve", StringComparison.OrdinalIgnoreCase));
@@ -88,12 +88,12 @@ namespace LPD.Core.Service
         }
 
         /// <summary>
-        /// Réponse simulée pour une écriture bloquée (spécification, section 9.4) : complète, pour que les accesseurs
-        /// typés du plugin (CreateResponse.id, ExecuteMultipleResponse.Responses…) ne lèvent pas d'exception.
-        /// Create renvoie un identifiant fictif reconnaissable ; ExecuteMultiple et ExecuteTransaction simulent
-        /// chaque requête imbriquée. Messages du SDK : classe de réponse typée (UpdateResponse, SetStateResponse…).
-        /// Message inconnu ou Custom API : OrganizationResponse au nom de la requête, sans aucun paramètre de sortie
-        /// (le plugin qui lit une sortie par response["Nom"] obtiendra une erreur de clé absente).
+        /// Simulated response for a blocked write (specification, section 9.4): complete, so that the plugin's typed
+        /// accessors (CreateResponse.id, ExecuteMultipleResponse.Responses…) do not throw.
+        /// Create returns a recognizable fake identifier; ExecuteMultiple and ExecuteTransaction simulate
+        /// each nested request. SDK messages: typed response class (UpdateResponse, SetStateResponse…).
+        /// Unknown message or Custom API: OrganizationResponse named after the request, with no output parameters
+        /// (a plugin reading an output via response["Name"] will get a missing-key error).
         /// </summary>
         public static OrganizationResponse FakeResponse(OrganizationRequest request)
         {
@@ -137,8 +137,8 @@ namespace LPD.Core.Service
         }
 
         /// <summary>
-        /// Comme Dataverse : sans erreur, ExecuteMultiple ne renvoie un élément par requête (index et réponse)
-        /// que si Settings.ReturnResponses est vrai ; sinon la collection est vide (seules les erreurs y figureraient).
+        /// Like Dataverse: without errors, ExecuteMultiple only returns one item per request (index and response)
+        /// if Settings.ReturnResponses is true; otherwise the collection is empty (only errors would appear in it).
         /// </summary>
         private static ExecuteMultipleResponseItemCollection FakeExecuteMultipleItems(OrganizationRequest request)
         {
@@ -165,8 +165,8 @@ namespace LPD.Core.Service
             new EntityReference(target.LogicalName, target.Id == Guid.Empty ? NewFakeId() : target.Id);
 
         /// <summary>
-        /// Classe de réponse typée du SDK pour ce message (Microsoft.Xrm.Sdk.Messages puis Microsoft.Crm.Sdk.Messages),
-        /// sinon OrganizationResponse générique (Custom API, message inconnu).
+        /// Typed SDK response class for this message (Microsoft.Xrm.Sdk.Messages, then Microsoft.Crm.Sdk.Messages),
+        /// otherwise a generic OrganizationResponse (Custom API, unknown message).
         /// </summary>
         private static OrganizationResponse NewResponse(string requestName)
         {
@@ -195,7 +195,7 @@ namespace LPD.Core.Service
             return null;
         }
 
-        /// <summary>Identifiants fictifs : préfixe « deb0 » pour les reconnaître dans les traces.</summary>
+        /// <summary>Fake identifiers: "deb0" prefix so they can be recognized in traces.</summary>
         public static Guid NewFakeId()
         {
             var bytes = Guid.NewGuid().ToByteArray();

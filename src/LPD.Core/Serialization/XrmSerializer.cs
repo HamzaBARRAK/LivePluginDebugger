@@ -8,8 +8,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.Core.Serialization
 {
     /// <summary>
-    /// Sérialisation DataContract (XML) des requêtes et réponses du service d'organisation,
-    /// pour le relais PluginHost.exe ↔ XrmToolBox et pour les captures.
+    /// DataContract (XML) serialization of organization service requests and responses,
+    /// for the PluginHost.exe ↔ XrmToolBox relay and for captures.
     /// </summary>
     public static class XrmSerializer
     {
@@ -42,8 +42,8 @@ namespace LPD.Core.Serialization
         public static OrganizationResponse DeserializeResponse(string xml) => Deserialize<OrganizationResponse>(xml);
 
         /// <summary>
-        /// Convertit une requête typée (CreateRequest, requête early-bound…) en OrganizationRequest générique :
-        /// seuls RequestName et Parameters circulent, ce qui évite de déclarer chaque type dérivé.
+        /// Converts a typed request (CreateRequest, early-bound request…) into a generic OrganizationRequest:
+        /// only RequestName and Parameters are transferred, which avoids declaring every derived type.
         /// </summary>
         public static OrganizationRequest ToGeneric(OrganizationRequest request)
         {
@@ -70,7 +70,7 @@ namespace LPD.Core.Serialization
         }
 
         /// <summary>
-        /// Remplace les entités early-bound (classes générées, inconnues de l'autre processus) par des Entity.
+        /// Replaces early-bound entities (generated classes, unknown to the other process) with plain Entity objects.
         /// </summary>
         public static object ToPlain(object value)
         {

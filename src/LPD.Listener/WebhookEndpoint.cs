@@ -8,8 +8,8 @@ using LPD.Core.Registration;
 namespace LPD.Listener
 {
     /// <summary>
-    /// Point d'entrée du webhook d'une session : vérifie le chemin (identifiant de session) et la clé secrète,
-    /// répond à l'appel de santé, puis transmet les exécutions au gestionnaire.
+    /// Webhook entry point of a session: checks the path (session identifier) and the secret key,
+    /// answers the health call, then forwards executions to the handler.
     /// </summary>
     public sealed class WebhookEndpoint : IDisposable
     {
@@ -26,14 +26,14 @@ namespace LPD.Listener
 
         public Guid SessionId { get; }
 
-        /// <summary>Chemin propre à la session : un ancien webhook oublié ne peut pas alimenter une nouvelle session.</summary>
+        /// <summary>Session-specific path: a forgotten old webhook cannot feed a new session.</summary>
         public string BasePath => "/lpd/" + SessionId.ToString("N");
 
         public string HealthPath => BasePath + "/health";
 
         public int Port => _server?.Port ?? 0;
 
-        /// <summary>Requête rejetée (clé absente ou fausse) : adresse distante et chemin.</summary>
+        /// <summary>Rejected request (missing or wrong key): remote address and path.</summary>
         public event Action<string> Rejected;
 
         public event Action<string> Log;
@@ -73,7 +73,7 @@ namespace LPD.Listener
             return _onExecution(request, cancellationToken);
         }
 
-        /// <summary>Comparaison en temps constant.</summary>
+        /// <summary>Constant-time comparison.</summary>
         private bool KeyMatches(string candidate)
         {
             if (candidate == null) return false;
@@ -88,7 +88,7 @@ namespace LPD.Listener
             return diff == 0;
         }
 
-        /// <summary>Clé aléatoire de 256 bits, encodée en base64 URL.</summary>
+        /// <summary>Random 256-bit key, base64url-encoded.</summary>
         public static string NewSecretKey()
         {
             var bytes = new byte[32];
