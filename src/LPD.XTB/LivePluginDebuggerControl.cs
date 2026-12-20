@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using LPD.Core.Capture;
 using LPD.Core.Filtering;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Pipe;
 using LPD.Core.Registration;
@@ -75,6 +76,7 @@ namespace LPD.XTB
         public LivePluginDebuggerControl()
         {
             _settings = ToolSettings.Load();
+            Tr.SetLanguage(_settings.Language); // avant la construction de l'interface : un changement de langue prend effet à la réouverture
             _captures = new CaptureStore(_settings.EffectiveCaptureFolder);
             _registry = new SessionRegistry(ToolSettings.SessionsFolder);
 
@@ -104,9 +106,9 @@ namespace LPD.XTB
         }
 
         // IGitHubPlugin / IHelpPlugin
-        public string RepositoryName => "live-plugin-debugger";
-        public string UserName => "hamzabarrak";
-        public string HelpUrl => "https://github.com/hamzabarrak/live-plugin-debugger#readme";
+        public string RepositoryName => "LivePluginDebugger";
+        public string UserName => "HamzaBARRAK";
+        public string HelpUrl => "https://github.com/HamzaBARRAK/LivePluginDebugger#readme";
 
         // IMessageBusHost
         public event EventHandler<MessageBusEventArgs> OnOutgoingMessage;

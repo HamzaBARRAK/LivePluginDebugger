@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using XrmToolBox.Extensibility;
 
@@ -24,6 +25,10 @@ namespace LPD.XTB
     /// <summary>Paramètres de l'outil (spécification, section 17), enregistrés par XrmToolBox.</summary>
     public class ToolSettings
     {
+        [TrCategory("Settings_CategoryInterface"), TrDisplayName("Settings_Language"),
+         TrDescription("Settings_LanguageDescription")]
+        public UiLanguage Language { get; set; } = UiLanguage.Auto;
+
         [Category("1. Tunnel"), DisplayName("Tunnel type"),
          Description("Microsoft dev tunnels (devtunnel CLI), or a public HTTPS URL you already relay to the local port.")]
         public TunnelKind TunnelType { get; set; } = TunnelKind.DevTunnels;

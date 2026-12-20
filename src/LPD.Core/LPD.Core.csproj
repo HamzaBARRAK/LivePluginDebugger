@@ -21,4 +21,9 @@
     <InternalsVisibleTo Include="LPD.Tests" />
   </ItemGroup>
 
+  <!-- Textes de l'interface : anglais et français dans l'assembly même (pas d'assembly satellite), lus par Localization/Tr.cs -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\*.resx" WithCulture="false" LogicalName="LPD.Core.Resources.%(Filename).resources" />
+  </ItemGroup>
+
 </Project>

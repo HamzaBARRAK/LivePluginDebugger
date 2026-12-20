@@ -12,15 +12,15 @@
     <authors>Hamza BARRAK</authors>
     <owners>Hamza BARRAK</owners>
     <license type="expression">MIT</license>
-    <projectUrl>https://github.com/hamzabarrak/live-plugin-debugger</projectUrl>
-    <iconUrl>https://raw.githubusercontent.com/hamzabarrak/live-plugin-debugger/main/docs/icon.png</iconUrl>
+    <projectUrl>https://github.com/HamzaBARRAK/LivePluginDebugger</projectUrl>
+    <iconUrl>https://raw.githubusercontent.com/HamzaBARRAK/LivePluginDebugger/main/docs/icon.png</iconUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>Debug Dataverse plugins live in Visual Studio, as the operation happens: users, cloud flows, integrations and imports. A temporary webhook and twin steps send the real execution context to your machine; everything is removed when you stop.</description>
     <summary>Live, step-by-step debugging of Dataverse plugins from XrmToolBox.</summary>
     <releaseNotes>First version: Listen mode, comfortable / faithful fidelity, caller scope, capture and replay, execution timeline.</releaseNotes>
     <tags>XrmToolBox Dataverse Dynamics365 Plugin Debugging</tags>
     <dependencies>
-      <dependency id="XrmToolBox" version="1.2025.10.74" />
+      <dependency id="XrmToolBox" version="1.2026.9.78" />
     </dependencies>
   </metadata>
   <files>
