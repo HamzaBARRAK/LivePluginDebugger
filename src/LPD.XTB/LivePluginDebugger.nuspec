@@ -17,7 +17,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>Debug Dataverse plugins live in Visual Studio, as the operation happens: users, cloud flows, integrations and imports. A temporary webhook and twin steps send the real execution context to your machine; everything is removed when you stop.</description>
     <summary>Live, step-by-step debugging of Dataverse plugins from XrmToolBox.</summary>
-    <releaseNotes>1.0.0 — first public version: Listen mode (temporary webhook and twin steps over Microsoft dev tunnels), comfortable / faithful fidelity, caller scope, capture and replay, execution timeline, crash-safe clean-up, English and French interface. https://github.com/HamzaBARRAK/LivePluginDebugger/blob/main/CHANGELOG.md</releaseNotes>
+    <releaseNotes>1.2026.12.20 — first public version: Listen mode (temporary webhook and twin steps over Microsoft dev tunnels), comfortable / faithful fidelity, caller scope, capture and replay, execution timeline, crash-safe clean-up, English and French interface. https://github.com/HamzaBARRAK/LivePluginDebugger/blob/main/CHANGELOG.md</releaseNotes>
     <tags>XrmToolBox Dataverse Dynamics365 Plugin Debugging</tags>
     <dependencies>
       <dependency id="XrmToolBox" version="1.2026.9.78" />

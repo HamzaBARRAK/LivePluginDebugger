@@ -1346,6 +1346,12 @@ namespace LPD.XTB
                 MessageBox.Show(this, Tr.F("Control_ClassNotInDll", record.PluginTypeName), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
+            if (mode == ReplayMode.CurrentData && Service == null)
+            {
+                // Règle XrmToolBox : une action qui demande une connexion ouvre la fenêtre de connexion.
+                ExecuteMethod(() => { });
+                return;
+            }
             if (mode == ReplayMode.CurrentData && _executor == null)
             {
                 MessageBox.Show(this, Tr.T("Control_ReplayNeedsConnection"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);

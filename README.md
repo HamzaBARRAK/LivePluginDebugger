@@ -1017,7 +1017,7 @@ To build the Tool Library package:
 
 ```powershell
 dotnet build LivePluginDebugger.sln -c Release
-nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=1.0.0
+nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=1.2026.12.20
 ```
 
 The package id is `HamzaBarrak.XrmToolBox.LivePluginDebugger`; its version must match the assembly version in `Directory.Build.props`.
