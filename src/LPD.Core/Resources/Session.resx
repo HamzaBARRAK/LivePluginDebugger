@@ -94,4 +94,6 @@
   <data name="Executor_SystemContext" xml:space="preserve"><value>SYSTEM context: executed as the connected user.</value></data>
   <data name="Executor_ImpersonationUnavailable" xml:space="preserve"><value>Impersonation unavailable for this connection: executed as the connected user.</value></data>
   <data name="Executor_NoImpersonationPrivilege" xml:space="preserve"><value>The connected account cannot act on behalf of another user (prvActOnBehalfOfAnotherUser): executed as the connected user.</value></data>
+  <data name="Settings_DefaultScopeDescription" xml:space="preserve"><value>Caller scope proposed when the tool opens: My calls only, Selected users or All calls. It can be changed at any time, also during a session.</value></data>
+  <data name="Settings_ReloadBehaviorDescription" xml:space="preserve"><value>When the DLL is rebuilt during a session: Prompt (banner with Reload), Automatic (reloaded at once) or Never.</value></data>
 </root>

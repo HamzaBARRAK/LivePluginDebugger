@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -27,68 +27,92 @@ namespace LPD.XTB
     {
         [TrCategory("Settings_CategoryInterface"), TrDisplayName("Settings_Language"),
          TrDescription("Settings_LanguageDescription")]
+        [DefaultValue(UiLanguage.Auto)]
+        [TypeConverter(typeof(TrEnumConverter))]
         public UiLanguage Language { get; set; } = UiLanguage.Auto;
 
         [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_TunnelType"),
          TrDescription("Settings_TunnelTypeDescription")]
+        [DefaultValue(TunnelKind.DevTunnels)]
+        [TypeConverter(typeof(TrEnumConverter))]
         public TunnelKind TunnelType { get; set; } = TunnelKind.DevTunnels;
 
         [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_DevTunnelPath"),
          TrDescription("Settings_DevTunnelPathDescription")]
+        [DefaultValue(null)]
         public string DevTunnelPath { get; set; }
 
         [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_ManualPublicUrl"),
          TrDescription("Settings_ManualPublicUrlDescription")]
+        [DefaultValue(null)]
         public string ManualPublicUrl { get; set; }
 
         [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_ListenerPort"),
          TrDescription("Settings_ListenerPortDescription")]
+        [DefaultValue(5055)]
         public int ListenerPort { get; set; } = 5055;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultFidelity"),
          TrDescription("Settings_DefaultFidelityDescription")]
+        [DefaultValue(FidelityMode.Comfortable)]
+        [TypeConverter(typeof(TrEnumConverter))]
         public FidelityMode DefaultFidelity { get; set; } = FidelityMode.Comfortable;
 
-        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultScope")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultScope"),
+         TrDescription("Settings_DefaultScopeDescription")]
+        [DefaultValue(CallerScopeMode.Mine)]
+        [TypeConverter(typeof(TrEnumConverter))]
         public CallerScopeMode DefaultScope { get; set; } = CallerScopeMode.Mine;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ReadOnlyWrites"),
          TrDescription("Settings_ReadOnlyWritesDescription")]
+        [DefaultValue(true)]
         public bool ReadOnlyWrites { get; set; } = true;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ProductionWarning"),
          TrDescription("Settings_ProductionWarningDescription")]
+        [DefaultValue(true)]
         public bool ProductionWarning { get; set; } = true;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_SimulateStage"),
          TrDescription("Settings_SimulateStageDescription")]
+        [DefaultValue(true)]
         public bool SimulateStage { get; set; } = true;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_SyncRespondImmediately"),
          TrDescription("Settings_SyncRespondImmediatelyDescription")]
+        [DefaultValue(false)]
         public bool SyncRespondImmediately { get; set; }
 
-        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_ReloadBehavior")]
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_ReloadBehavior"),
+         TrDescription("Settings_ReloadBehaviorDescription")]
+        [DefaultValue(ReloadBehavior.Prompt)]
+        [TypeConverter(typeof(TrEnumConverter))]
         public ReloadBehavior ReloadBehavior { get; set; } = ReloadBehavior.Prompt;
 
         [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_BreakAtStart"),
          TrDescription("Settings_BreakAtStartDescription")]
+        [DefaultValue(false)]
         public bool BreakAtStart { get; set; }
 
         [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_LaunchDebugger"),
          TrDescription("Settings_LaunchDebuggerDescription")]
+        [DefaultValue(false)]
         public bool LaunchDebugger { get; set; }
 
         [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_ReuseInstance"),
          TrDescription("Settings_ReuseInstanceDescription")]
+        [DefaultValue(false)]
         public bool ReuseInstance { get; set; }
 
         [TrCategory("Settings_CategoryCaptures"), TrDisplayName("Settings_CaptureFolder"),
          TrDescription("Settings_CaptureFolderDescription")]
+        [DefaultValue(null)]
         public string CaptureFolder { get; set; }
 
         [TrCategory("Settings_CategoryCaptures"), TrDisplayName("Settings_CapturePurgeDays"),
          TrDescription("Settings_CapturePurgeDaysDescription")]
+        [DefaultValue(7)]
         public int CapturePurgeDays { get; set; } = 7;
 
         [Browsable(false)] public bool DataWarningAcknowledged { get; set; }
@@ -99,6 +123,7 @@ namespace LPD.XTB
 
         public static string ToolDataFolder => Path.Combine(Paths.SettingsPath, "LivePluginDebugger");
 
+        [Browsable(false)]
         public string EffectiveCaptureFolder =>
             string.IsNullOrWhiteSpace(CaptureFolder) ? Path.Combine(ToolDataFolder, "Captures") : CaptureFolder;
 

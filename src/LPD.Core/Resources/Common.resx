@@ -7,4 +7,17 @@
   <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Enum_CallerScopeMode_All" xml:space="preserve"><value>All calls</value></data>
+  <data name="Enum_CallerScopeMode_Mine" xml:space="preserve"><value>My calls only</value></data>
+  <data name="Enum_CallerScopeMode_Users" xml:space="preserve"><value>Selected users</value></data>
+  <data name="Enum_FidelityMode_Comfortable" xml:space="preserve"><value>Comfortable</value></data>
+  <data name="Enum_FidelityMode_Faithful" xml:space="preserve"><value>Faithful</value></data>
+  <data name="Enum_ReloadBehavior_Automatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Enum_ReloadBehavior_Never" xml:space="preserve"><value>Never</value></data>
+  <data name="Enum_ReloadBehavior_Prompt" xml:space="preserve"><value>Ask (banner)</value></data>
+  <data name="Enum_TunnelKind_DevTunnels" xml:space="preserve"><value>Microsoft dev tunnels</value></data>
+  <data name="Enum_TunnelKind_ManualUrl" xml:space="preserve"><value>Manual public URL</value></data>
+  <data name="Enum_UiLanguage_Auto" xml:space="preserve"><value>Auto (Windows language)</value></data>
+  <data name="Enum_UiLanguage_English" xml:space="preserve"><value>English</value></data>
+  <data name="Enum_UiLanguage_French" xml:space="preserve"><value>Français</value></data>
 </root>

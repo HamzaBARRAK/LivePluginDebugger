@@ -65,6 +65,40 @@ namespace LPD.Core.Localization
         internal static IReadOnlyDictionary<string, string> FrenchTexts => French;
     }
 
+    /// <summary>
+    /// Valeurs d'une énumération affichées traduites dans une grille de propriétés : clé « Enum_&lt;Type&gt;_&lt;Valeur&gt; »,
+    /// à défaut le nom de la valeur. L'enregistrement des paramètres (XML) garde les noms.
+    /// </summary>
+    public sealed class TrEnumConverter : EnumConverter
+    {
+        public TrEnumConverter(Type type) : base(type) { }
+
+        internal static string KeyFor(Type type, object value) => "Enum_" + type.Name + "_" + value;
+
+        public override object ConvertTo(ITypeDescriptorContext context, CultureInfo culture, object value, Type destinationType)
+        {
+            if (destinationType == typeof(string) && value != null && value.GetType() == EnumType)
+            {
+                var key = KeyFor(EnumType, value);
+                var text = Tr.T(key);
+                return text == key ? value.ToString() : text;
+            }
+            return base.ConvertTo(context, culture, value, destinationType);
+        }
+
+        public override object ConvertFrom(ITypeDescriptorContext context, CultureInfo culture, object value)
+        {
+            if (value is string text)
+            {
+                foreach (var candidate in Enum.GetValues(EnumType))
+                {
+                    if (string.Equals(text, Tr.T(KeyFor(EnumType, candidate)), StringComparison.Ordinal)) return candidate;
+                }
+            }
+            return base.ConvertFrom(context, culture, value);
+        }
+    }
+
     /// <summary>Nom affiché dans une grille de propriétés, traduit.</summary>
     [AttributeUsage(AttributeTargets.Property | AttributeTargets.Class)]
     public sealed class TrDisplayNameAttribute : DisplayNameAttribute

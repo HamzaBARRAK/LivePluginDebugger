@@ -94,4 +94,6 @@
   <data name="Executor_SystemContext" xml:space="preserve"><value>Contexte SYSTEM : exécuté sous l'utilisateur connecté.</value></data>
   <data name="Executor_ImpersonationUnavailable" xml:space="preserve"><value>Emprunt d'identité indisponible pour cette connexion : exécuté sous l'utilisateur connecté.</value></data>
   <data name="Executor_NoImpersonationPrivilege" xml:space="preserve"><value>Le compte connecté ne peut pas agir au nom d'un autre utilisateur (prvActOnBehalfOfAnotherUser) : exécuté sous l'utilisateur connecté.</value></data>
+  <data name="Settings_DefaultScopeDescription" xml:space="preserve"><value>Périmètre des appels proposé à l'ouverture de l'outil : Mes appels, Utilisateurs choisis ou Tous les appels. Il se change à tout moment, même en session.</value></data>
+  <data name="Settings_ReloadBehaviorDescription" xml:space="preserve"><value>Quand la DLL est recompilée pendant une session : Prompt (bandeau avec Recharger), Automatic (rechargée aussitôt) ou Never (jamais).</value></data>
 </root>

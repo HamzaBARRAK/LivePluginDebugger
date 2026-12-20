@@ -67,6 +67,23 @@ namespace LPD.Tests
             }
         }
 
+        [Fact]
+        public void Enum_values_are_shown_translated_and_read_back()
+        {
+            try
+            {
+                Tr.SetLanguage(UiLanguage.French);
+                var converter = new TrEnumConverter(typeof(LPD.Core.Model.CallerScopeMode));
+                Assert.Equal("Mes appels", converter.ConvertToString(LPD.Core.Model.CallerScopeMode.Mine));
+                Assert.Equal(LPD.Core.Model.CallerScopeMode.All, converter.ConvertFromString("Tous les appels"));
+                Assert.Equal(LPD.Core.Model.CallerScopeMode.Users, converter.ConvertFromString("Users")); // nom brut encore accepté
+            }
+            finally
+            {
+                Tr.SetLanguage(UiLanguage.Auto);
+            }
+        }
+
         private static int[] Placeholders(string text) =>
             Placeholder.Matches(text ?? string.Empty).Cast<Match>().Select(m => int.Parse(m.Groups[1].Value)).Distinct().OrderBy(i => i).ToArray();
     }
