@@ -25,6 +25,10 @@ namespace LPD.XTB.Views
             _list = Ui.DetailsList((Tr.T("Feed_Col_Time"), 70), (Tr.T("Feed_Col_Source"), 60), (Tr.T("Feed_Col_Message"), 90), (Tr.T("Feed_Col_Table"), 100), (Tr.T("Feed_Col_Step"), 200),
                 (Tr.T("Feed_Col_TriggeredBy"), 140), (Tr.T("Feed_Col_Duration"), 70), (Tr.T("Feed_Col_Status"), 170));
             _list.ShowItemToolTips = true;
+            // Ordre d'affichage : statut et durée juste après l'heure (toujours visibles), source en dernier.
+            _list.Columns[7].DisplayIndex = 1;
+            _list.Columns[6].DisplayIndex = 2;
+            _list.Columns[1].DisplayIndex = 7;
             _list.SelectedIndexChanged += (s, e) => SelectedRecordChanged?.Invoke(this, Selected);
 
             // Menu contextuel : libérer l'opération d'origine d'une exécution synchrone en cours (spécification, section 4.5).
