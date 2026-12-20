@@ -151,7 +151,7 @@ Every webhook and twin step carries a description such as `LPD session=<id>; mac
 3. Select it and click **Install**.
 4. Restart XrmToolBox when asked. The tool appears in the tools list.
 
-Updates are offered by the Tool Library like for any other tool.
+Updates are offered by the Tool Library like for any other tool. The NuGet package id is `HamzaBarrak.XrmToolBox.LivePluginDebugger`.
 
 ### Manual installation
 
@@ -1020,7 +1020,7 @@ dotnet build LivePluginDebugger.sln -c Release
 nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=1.0.0
 ```
 
-The package id is `LivePluginDebugger`; its version must match the assembly version in `Directory.Build.props`.
+The package id is `HamzaBarrak.XrmToolBox.LivePluginDebugger`; its version must match the assembly version in `Directory.Build.props`.
 
 ## Contributing
 
