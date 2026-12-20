@@ -76,6 +76,7 @@ namespace LPD.XTB
         private FileSystemWatcher _watcher;
         private System.Windows.Forms.Timer _rebuildTimer;
         private bool _closing;
+        private Guid? _heldBannerRecord;
 
         public LivePluginDebuggerControl()
         {
@@ -1290,6 +1291,27 @@ namespace LPD.XTB
             if (record.Status != ExecutionStatus.Running && record.Status != ExecutionStatus.Received) _detail.RefreshCompleted(record);
             else _detail.MarkDirty(record);
             _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
+            ShowHeldOperation(record);
+        }
+
+        /// <summary>
+        /// Exécution fidèle qui retient l'opération d'origine : bandeau avec « Répondre maintenant » à portée de clic, le temps
+        /// compte (60 s). Il disparaît dès que la réponse est partie. Un problème en cours (bandeau fixe) n'est pas remplacé.
+        /// </summary>
+        private void ShowHeldOperation(ExecutionRecord record)
+        {
+            if (ExecutionDetail.CanRespondNow(record))
+            {
+                if (_heldBannerRecord == record.Id || (_banner.Visible && !_bannerClose.Visible)) return;
+                _heldBannerRecord = record.Id;
+                ShowBanner(Tr.F("Control_OperationHeld", record.MessageName, record.EntityName), BannerKind.Warning,
+                    Tr.T("Detail_RespondNow"), () => RespondNow(record));
+            }
+            else if (_heldBannerRecord == record.Id)
+            {
+                _heldBannerRecord = null;
+                if (_bannerClose.Visible) HideBanner();
+            }
         }
 
         /// <summary>« Répondre maintenant (200) » : libère l'opération d'origine, l'exécution locale continue (spécification, section 4.5).</summary>

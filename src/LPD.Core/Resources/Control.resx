@@ -173,4 +173,5 @@ Make sure this is acceptable for the data of the environments you debug.</value>
 • Sandbox restrictions (network, time limits) are not applied locally.
 • A replay on current data may follow another path than the original execution.
 • On-premises: needs a tunnel reachable from the server; some corporate networks block dev tunnels.</value></data>
+  <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1}: the original operation is waiting for this execution (60 s limit). Respond now to release it; your local debugging goes on.</value></data>
 </root>

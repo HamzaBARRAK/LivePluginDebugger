@@ -173,4 +173,5 @@ Assurez-vous que c'est acceptable pour les données des environnements que vous 
   <data name="Control_CloseConfirm" xml:space="preserve"><value>Une session de débogage est active. La fermeture l'arrête et supprime ses éléments temporaires de l'environnement.
 
 Fermer ?</value></data>
+  <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1} : l'opération d'origine attend cette exécution (60 s au plus). Répondez maintenant pour la libérer ; votre débogage local continue.</value></data>
 </root>
