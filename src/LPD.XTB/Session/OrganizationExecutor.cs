@@ -7,8 +7,8 @@ using Microsoft.Xrm.Tooling.Connector;
 namespace LPD.XTB.Session
 {
     /// <summary>
-    /// Exécute les appels du plugin avec la connexion XrmToolBox. Impersonation : copie dédiée du client
-    /// (CallerId positionné le temps de l'appel) pour ne pas perturber la connexion partagée de XrmToolBox.
+    /// Executes the plugin's calls with the XrmToolBox connection. Impersonation: a dedicated clone of the client
+    /// (CallerId set for the duration of the call) so as not to disturb XrmToolBox's shared connection.
     /// </summary>
     internal sealed class OrganizationExecutor : IDisposable
     {
@@ -26,8 +26,8 @@ namespace LPD.XTB.Session
             _connectedUserId = connectedUserId;
         }
 
-        /// <param name="callerId">Utilisateur demandé par le plugin ; null = SYSTEM (exécuté sous le compte connecté).</param>
-        /// <param name="note">Explication quand l'appel n'a pas pu être fait au nom de l'utilisateur demandé.</param>
+        /// <param name="callerId">User requested by the plugin; null = SYSTEM (run under the connected account).</param>
+        /// <param name="note">Explanation when the call could not be made on behalf of the requested user.</param>
         public OrganizationResponse Execute(OrganizationRequest request, Guid? callerId, out string note)
         {
             note = null;

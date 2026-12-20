@@ -9,8 +9,8 @@ using Microsoft.Xrm.Sdk.Query;
 namespace LPD.XTB.Session
 {
     /// <summary>
-    /// Prépare le contexte présenté au plugin : étape simulée, extension d'origine,
-    /// reconstitution par relecture quand Dataverse a tronqué un message de plus de 256 Ko.
+    /// Prepares the context presented to the plugin: simulated stage, original extension,
+    /// rebuilt by re-reading when Dataverse has truncated a message larger than 256 KB.
     /// </summary>
     internal static class ContextEnvelope
     {
@@ -24,10 +24,10 @@ namespace LPD.XTB.Session
             record.TwinStage = context.Stage;
             record.TwinMode = context.Mode;
 
-            // Le plugin voit son propre step, pas le jumeau.
+            // The plugin sees its own step, not the twin.
             context.OwningExtension = new EntityReference("sdkmessageprocessingstep", original.Id) { Name = original.Name };
 
-            // Dataverse ajoute cette PostImage à tout step asynchrone : le step d'origine ne la reçoit pas.
+            // Dataverse adds this PostImage to every asynchronous step: the original step does not receive it.
             if (!twin.Plan.IsSynchronous && original.Mode == (int)StepMode.Synchronous &&
                 !original.Images.Any(i => i.EntityAlias == DataverseConstants.AsyncPrimaryNameImage))
             {
@@ -66,8 +66,8 @@ namespace LPD.XTB.Session
         }
 
         /// <summary>
-        /// Dataverse retire ParentContext, InputParameters et les images au-delà de 256 Ko :
-        /// la Target et les images sont relues à partir de l'enregistrement.
+        /// Dataverse strips ParentContext, InputParameters and images beyond 256 KB:
+        /// the Target and images are re-read from the record.
         /// </summary>
         private static void Rebuild(RemoteExecutionContext context, StepDefinition step, IOrganizationService service)
         {

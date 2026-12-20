@@ -9,8 +9,8 @@ using LPD.Core.Model;
 namespace LPD.XTB.Views
 {
     /// <summary>
-    /// Frise d'une exécution (spécification, section 11.2) : le plugin, chaque appel au service avec sa durée,
-    /// chaque trace. Les appels répétés à l'identique et les ColumnSet(true) sont signalés.
+    /// Execution timeline (specification, section 11.2): the plugin, each service call with its duration,
+    /// each trace. Identical repeated calls and ColumnSet(true) are flagged.
     /// </summary>
     internal sealed class TimelineView : Control
     {
@@ -36,7 +36,7 @@ namespace LPD.XTB.Views
             BackColor = Color.White;
             Dock = DockStyle.Top;
             ResizeRedraw = true;
-            // Hauteur de départ non nulle : la hauteur réelle est calculée au premier dessin, qui n'a pas lieu à 0 px.
+            // Non-zero initial height: the actual height is computed on the first paint, which does not happen at 0 px.
             Height = RowHeight * 4 + Pad * 2;
         }
 

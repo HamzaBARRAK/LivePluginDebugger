@@ -46,7 +46,7 @@ namespace LPD.XTB.Views
                 }
                 catch (InvalidOperationException)
                 {
-                    // Contrôle fermé entre-temps.
+                    // Control closed in the meantime.
                 }
             }
             else
@@ -92,7 +92,7 @@ namespace LPD.XTB.Views
         public static string Duration(double ms) =>
             ms <= 0 ? string.Empty : ms < 1000 ? $"{ms:0} ms" : $"{ms / 1000:0.0} s";
 
-        /// <summary>Représentation lisible d'une valeur du SDK (attribut, paramètre).</summary>
+        /// <summary>Readable representation of an SDK value (attribute, parameter).</summary>
         public static string Format(object value)
         {
             switch (value)
@@ -128,7 +128,7 @@ namespace LPD.XTB.Views
             }
         }
 
-        /// <summary>Nœuds d'arbre pour une valeur, avec détail des entités et collections.</summary>
+        /// <summary>Tree nodes for a value, with details of entities and collections.</summary>
         public static TreeNode Node(string label, object value)
         {
             var node = new TreeNode($"{label} : {Format(value)}");

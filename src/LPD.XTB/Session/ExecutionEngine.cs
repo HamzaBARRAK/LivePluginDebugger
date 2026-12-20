@@ -15,7 +15,7 @@ using Microsoft.Xrm.Sdk;
 
 namespace LPD.XTB.Session
 {
-    /// <summary>Choix proposé quand un rejeu fidèle rencontre un appel non enregistré.</summary>
+    /// <summary>Choice offered when a faithful replay encounters an unrecorded call.</summary>
     public enum UnrecordedCallDecision
     {
         ExecuteForReal,
@@ -23,7 +23,7 @@ namespace LPD.XTB.Session
         Stop
     }
 
-    /// <summary>Paramètres d'exécution qui ne dépendent pas de l'exécution elle-même.</summary>
+    /// <summary>Execution settings that do not depend on the execution itself.</summary>
     public sealed class RunOptions
     {
         public bool ReadOnlyWrites { get; set; } = true;
@@ -35,9 +35,9 @@ namespace LPD.XTB.Session
     }
 
     /// <summary>
-    /// Exécute les plugins dans PluginHost.exe, une exécution à la fois, et enregistre chaque capture :
-    /// traces, appels au service (exécutés, bloqués ou rejoués), résultat.
-    /// Utilisé par la session (mode Écoute) et par le rejeu.
+    /// Runs plugins in PluginHost.exe, one execution at a time, and records each capture:
+    /// traces, service calls (executed, blocked or replayed), result.
+    /// Used by the session (Listen mode) and by replay.
     /// </summary>
     internal sealed class ExecutionEngine : IDisposable
     {
@@ -54,7 +54,7 @@ namespace LPD.XTB.Session
             _host.ServiceCallHandler = HandleServiceCall;
         }
 
-        /// <summary>Dossier des captures ; remplacé quand les paramètres changent (hors session).</summary>
+        /// <summary>Captures folder; replaced when the settings change (outside a session).</summary>
         public CaptureStore Captures
         {
             get => _captures;
@@ -63,31 +63,31 @@ namespace LPD.XTB.Session
 
         public RunOptions Options { get; set; } = new RunOptions();
 
-        /// <summary>Connexion courante ; null hors connexion (les appels échouent alors proprement).</summary>
+        /// <summary>Current connection; null when not connected (calls then fail cleanly).</summary>
         public OrganizationExecutor Executor { get; set; }
 
-        /// <summary>Garantit que l'hôte tourne avec la DLL courante (redémarrage après plantage).</summary>
+        /// <summary>Ensures the host is running with the current DLL (restart after a crash).</summary>
         public Func<Task> EnsureHostReady { get; set; }
 
-        /// <summary>Décision pour un appel non enregistré en rejeu fidèle (posée à l'utilisateur).</summary>
+        /// <summary>Decision for an unrecorded call during a faithful replay (asked to the user).</summary>
         public Func<RecordedCall, UnrecordedCallDecision> OnUnrecordedCall { get; set; }
 
         public event Action<ExecutionRecord> ExecutionUpdated;
         public event Action<ExecutionRecord, TraceEntry> TraceAdded;
         public event Action<ExecutionRecord, RecordedCall> CallAdded;
 
-        /// <summary>La capture n'a pas pu être écrite sur disque (elle reste disponible en mémoire).</summary>
+        /// <summary>The capture could not be written to disk (it remains available in memory).</summary>
         public event Action<ExecutionRecord, Exception> SaveFailed;
 
         public bool IsBusy => _runs.Count > 0;
 
-        /// <summary>Exécutions en cours ou en attente (un point d'arrêt peut en retenir plusieurs).</summary>
+        /// <summary>Running or pending executions (a breakpoint can hold several of them).</summary>
         public int PendingCount => _runs.Count;
 
         /// <summary>
-        /// Exécute le plugin. La tâche se termine à la fin de l'exécution, ou plus tôt si l'utilisateur choisit
-        /// « Répondre maintenant » (<see cref="RespondNow"/>) : la session renvoie alors 200 à Dataverse
-        /// tandis que l'exécution locale continue.
+        /// Runs the plugin. The task completes when the execution ends, or earlier if the user chooses
+        /// "Respond now" (<see cref="RespondNow"/>): the session then returns 200 to Dataverse
+        /// while the local execution continues.
         /// </summary>
         public Task RunAsync(ExecutionRecord record, StepDefinition step, ReplayMatcher replay = null)
         {
@@ -99,8 +99,8 @@ namespace LPD.XTB.Session
         }
 
         /// <summary>
-        /// Libère tout de suite l'opération d'origine d'une exécution synchrone en attente (spécification, section 4.5) :
-        /// la réponse 200 part sans attendre la fin de l'exécution locale. Faux si l'exécution ne retient plus l'opération.
+        /// Immediately releases the original operation of a pending synchronous execution (specification, section 4.5):
+        /// the 200 response is sent without waiting for the local execution to end. False if the execution no longer holds the operation.
         /// </summary>
         public bool RespondNow(Guid recordId, string warning)
         {
@@ -165,7 +165,7 @@ namespace LPD.XTB.Session
             }
         }
 
-        /// <summary>Rejoue une capture avec la DLL actuelle (spécification, section 10.2).</summary>
+        /// <summary>Replays a capture with the current DLL (specification, section 10.2).</summary>
         public Task<ExecutionRecord> ReplayAsync(ExecutionRecord original, StepDefinition step, ReplayMode mode, Action<ExecutionRecord> added)
         {
             var replay = new ExecutionRecord
@@ -327,7 +327,7 @@ namespace LPD.XTB.Session
             }
             catch (Exception ex)
             {
-                // Le disque ne doit pas interrompre le débogage ; la capture reste en mémoire, mais l'échec est signalé.
+                // The disk must not interrupt debugging; the capture stays in memory, but the failure is reported.
                 SaveFailed?.Invoke(record, ex);
             }
         }
@@ -345,7 +345,7 @@ namespace LPD.XTB.Session
             public int CallSequence;
             public readonly Stopwatch Clock = new Stopwatch();
 
-            /// <summary>Signalé par « Répondre maintenant » : la session n'attend plus la fin de l'exécution.</summary>
+            /// <summary>Signaled by "Respond now": the session no longer waits for the execution to end.</summary>
             public readonly TaskCompletionSource<bool> Released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public double Offset => Clock.Elapsed.TotalMilliseconds;

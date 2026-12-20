@@ -5,21 +5,21 @@
     <RootNamespace>LPD.XTB</RootNamespace>
     <AssemblyName>LivePluginDebugger</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
-    <!-- Dossier des dépendances de l'outil, à côté de LivePluginDebugger.dll dans Plugins -->
+    <!-- Folder holding the tool's dependencies, next to LivePluginDebugger.dll in Plugins -->
     <ToolFolderName>LivePluginDebugger</ToolFolderName>
     <PackageLayoutDir>$(MSBuildThisFileDirectory)..\..\artifacts\Plugins\</PackageLayoutDir>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="XrmToolBoxPackage" Version="$(XrmToolBoxVersion)" />
-    <!-- XrmToolBox 1.2026.9 est compilé contre cette version (son nuspec annonce 1.2025.7.63) -->
+    <!-- XrmToolBox 1.2026.9 is compiled against this version (its nuspec declares 1.2025.7.63) -->
     <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\LPD.Core\LPD.Core.csproj" />
     <ProjectReference Include="..\LPD.Listener\LPD.Listener.csproj" />
-    <!-- Construit avant l'outil ; sa sortie est copiée dans le dossier de l'outil, pas référencée -->
+    <!-- Built before the tool; its output is copied into the tool's folder, not referenced -->
     <ProjectReference Include="..\LPD.PluginHost\LPD.PluginHost.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
@@ -35,10 +35,10 @@
   </ItemGroup>
 
   <!--
-    Disposition attendue par XrmToolBox (spécification, section 22.1) :
+    Layout expected by XrmToolBox (specification, section 22.1):
       Plugins\LivePluginDebugger.dll
       Plugins\LivePluginDebugger\LPD.Core.dll, LPD.Listener.dll, LPD.PluginHost.exe(.config)
-    Le SDK Dataverse n'est pas embarqué : il est fourni par XrmToolBox.
+    The Dataverse SDK is not bundled: XrmToolBox provides it.
   -->
   <Target Name="AssembleToolLayout" AfterTargets="Build">
     <PropertyGroup>
@@ -50,9 +50,9 @@
     </ItemGroup>
     <Copy SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb" DestinationFolder="$(PackageLayoutDir)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(ToolDependency)" DestinationFolder="$(PackageLayoutDir)$(ToolFolderName)" SkipUnchangedFiles="true" />
-    <!-- Pour lancer l'outil en développement depuis la sortie de build -->
+    <!-- To run the tool during development from the build output -->
     <Copy SourceFiles="@(ToolDependency)" DestinationFolder="$(OutDir)$(ToolFolderName)" SkipUnchangedFiles="true" />
-    <!-- Déploiement optionnel : dotnet build -p:XrmToolBoxPluginsPath=%APPDATA%\MscrmTools\XrmToolBox\Plugins -->
+    <!-- Optional deployment: dotnet build -p:XrmToolBoxPluginsPath=%APPDATA%\MscrmTools\XrmToolBox\Plugins -->
     <Copy Condition="'$(XrmToolBoxPluginsPath)' != ''" SourceFiles="$(OutDir)$(AssemblyName).dll;$(OutDir)$(AssemblyName).pdb" DestinationFolder="$(XrmToolBoxPluginsPath)" />
     <Copy Condition="'$(XrmToolBoxPluginsPath)' != ''" SourceFiles="@(ToolDependency)" DestinationFolder="$(XrmToolBoxPluginsPath)\$(ToolFolderName)" />
   </Target>

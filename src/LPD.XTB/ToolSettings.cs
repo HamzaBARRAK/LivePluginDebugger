@@ -22,7 +22,7 @@ namespace LPD.XTB
         Never = 2
     }
 
-    /// <summary>Paramètres de l'outil (spécification, section 17), enregistrés par XrmToolBox.</summary>
+    /// <summary>Tool settings (specification, section 17), saved by XrmToolBox.</summary>
     public class ToolSettings
     {
         [TrCategory("Settings_CategoryInterface"), TrDisplayName("Settings_Language"),
@@ -142,7 +142,7 @@ namespace LPD.XTB
                                             string.Equals(r.Path, path, StringComparison.OrdinalIgnoreCase));
             RecentAssemblies.Add(new RecentAssembly { OrganizationUrl = organizationUrl, Path = path, LastUsedUtc = DateTime.UtcNow });
 
-            // 10 DLL par connexion au plus.
+            // At most 10 DLLs per connection.
             foreach (var group in RecentAssemblies.GroupBy(r => r.OrganizationUrl, StringComparer.OrdinalIgnoreCase).ToList())
             {
                 foreach (var old in group.OrderByDescending(r => r.LastUsedUtc).Skip(10)) RecentAssemblies.Remove(old);
@@ -175,7 +175,7 @@ namespace LPD.XTB
             }
             catch (Exception)
             {
-                // Paramètres illisibles : valeurs par défaut.
+                // Unreadable settings: default values.
             }
             return new ToolSettings();
         }
@@ -199,7 +199,7 @@ namespace LPD.XTB
         public string Name { get; set; }
         public bool IsApplicationUser { get; set; }
 
-        /// <summary>Nom de domaine (UPN) ou, pour un utilisateur applicatif, l'id de l'application.</summary>
+        /// <summary>Domain name (UPN) or, for an application user, the application id.</summary>
         public string Detail { get; set; }
 
         public override string ToString() => IsApplicationUser ? Tr.F("Settings_ApplicationUser", Name) : Name;

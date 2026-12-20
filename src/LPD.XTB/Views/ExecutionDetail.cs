@@ -15,8 +15,8 @@ using Newtonsoft.Json.Linq;
 namespace LPD.XTB.Views
 {
     /// <summary>
-    /// Détail d'une exécution (spécification, section 11.3) : contexte, Target avant / après, traçage,
-    /// appels au service, frise, brut ; boutons Rejouer, Exporter, Pipeline Inspector.
+    /// Execution details (specification, section 11.3): context, Target before / after, tracing,
+    /// service calls, timeline, raw; Replay, Export and Pipeline Inspector buttons.
     /// </summary>
     internal sealed class ExecutionDetail : UserControl
     {
@@ -51,7 +51,7 @@ namespace LPD.XTB.Views
             _header = new Label { Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(2000, 0), Padding = new Padding(4), Font = new Font(Font, FontStyle.Bold) };
             _messages = new TextBox { Dock = DockStyle.Top, Multiline = true, ReadOnly = true, Height = 60, ScrollBars = ScrollBars.Vertical, Visible = false };
 
-            // Pile complète des exceptions techniques (spécification, section 9.5), sous les messages.
+            // Full stack trace of technical exceptions (specification, section 9.5), below the messages.
             _stack = new RichTextBox
             {
                 Dock = DockStyle.Top,
@@ -121,7 +121,7 @@ namespace LPD.XTB.Views
             Controls.Add(_header);
             Controls.Add(buttons);
 
-            // Les traces et appels arrivent en direct : rafraîchissement groupé.
+            // Traces and calls arrive live: batched refresh.
             _refreshTimer = new Timer { Interval = 300 };
             _refreshTimer.Tick += (s, e) =>
             {
@@ -138,12 +138,12 @@ namespace LPD.XTB.Views
         public event EventHandler ExportRequested;
         public event EventHandler PipelineInspectorRequested;
 
-        /// <summary>« Répondre maintenant (200) » sur une exécution synchrone qui retient l'opération d'origine.</summary>
+        /// <summary>"Respond now (200)" on a synchronous execution that is holding the original operation.</summary>
         public event EventHandler<ExecutionRecord> RespondNowRequested;
 
         public ExecutionRecord Record => _record;
 
-        /// <summary>Vrai si l'exécution retient encore l'opération d'origine (réglage fidèle, réponse pas encore envoyée).</summary>
+        /// <summary>True if the execution is still holding the original operation (faithful mode, response not yet sent).</summary>
         public static bool CanRespondNow(ExecutionRecord record) =>
             record != null && record.Source == ExecutionSource.Listen && record.SyncDeadlineUtc.HasValue &&
             (record.Status == ExecutionStatus.Running || record.Status == ExecutionStatus.Received);
@@ -183,7 +183,7 @@ namespace LPD.XTB.Views
             RefreshLive();
         }
 
-        /// <summary>L'exécution affichée a changé (statut, trace, appel) : rafraîchissement au prochain tick.</summary>
+        /// <summary>The displayed execution has changed (status, trace, call): refresh on the next tick.</summary>
         public void MarkDirty(ExecutionRecord record)
         {
             if (record != null && record == _record) _dirty = true;
@@ -230,14 +230,14 @@ namespace LPD.XTB.Views
 
             _respondNow.Visible = CanRespondNow(r);
 
-            // Exception métier (InvalidPluginExecutionException) : le message suffit ; sinon, la pile complète.
+            // Business exception (InvalidPluginExecutionException): the message is enough; otherwise, the full stack trace.
             var technical = (r.Status == ExecutionStatus.Exception && !r.IsInvalidPluginExecution) || r.Status == ExecutionStatus.HostError;
             ShowStack(technical ? r.StackTrace : null);
         }
 
         #region Pile d'appels
 
-        /// <summary>Ligne de la pile : texte affiché et, si le PDB l'a fournie, la position « fichier:ligne ».</summary>
+        /// <summary>Stack trace line: displayed text and, if the PDB provided it, the "file:line" location.</summary>
         private sealed class StackFrameLine
         {
             public string Text;
@@ -245,7 +245,7 @@ namespace LPD.XTB.Views
             public bool IsUserCode;
         }
 
-        // « at Type.Méthode(...) in C:\chemin\Fichier.cs:line 42 » ; le mot-clé dépend de la langue du runtime (« à … dans …:ligne 42 »).
+        // "at Type.Method(...) in C:\path\File.cs:line 42"; the keywords depend on the runtime language ("à … dans …:ligne 42").
         private static readonly System.Text.RegularExpressions.Regex FramePattern = new System.Text.RegularExpressions.Regex(
             @"^\s*\S+\s+(?<method>[^\s(]+)\(.*?\)(?:\s+\S+\s+(?<file>.+?):\S+\s+(?<line>\d+))?\s*$");
 
@@ -285,8 +285,8 @@ namespace LPD.XTB.Views
         }
 
         /// <summary>
-        /// Frames du code de l'utilisateur : celles dont le type partage la racine d'espace de noms de la classe du plugin ;
-        /// à défaut, la première frame avec un fichier source hors System / Microsoft.
+        /// Frames from the user's code: those whose type shares the root namespace of the plugin class;
+        /// failing that, the first frame with a source file outside System / Microsoft.
         /// </summary>
         private static List<StackFrameLine> ParseStack(string stackTrace, string pluginTypeName)
         {
@@ -317,7 +317,7 @@ namespace LPD.XTB.Views
             return frames;
         }
 
-        /// <summary>Un clic sur une frame avec fichier copie « fichier:ligne ».</summary>
+        /// <summary>Clicking a frame that has a file copies "file:line".</summary>
         private void OnStackClicked(object sender, MouseEventArgs e)
         {
             if (e.Button != MouseButtons.Left || _stack.SelectionLength > 0) return;
@@ -480,7 +480,7 @@ namespace LPD.XTB.Views
             if (top && _record.StageSimulated) stage += "   " + Tr.F("Detail_Ctx_StageSimulated", EnumText.Stage(_record.TwinStage), EnumText.Mode(_record.TwinMode));
             nodes.Add(stage);
 
-            // Toujours les deux : step d'origine et jumeau (spécification, section 6), même sans phase simulée.
+            // Always both: original step and twin (specification, section 6), even without a simulated stage.
             if (top && _record.OriginalStage != 0 && _record.TwinStage != 0)
             {
                 nodes.Add(Tr.F("Detail_Ctx_OriginalAndTwin", EnumText.Stage(_record.OriginalStage), EnumText.Mode(_record.OriginalMode),
@@ -588,7 +588,7 @@ namespace LPD.XTB.Views
             if (string.IsNullOrEmpty(json)) return Tr.T("Detail_Empty");
             try
             {
-                // Format interne de l'outil : XML DataContract ; corps du webhook : JSON.
+                // Tool's internal format: DataContract XML; webhook body: JSON.
                 return json.TrimStart().StartsWith("<")
                     ? System.Xml.Linq.XDocument.Parse(json).ToString()
                     : JToken.Parse(json).ToString(Formatting.Indented);

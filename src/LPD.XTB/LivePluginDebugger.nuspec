@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Paquet pour la Tool Library XrmToolBox (spécification, section 22.1).
-  dotnet build -c Release, puis : nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=X.Y.Z
-  La version doit être identique à celle de l'assembly (Directory.Build.props).
+  Package for the XrmToolBox Tool Library (specification, section 22.1).
+  dotnet build -c Release, then: nuget pack src\LPD.XTB\LivePluginDebugger.nuspec -Properties version=X.Y.Z
+  The version must match the assembly version (Directory.Build.props).
 -->
 <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
   <metadata>

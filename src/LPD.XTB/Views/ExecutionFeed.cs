@@ -8,7 +8,7 @@ using LPD.Core.Model;
 
 namespace LPD.XTB.Views
 {
-    /// <summary>Flux des exécutions, la plus récente en haut (spécification, section 11.1).</summary>
+    /// <summary>Execution feed, most recent at the top (specification, section 11.1).</summary>
     internal sealed class ExecutionFeed : UserControl
     {
         private const int MaxItems = 2000;
@@ -25,13 +25,13 @@ namespace LPD.XTB.Views
             _list = Ui.DetailsList((Tr.T("Feed_Col_Time"), 70), (Tr.T("Feed_Col_Source"), 60), (Tr.T("Feed_Col_Message"), 90), (Tr.T("Feed_Col_Table"), 100), (Tr.T("Feed_Col_Step"), 200),
                 (Tr.T("Feed_Col_TriggeredBy"), 140), (Tr.T("Feed_Col_Duration"), 70), (Tr.T("Feed_Col_Status"), 170));
             _list.ShowItemToolTips = true;
-            // Ordre d'affichage : statut et durée juste après l'heure (toujours visibles), source en dernier.
+            // Display order: status and duration right after the time (always visible), source last.
             _list.Columns[7].DisplayIndex = 1;
             _list.Columns[6].DisplayIndex = 2;
             _list.Columns[1].DisplayIndex = 7;
             _list.SelectedIndexChanged += (s, e) => SelectedRecordChanged?.Invoke(this, Selected);
 
-            // Menu contextuel : libérer l'opération d'origine d'une exécution synchrone en cours (spécification, section 4.5).
+            // Context menu: release the original operation of a running synchronous execution (specification, section 4.5).
             var menu = new ContextMenuStrip();
             var respondNow = new ToolStripMenuItem(Tr.T("Detail_RespondNow"), null, (s, e) =>
             {
@@ -58,8 +58,8 @@ namespace LPD.XTB.Views
                 Padding = new Padding(4, 4, 0, 4)
             });
 
-            // Compte à rebours des exécutions synchrones et durée des exécutions en cours
-            // (une pause sur point d'arrêt ne se distingue pas d'une exécution longue).
+            // Countdown for synchronous executions and duration of running executions
+            // (a pause on a breakpoint cannot be told apart from a long execution).
             _ticker = new Timer { Interval = 1000 };
             _ticker.Tick += (s, e) =>
             {

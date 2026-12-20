@@ -30,8 +30,8 @@ using XrmToolBox.Extensibility.Interfaces;
 namespace LPD.XTB
 {
     /// <summary>
-    /// Écran principal (spécification, section 13) : configuration à gauche, flux des exécutions au centre,
-    /// détail à droite, état de la session en bas.
+    /// Main screen (specification, section 13): configuration on the left, execution feed in the center,
+    /// details on the right, session status at the bottom.
     /// </summary>
     public sealed class LivePluginDebuggerControl : PluginControlBase, IGitHubPlugin, IHelpPlugin, IMessageBusHost
     {
@@ -81,11 +81,11 @@ namespace LPD.XTB
         public LivePluginDebuggerControl()
         {
             _settings = ToolSettings.Load();
-            Tr.SetLanguage(_settings.Language); // avant la construction de l'interface : un changement de langue prend effet à la réouverture
+            Tr.SetLanguage(_settings.Language); // before the UI is built: a language change takes effect when the tool is reopened
             _captures = new CaptureStore(_settings.EffectiveCaptureFolder);
             _registry = new SessionRegistry(ToolSettings.SessionsFolder);
 
-            // L'hôte charge le SDK Dataverse fourni par XrmToolBox (non embarqué dans l'outil).
+            // The host loads the Dataverse SDK provided by XrmToolBox (not bundled with the tool).
             _host = new PluginHostClient(FindHostExecutable(), Path.GetDirectoryName(typeof(IOrganizationService).Assembly.Location));
             _host.Exited += (s, e) => this.InvokeIfNeeded(OnHostExited);
 
@@ -121,7 +121,7 @@ namespace LPD.XTB
 
         public void OnIncomingMessage(MessageBusEventArgs message)
         {
-            // Un autre outil peut transmettre le chemin d'une DLL à déboguer.
+            // Another tool can send the path of a DLL to debug.
             if (message.TargetArgument is string path && File.Exists(path)) LoadAssembly(path);
         }
 
@@ -211,8 +211,8 @@ namespace LPD.XTB
             var main = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 340, FixedPanel = FixedPanel.Panel1 };
             main.Panel1.Controls.Add(_configuration);
             main.Panel2.Controls.Add(right);
-            // Proportions posées une fois la vraie taille connue (au chargement, l'onglet n'a pas encore sa largeur) :
-            // configuration 360 px environ, détail assez large pour ses onglets, flux entre les deux.
+            // Proportions set once the actual size is known (on load, the tab does not have its width yet):
+            // configuration about 360 px, details wide enough for their tabs, feed in between.
             var laidOut = false;
             void ApplyInitialLayout()
             {
@@ -246,8 +246,8 @@ namespace LPD.XTB
         }
 
         /// <summary>
-        /// Options modifiables à tout moment (panneau et paramètres). Le périmètre n'en fait pas partie :
-        /// le périmètre par défaut ne vaut que pour une nouvelle session.
+        /// Options that can be changed at any time (panel and settings). The scope is not one of them:
+        /// the default scope only applies to a new session.
         /// </summary>
         private void ApplyOptionsToUi()
         {
@@ -311,8 +311,8 @@ namespace LPD.XTB
         }
 
         /// <summary>
-        /// Bandeau d'état. Un problème en cours (<paramref name="sticky"/> : hôte arrêté, erreur du listener ou du tunnel)
-        /// ne se ferme pas : il reste jusqu'au bandeau suivant (retour à la normale, arrêt de la session…).
+        /// Status banner. An ongoing problem (<paramref name="sticky"/>: host stopped, listener or tunnel error)
+        /// does not close: it stays until the next banner (back to normal, session stopped…).
         /// </summary>
         private void ShowBanner(string text, BannerKind kind, string actionText = null, Action action = null, bool sticky = false)
         {
@@ -341,7 +341,7 @@ namespace LPD.XTB
 
             if (Service != null) OnConnected();
 
-            // Avertissement sur les données au premier lancement de l'outil (spécification, section 16), une seule fois.
+            // Data warning on the tool's first launch (specification, section 16), shown only once.
             if (!_settings.DataWarningAcknowledged) BeginInvoke(new Action(ShowDataWarningOnce));
         }
 
@@ -355,7 +355,7 @@ namespace LPD.XTB
 
         public override void UpdateConnection(IOrganizationService newService, ConnectionDetail detail, string actionName, object parameter)
         {
-            // La session est liée à l'environnement : on l'arrête (et on nettoie) avant de changer de connexion.
+            // The session is tied to the environment: stop it (and clean up) before switching connections.
             if (_session?.IsActive == true)
             {
                 MessageBox.Show(this, Tr.T("Control_ConnectionChanging"),
@@ -402,7 +402,7 @@ namespace LPD.XTB
                     FindOrphans(false);
                     if (!string.IsNullOrEmpty(_assemblyPath) && _load?.Success == true)
                     {
-                        // DLL chargée avant la connexion : retenue pour cet environnement, puis recherche des steps.
+                        // DLL loaded before connecting: remembered for this environment, then its steps are looked up.
                         HideBanner();
                         _settings.Remember(_environment.OrganizationUrl, _assemblyPath);
                         TrySaveSettings();
@@ -439,7 +439,7 @@ namespace LPD.XTB
             }
             catch (Exception)
             {
-                // On-premises ou version ancienne : type inconnu, aucun environnement n'est bloqué.
+                // On-premises or older version: unknown type, no environment is blocked.
             }
 
             if (string.IsNullOrEmpty(info.EnvironmentId)) info.EnvironmentId = detail?.EnvironmentId;
@@ -529,7 +529,7 @@ namespace LPD.XTB
                     }
                     else if (Service == null)
                     {
-                        // Charger une DLL ne demande pas de connexion : les steps seront cherchés à la connexion.
+                        // Loading a DLL does not require a connection: steps are looked up once connected.
                         ShowBanner(Tr.T("Control_ConnectToDiscoverSteps"), BannerKind.Info, Tr.T("Control_Connect"), RequestConnection);
                     }
                     else
@@ -555,7 +555,7 @@ namespace LPD.XTB
                 }
                 catch (OperationCanceledException)
                 {
-                    // Chargement annulé : hôte arrêté, il recharge la DLL courante à la prochaine exécution.
+                    // Load cancelled: host stopped; it reloads the current DLL on the next execution.
                     _host.Stop();
                     throw;
                 }
@@ -567,8 +567,8 @@ namespace LPD.XTB
         }
 
         /// <summary>
-        /// Exécute un travail long que l'utilisateur peut annuler (spécification, section 13.2) : à l'annulation,
-        /// le jeton est signalé et le résultat abandonné (une requête Dataverse déjà partie se termine en arrière-plan).
+        /// Runs a long task the user can cancel (specification, section 13.2): on cancellation,
+        /// the token is signaled and the result discarded (a Dataverse request already sent completes in the background).
         /// </summary>
         private static T RunCancelable<T>(BackgroundWorker worker, DoWorkEventArgs args, Func<CancellationToken, T> work)
         {
@@ -584,7 +584,7 @@ namespace LPD.XTB
             return task.GetAwaiter().GetResult();
         }
 
-        /// <summary>Relance l'hôte et recharge la DLL courante s'il s'est arrêté (plantage, boucle infinie tuée).</summary>
+        /// <summary>Restarts the host and reloads the current DLL if it has stopped (crash, infinite loop killed).</summary>
         private async Task EnsureHostReadyAsync()
         {
             if (_host.IsRunning) return;
@@ -665,7 +665,7 @@ namespace LPD.XTB
             _watcher.EnableRaisingEvents = true;
         }
 
-        /// <summary>Plusieurs événements par compilation : on attend que l'écriture soit terminée.</summary>
+        /// <summary>Several events per build: wait until the file has been fully written.</summary>
         private void OnAssemblyRebuilt()
         {
             if (_settings.ReloadBehavior == ReloadBehavior.Never) return;
@@ -745,8 +745,8 @@ namespace LPD.XTB
         }
 
         /// <summary>
-        /// Tue l'hôte tout de suite (exécution bloquée dans une boucle infinie, spécification, section 20.4) puis le relance
-        /// avec la DLL courante. L'exécution en cours se termine en « erreur de l'hôte ».
+        /// Kills the host immediately (execution stuck in an infinite loop, specification, section 20.4), then restarts it
+        /// with the current DLL. The running execution ends as a "host error".
         /// </summary>
         private void KillHost()
         {
@@ -758,7 +758,7 @@ namespace LPD.XTB
                 Message = Tr.T("Control_KillHost"),
                 Work = (worker, args) =>
                 {
-                    // Sans attendre le verrou : l'exécution bloquée peut le tenir ; Kill() fait échouer les appels en attente.
+                    // Without waiting for the lock: the stuck execution may hold it; Kill() makes pending calls fail.
                     _host.Kill();
                     if (string.IsNullOrEmpty(path)) return;
                     args.Result = RestartHostAndLoad(path);
@@ -823,20 +823,20 @@ namespace LPD.XTB
             return new CallerScope(_configuration.ScopeMode, _environment?.UserId ?? Guid.Empty, users.Select(u => u.Id));
         }
 
-        /// <summary>Le périmètre change à tout moment, sans redémarrer la session.</summary>
+        /// <summary>The scope can change at any time, without restarting the session.</summary>
         private void ApplyScope()
         {
             var scope = BuildScope();
             if (_session != null)
             {
                 _session.Scope = scope;
-                // Passage à « Tous les appels » en session avec des jumeaux asynchrones (spécification, section 7).
+                // Switching to "All calls" during a session with asynchronous twins (specification, section 7).
                 if (_session.AllCallsCreatesSystemJobs) ShowBanner(Tr.T("Session_AllCallsSystemJobs"), BannerKind.Warning);
             }
             UpdateState();
         }
 
-        // ExecuteMethod : XrmToolBox refuse les lambdas (il rappelle la méthode par son nom après la connexion).
+        // ExecuteMethod: XrmToolBox rejects lambdas (it calls the method back by name after connecting).
         private void PickUsers() => ExecuteMethod(PickUsersCore);
 
         private void PickUsersCore()
@@ -851,12 +851,12 @@ namespace LPD.XTB
             }
         }
 
-        /// <summary>Ouvre la fenêtre de connexion de XrmToolBox ; la suite se fait dans UpdateConnection.</summary>
+        /// <summary>Opens the XrmToolBox connection dialog; the rest happens in UpdateConnection.</summary>
         private void RequestConnection() => ExecuteMethod(AfterConnection);
 
         private void AfterConnection()
         {
-            // Rien : UpdateConnection lit l'environnement et cherche les steps de la DLL chargée.
+            // Nothing to do: UpdateConnection reads the environment and looks up the loaded DLL's steps.
         }
 
         private void FindOrphansInteractive() => FindOrphans(true);
@@ -870,7 +870,7 @@ namespace LPD.XTB
             var selected = _configuration.GetSelectedSteps();
             if (selected.Count == 0) return;
 
-            // Filet de sécurité : l'avertissement est normalement montré au premier lancement de l'outil.
+            // Safety net: the warning is normally shown on the tool's first launch.
             if (!_settings.DataWarningAcknowledged)
             {
                 var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"),
@@ -880,7 +880,7 @@ namespace LPD.XTB
                 TrySaveSettings();
             }
 
-            // Configuration sécurisée illisible : saisie manuelle masquée.
+            // Secure configuration unreadable: masked manual entry.
             foreach (var step in selected.Select(s => s.Step).Where(s => s.SecureConfigurationUnreadable && s.SecureConfiguration == null))
             {
                 step.SecureConfiguration = InputDialog.Ask(this, Tr.T("Control_SecureConfigTitle"),
@@ -895,7 +895,7 @@ namespace LPD.XTB
             var session = new DebugSession(service, _environment, _settings, _engine, _registry, scope);
             session.ExecutionReceived += r => this.InvokeIfNeeded(() => _feed.Add(r));
             session.IgnoredCountChanged += count => this.InvokeIfNeeded(() => _feed.SetIgnored(count));
-            // UpdateState : la barre d'état reprend l'URL du tunnel, qui change après une reconnexion.
+            // UpdateState: the status bar shows the tunnel URL, which changes after a reconnection.
             session.Problem += message => this.InvokeIfNeeded(() => { OnSessionProblem(message); UpdateState(); });
             session.Recovered += message => this.InvokeIfNeeded(() => { ShowBanner(message, BannerKind.Info); UpdateState(); });
             session.Log += message => LogInfo(message);
@@ -947,7 +947,7 @@ namespace LPD.XTB
             });
         }
 
-        /// <summary>Récapitulatif avant toute création (spécification, sections 8.1 et 13.2).</summary>
+        /// <summary>Summary shown before anything is created (specification, sections 8.1 and 13.2).</summary>
         private bool ConfirmCreation(IList<SelectedStep> selected)
         {
             var images = selected.Sum(s =>
@@ -1046,7 +1046,7 @@ namespace LPD.XTB
             }
         }
 
-        /// <summary>Premier usage sans CLI : téléchargement de la CLI officielle (signée Microsoft), puis reprise du démarrage.</summary>
+        /// <summary>First use without the CLI: downloads the official CLI (signed by Microsoft), then resumes startup.</summary>
         private void DownloadDevTunnel()
         {
             WorkAsync(new WorkAsyncInfo
@@ -1065,14 +1065,14 @@ namespace LPD.XTB
                         return;
                     }
                     LogInfo("devtunnel downloaded: " + args.Result);
-                    StartSession(); // la connexion du compte est demandée à la suite si besoin
+                    StartSession(); // account sign-in is requested next if needed
                 }
             });
         }
 
         /// <summary>
-        /// Connexion unique de la CLI : la fenêtre de connexion s'ouvre dans le navigateur, l'outil attend qu'elle aboutisse
-        /// (5 minutes au plus) puis reprend le démarrage de la session.
+        /// One-time CLI sign-in: the sign-in page opens in the browser, the tool waits for it to complete
+        /// (5 minutes at most), then resumes starting the session.
         /// </summary>
         private void WaitForDevTunnelLogin(string executable)
         {
@@ -1173,7 +1173,7 @@ namespace LPD.XTB
             });
         }
 
-        /// <summary>Arrêt synchrone (fermeture de l'outil, changement de connexion).</summary>
+        /// <summary>Synchronous stop (tool closing, connection change).</summary>
         private void StopSessionBlocking()
         {
             var session = _session;
@@ -1198,7 +1198,7 @@ namespace LPD.XTB
             }
 
             if (_closing) return;
-            HideBanner(); // un problème de la session arrêtée n'est plus d'actualité
+            HideBanner(); // a problem from the stopped session is no longer relevant
             ApplyPendingCaptureSettings();
         }
 
@@ -1207,8 +1207,8 @@ namespace LPD.XTB
         #region Nettoyage
 
         /// <summary>
-        /// Recherche des éléments temporaires (registre local + Dataverse). Au lancement, la fenêtre n'apparaît
-        /// que s'il y a des éléments de ce poste ; le bouton Nettoyer l'affiche toujours.
+        /// Looks for temporary items (local registry + Dataverse). On launch, the dialog only appears
+        /// if there are items from this machine; the Clean up button always shows it.
         /// </summary>
         private void FindOrphans(bool interactive)
         {
@@ -1230,7 +1230,7 @@ namespace LPD.XTB
                     var found = RunCancelable(worker, args, token => new OrphanFinder(service).FindAll());
                     if (args.Cancel) return;
 
-                    // Entrées du registre dont plus rien n'existe : le fichier local est supprimé.
+                    // Registry entries whose items no longer exist: the local file is deleted.
                     var ids = new HashSet<Guid>(found.Select(f => f.Id));
                     var running = new HashSet<Guid>();
                     foreach (var entry in _registry.LoadForOrganization(organizationUrl))
@@ -1239,7 +1239,7 @@ namespace LPD.XTB
                         var stillThere = (entry.ServiceEndpointId.HasValue && ids.Contains(entry.ServiceEndpointId.Value)) ||
                                          entry.TwinSteps.Any(t => ids.Contains(t.Id));
                         if (!stillThere) _registry.Remove(entry.SessionId);
-                        else if (entry.IsOwnerAlive()) running.Add(entry.SessionId); // autre instance de XrmToolBox sur ce poste
+                        else if (entry.IsOwnerAlive()) running.Add(entry.SessionId); // another XrmToolBox instance on this machine
                     }
                     if (_session != null) running.Add(_session.Id);
                     args.Result = Tuple.Create(found, running);
@@ -1286,8 +1286,8 @@ namespace LPD.XTB
                 IsCancelable = true,
                 Work = (worker, args) =>
                 {
-                    // Un élément à la fois (webhooks en dernier) : l'annulation s'arrête entre deux suppressions,
-                    // les éléments restants apparaissent encore au prochain nettoyage.
+                    // One item at a time (webhooks last): cancellation stops between two deletions,
+                    // and the remaining items still show up at the next clean-up.
                     var finder = new OrphanFinder(service);
                     var results = new List<DeletedArtifact>();
                     foreach (var artifact in artifacts.OrderBy(a => a.LogicalName == "serviceendpoint" ? 1 : 0))
@@ -1327,8 +1327,8 @@ namespace LPD.XTB
         }
 
         /// <summary>
-        /// Exécution fidèle qui retient l'opération d'origine : bandeau avec « Répondre maintenant » à portée de clic, le temps
-        /// compte (60 s). Il disparaît dès que la réponse est partie. Un problème en cours (bandeau fixe) n'est pas remplacé.
+        /// Faithful execution holding the original operation: banner with "Respond now" one click away, since time
+        /// counts (60 s). It disappears as soon as the response has been sent. An ongoing problem (sticky banner) is not replaced.
         /// </summary>
         private void ShowHeldOperation(ExecutionRecord record)
         {
@@ -1346,7 +1346,7 @@ namespace LPD.XTB
             }
         }
 
-        /// <summary>« Répondre maintenant (200) » : libère l'opération d'origine, l'exécution locale continue (spécification, section 4.5).</summary>
+        /// <summary>"Respond now (200)": releases the original operation while the local execution continues (specification, section 4.5).</summary>
         private void RespondNow(ExecutionRecord record)
         {
             if (record == null) return;
@@ -1371,7 +1371,7 @@ namespace LPD.XTB
             }
             if (mode == ReplayMode.CurrentData && Service == null)
             {
-                // Règle XrmToolBox : une action qui demande une connexion ouvre la fenêtre de connexion.
+                // XrmToolBox rule: an action that requires a connection opens the connection dialog.
                 RequestConnection();
                 return;
             }
@@ -1391,7 +1391,7 @@ namespace LPD.XTB
             Task.Run(() => _engine.ReplayAsync(record, step, mode, r => this.InvokeIfNeeded(() => _feed.Add(r, select: true))));
         }
 
-        /// <summary>Appel non enregistré pendant un rejeu fidèle : exécuter, réponse vide, ou arrêter.</summary>
+        /// <summary>Unrecorded call during a faithful replay: execute, empty response, or stop.</summary>
         private UnrecordedCallDecision AskUnrecordedCall(RecordedCall call)
         {
             var decision = UnrecordedCallDecision.Stop;
@@ -1427,7 +1427,7 @@ namespace LPD.XTB
 
         private void ShowSavedCaptures()
         {
-            // Les 200 dernières captures de l'environnement connecté (toutes si aucun n'est connecté).
+            // The last 200 captures of the connected environment (all of them if none is connected).
             var organizationUrl = (_environment?.OrganizationUrl ?? string.Empty).TrimEnd('/');
             var records = new List<ExecutionRecord>();
             foreach (var file in _captures.List())
@@ -1442,10 +1442,10 @@ namespace LPD.XTB
                 }
                 catch (Exception)
                 {
-                    // Capture illisible ignorée.
+                    // Unreadable capture skipped.
                 }
             }
-            // Même ordre qu'avant : de la plus ancienne à la plus récente, la plus récente arrive en tête du flux.
+            // Same order as before: oldest to newest, so the newest ends up at the top of the feed.
             for (var i = records.Count - 1; i >= 0; i--) _feed.Add(records[i]);
             if (records.Count == 0) MessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -1486,8 +1486,8 @@ namespace LPD.XTB
         {
             if (record == null) return;
 
-            // Outil absent : XrmToolBox affiche lui-même « Tool '…' was not found. You can install it from the Tool Library ».
-            // Sans bus de messages (hôte ancien) ou en cas d'échec, l'outil propose la Tool Library au lieu de ne rien faire.
+            // Tool missing: XrmToolBox itself shows "Tool '…' was not found. You can install it from the Tool Library".
+            // Without a message bus (older host) or on failure, the tool offers the Tool Library instead of doing nothing.
             var handler = OnOutgoingMessage;
             if (handler == null)
             {
@@ -1499,7 +1499,7 @@ namespace LPD.XTB
             {
                 handler(this, new MessageBusEventArgs(PipelineInspectorToolName)
                 {
-                    // Format lu par Event Pipeline Inspector : "table|message" ; l'id du step en 3e partie est ignoré pour l'instant.
+                    // Format read by Event Pipeline Inspector: "table|message"; a step id as a third part is ignored for now.
                     TargetArgument = $"{record.EntityName}|{record.MessageName}|{record.StepId}"
                 });
             }
@@ -1519,7 +1519,7 @@ namespace LPD.XTB
             }
         }
 
-        /// <summary>Limites connues du débogage local (spécification, sections 18 et 21.7).</summary>
+        /// <summary>Known limitations of local debugging (specification, sections 18 and 21.7).</summary>
         private void ShowLimits()
         {
             MessageBox.Show(this, Tr.T("Control_LimitsText"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -1539,7 +1539,7 @@ namespace LPD.XTB
                 TrySaveSettings();
                 ApplyOptionsToUi();
 
-                // Le périmètre par défaut vaut pour la prochaine session : celui de la session en cours ne change pas.
+                // The default scope applies to the next session: the current session's scope does not change.
                 if (_settings.DefaultScope != previousScope && _session?.IsActive != true)
                 {
                     _configuration.ScopeMode = _settings.DefaultScope;
@@ -1563,7 +1563,7 @@ namespace LPD.XTB
             }
         }
 
-        /// <summary>Dossier des captures et délai de purge : appliqués hors session, sans réouvrir l'outil.</summary>
+        /// <summary>Captures folder and retention period: applied outside a session, without reopening the tool.</summary>
         private void ApplyCaptureSettings()
         {
             _captureSettingsPending = false;
@@ -1632,7 +1632,7 @@ namespace LPD.XTB
             }
             catch (Exception)
             {
-                // Pas de navigateur par défaut.
+                // No default browser.
             }
         }
 

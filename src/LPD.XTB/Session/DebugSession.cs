@@ -18,7 +18,7 @@ using Microsoft.Xrm.Sdk;
 
 namespace LPD.XTB.Session
 {
-    /// <summary>Environnement connecté, tel que vu par la session.</summary>
+    /// <summary>Connected environment, as seen by the session.</summary>
     public sealed class EnvironmentInfo
     {
         public string OrganizationUrl { get; set; }
@@ -46,21 +46,21 @@ namespace LPD.XTB.Session
     }
 
     /// <summary>
-    /// Session du mode Écoute (spécification, sections 4 et 8) : tunnel, listener, webhook et steps jumeaux
-    /// créés au démarrage et supprimés à l'arrêt ; chaque exécution reçue est filtrée puis exécutée localement.
+    /// Listen mode session (specification, sections 4 and 8): tunnel, listener, webhook and twin steps
+    /// created on start and deleted on stop; each execution received is filtered, then run locally.
     /// </summary>
     internal sealed class DebugSession : IDisposable
     {
         private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(25);
         private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
 
-        /// <summary>Intervalle de la surveillance du tunnel en session active (section 8.6).</summary>
+        /// <summary>Tunnel monitoring interval during an active session (section 8.6).</summary>
         internal static readonly TimeSpan HealthCheckInterval = TunnelHealthMonitor.DefaultInterval;
 
         private readonly IOrganizationService _service;
         private readonly EnvironmentInfo _environment;
         private readonly ToolSettings _settings;
-        private readonly bool _simulateStage; // figé au démarrage : la case est verrouillée pendant la session
+        private readonly bool _simulateStage; // fixed at start: the checkbox is locked during the session
         private readonly ExecutionEngine _engine;
         private readonly SessionRegistry _registry;
         private readonly SessionIdentity _identity;
@@ -124,9 +124,9 @@ namespace LPD.XTB.Session
         }
 
         /// <summary>
-        /// Section 7 : en « Tous les appels », chaque exécution d'un jumeau asynchrone crée un job système, même
-        /// hors périmètre. Vrai quand le périmètre courant est « Tous les appels » avec au moins un jumeau
-        /// asynchrone : l'interface peut avertir (texte Session_AllCallsSystemJobs).
+        /// Section 7: with "All calls", each execution of an asynchronous twin creates a system job, even
+        /// out of scope. True when the current scope is "All calls" with at least one asynchronous
+        /// twin: the UI can warn (text Session_AllCallsSystemJobs).
         /// </summary>
         public bool AllCallsCreatesSystemJobs
         {
@@ -141,7 +141,7 @@ namespace LPD.XTB.Session
         internal static bool CreatesSystemJobsForAllCalls(CallerScope scope, IEnumerable<TwinStepPlan> plans) =>
             scope?.Mode == CallerScopeMode.All && plans.Any(p => p != null && !p.IsSynchronous);
 
-        /// <summary>Modifiable à tout moment, sans redémarrer la session ni recréer les steps jumeaux.</summary>
+        /// <summary>Can be changed at any time, without restarting the session or recreating the twin steps.</summary>
         public CallerScope Scope
         {
             get => _scope;
@@ -151,10 +151,10 @@ namespace LPD.XTB.Session
         public event Action<ExecutionRecord> ExecutionReceived;
         public event Action<int> IgnoredCountChanged;
 
-        /// <summary>Problème à afficher dans le bandeau rouge.</summary>
+        /// <summary>Problem to show in the red banner.</summary>
         public event Action<string> Problem;
 
-        /// <summary>Retour à la normale (tunnel reconnecté).</summary>
+        /// <summary>Back to normal (tunnel reconnected).</summary>
         public event Action<string> Recovered;
 
         public event Action<string> Log;
@@ -180,7 +180,7 @@ namespace LPD.XTB.Session
 
                 _accepting = true;
 
-                // Le listener doit répondre avant que Dataverse n'appelle : test via l'URL publique.
+                // The listener must respond before Dataverse calls it: test through the public URL.
                 progress(Tr.T("Session_TestingTunnel"));
                 var health = CheckHealthAsync(tunnelBase, cancellationToken).GetAwaiter().GetResult();
                 if (health != null)
@@ -233,7 +233,7 @@ namespace LPD.XTB.Session
                 _registry.Save(_entry);
                 IsActive = true;
 
-                // Test initial échoué (bandeau déjà rouge) : le premier succès de la surveillance le rétablira.
+                // Initial test failed (banner already red): the first successful monitoring check will clear it.
                 StartHealthMonitor(health == null);
             }
             catch (Exception)
@@ -244,7 +244,7 @@ namespace LPD.XTB.Session
             }
         }
 
-        /// <summary>Arrêt : images, steps jumeaux, service endpoint, puis tunnel et listener.</summary>
+        /// <summary>Stop: images, twin steps, service endpoint, then tunnel and listener.</summary>
         public List<DeletedArtifact> Stop(Action<string> progress)
         {
             IsActive = false;
@@ -261,7 +261,7 @@ namespace LPD.XTB.Session
             return results;
         }
 
-        /// <summary>Passe les jumeaux synchrones en asynchrone PostOperation (tunnel perdu en réglage fidèle).</summary>
+        /// <summary>Switches synchronous twins to asynchronous PostOperation (tunnel lost in faithful mode).</summary>
         public void SwitchToComfortable()
         {
             List<ActiveTwin> synchronous;
@@ -314,7 +314,7 @@ namespace LPD.XTB.Session
             return new DevTunnelProvider(executable);
         }
 
-        /// <summary>Null si le listener répond via l'URL publique, sinon la raison de l'échec.</summary>
+        /// <summary>Null if the listener responds through the public URL, otherwise the reason for the failure.</summary>
         private async Task<string> CheckHealthAsync(Uri tunnelBase, CancellationToken cancellationToken)
         {
             var url = _endpoint.BuildHealthUrl(tunnelBase);
@@ -334,7 +334,7 @@ namespace LPD.XTB.Session
             return last ?? Tr.T("Session_HealthTimeout");
         }
 
-        /// <summary>Un seul appel de l'URL de santé : null si le listener répond « LPD OK », sinon la raison.</summary>
+        /// <summary>A single call to the health URL: null if the listener responds "LPD OK", otherwise the reason.</summary>
         private async Task<string> ProbeHealthOnceAsync(HttpClient client, Uri url, CancellationToken cancellationToken)
         {
             try
@@ -352,7 +352,7 @@ namespace LPD.XTB.Session
             }
             catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
-                // Délai de HttpClient dépassé.
+                // HttpClient timeout exceeded.
                 return Tr.T("Session_HealthTimeout");
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
@@ -361,7 +361,7 @@ namespace LPD.XTB.Session
             }
         }
 
-        /// <summary>Sonde périodique : appel unique via l'URL publique du tunnel courant.</summary>
+        /// <summary>Periodic probe: a single call through the current tunnel's public URL.</summary>
         private async Task<string> ProbeTunnelAsync(CancellationToken cancellationToken)
         {
             var endpoint = _endpoint;
@@ -375,9 +375,9 @@ namespace LPD.XTB.Session
         }
 
         /// <summary>
-        /// Surveillance du tunnel en session active (section 8.6) : bandeau rouge après deux échecs consécutifs,
-        /// retour à la normale au premier succès ; un dev tunnel injoignable alors que son processus tourne est
-        /// redémarré par le chemin de reconnexion habituel (qui met à jour l'URL du webhook).
+        /// Tunnel monitoring during an active session (section 8.6): red banner after two consecutive failures,
+        /// back to normal on the first success; a dev tunnel that is unreachable while its process is running is
+        /// restarted through the usual reconnection path (which updates the webhook URL).
         /// </summary>
         private void StartHealthMonitor(bool healthy)
         {
@@ -416,7 +416,7 @@ namespace LPD.XTB.Session
 
         private async Task<HttpResponseData> OnWebhookAsync(HttpRequestData request, CancellationToken cancellationToken)
         {
-            // On ne fait jamais échouer l'opération d'origine : toujours 200.
+            // Never make the original operation fail: always 200.
             if (!_accepting) return HttpResponseData.Ok();
 
             RemoteExecutionContext context;
@@ -437,7 +437,7 @@ namespace LPD.XTB.Session
                 return HttpResponseData.Ok();
             }
 
-            // Hors périmètre : 200 immédiat, sans exécution ni enregistrement.
+            // Out of scope: immediate 200, with no execution and no capture.
             if (!_scope.IsInScope(context))
             {
                 IgnoredCountChanged?.Invoke(Interlocked.Increment(ref _ignored));
@@ -463,7 +463,7 @@ namespace LPD.XTB.Session
 
             foreach (var header in request.Headers)
             {
-                // La clé de session ne doit jamais apparaître dans une capture.
+                // The session key must never appear in a capture.
                 if (string.Equals(header.Key, DataverseConstants.KeyHeaderName, StringComparison.OrdinalIgnoreCase)) continue;
                 record.Headers[header.Key] = header.Value;
             }
@@ -500,7 +500,7 @@ namespace LPD.XTB.Session
             }
             record.SyncDeadlineUtc = null;
 
-            // InvalidPluginExecutionException locale : non renvoyée à Dataverse, le vrai plugin s'en charge.
+            // Local InvalidPluginExecutionException: not returned to Dataverse, the real plugin takes care of that.
             return HttpResponseData.Ok();
         }
 
@@ -537,7 +537,7 @@ namespace LPD.XTB.Session
 
         private void OnTunnelLost(object sender, EventArgs e) => BeginReconnect();
 
-        /// <summary>Reconnexion en arrière-plan (processus du tunnel arrêté, ou tunnel injoignable).</summary>
+        /// <summary>Background reconnection (tunnel process stopped, or tunnel unreachable).</summary>
         private void BeginReconnect()
         {
             if (!IsActive || Interlocked.Exchange(ref _reconnecting, 1) == 1) return;
@@ -553,7 +553,7 @@ namespace LPD.XTB.Session
                         try
                         {
                             await ReconnectAsync().ConfigureAwait(false);
-                            // Le test de santé de la reconnexion vient de réussir : la surveillance repart saine.
+                            // The reconnection health check just succeeded: monitoring restarts in a healthy state.
                             _monitor?.Reset(true);
                             Recovered?.Invoke(Tr.F("Session_TunnelReconnected", _tunnel.PublicUrl));
                             return;
@@ -573,7 +573,7 @@ namespace LPD.XTB.Session
             });
         }
 
-        /// <summary>Un tunnel temporaire a une nouvelle URL : le service endpoint est mis à jour.</summary>
+        /// <summary>A temporary tunnel has a new URL: the service endpoint is updated.</summary>
         private async Task ReconnectAsync()
         {
             var old = _tunnel;
@@ -640,7 +640,7 @@ namespace LPD.XTB.Session
             }
             catch (Exception)
             {
-                // Le registre n'est qu'un filet de sécurité.
+                // The registry is only a safety net.
             }
         }
 

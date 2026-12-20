@@ -12,8 +12,8 @@ using LPD.XTB.Session;
 namespace LPD.XTB.Views
 {
     /// <summary>
-    /// Panneau de gauche : classes de la DLL et leurs steps (cases à cocher), réglage de fidélité par step,
-    /// périmètre des appels et options de session.
+    /// Left panel: the DLL's classes and their steps (checkboxes), fidelity setting per step,
+    /// call scope and session options.
     /// </summary>
     internal sealed class ConfigurationPanel : UserControl
     {
@@ -120,7 +120,7 @@ namespace LPD.XTB.Views
 
             SetStepControlsEnabled(false);
 
-            // Les notes passent à la ligne à la largeur du panneau (sinon elles sont coupées).
+            // Notes wrap at the panel's width (otherwise they get cut off).
             Resize += (s, e) => WrapNotes();
             WrapNotes();
         }
@@ -169,7 +169,7 @@ namespace LPD.XTB.Views
             set => SetQuietly(_simulateStage, value);
         }
 
-        /// <summary>En session : les steps et leur fidélité sont figés (jumeaux créés), le reste reste modifiable.</summary>
+        /// <summary>During a session: steps and their fidelity are locked (twins created), everything else remains editable.</summary>
         public bool Locked
         {
             get => _locked;

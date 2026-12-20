@@ -18,7 +18,7 @@ namespace LPD.XTB
      ExportMetadata("SecondaryFontColor", "#D6E4F5")]
     public class LivePluginDebuggerPlugin : PluginBase
     {
-        /// <summary>Sous-dossier de Plugins qui contient les dépendances de l'outil.</summary>
+        /// <summary>Subfolder of Plugins that holds the tool's dependencies.</summary>
         public const string ToolFolderName = "LivePluginDebugger";
 
         static LivePluginDebuggerPlugin()
@@ -31,7 +31,7 @@ namespace LPD.XTB
 
         public override IXrmToolBoxPluginControl GetControl() => new LivePluginDebuggerControl();
 
-        /// <summary>LPD.Core et LPD.Listener sont dans Plugins\LivePluginDebugger, hors du dossier scanné par XrmToolBox.</summary>
+        /// <summary>LPD.Core and LPD.Listener live in Plugins\LivePluginDebugger, outside the folder scanned by XrmToolBox.</summary>
         private static Assembly ResolveToolDependency(object sender, ResolveEventArgs args)
         {
             var name = new AssemblyName(args.Name).Name;

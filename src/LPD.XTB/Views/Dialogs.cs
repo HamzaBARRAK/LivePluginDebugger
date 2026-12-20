@@ -38,7 +38,7 @@ namespace LPD.XTB.Views
             new Button { Text = text, DialogResult = result, AutoSize = true, MinimumSize = new Size(90, 0) };
     }
 
-    /// <summary>Saisie d'une valeur (configuration sécurisée masquée, URL…).</summary>
+    /// <summary>Value input (masked secure configuration, URL…).</summary>
     internal sealed class InputDialog : ToolDialog
     {
         private readonly TextBox _input;
@@ -69,7 +69,7 @@ namespace LPD.XTB.Views
         }
     }
 
-    /// <summary>Paramètres de l'outil (spécification, section 17).</summary>
+    /// <summary>Tool settings (specification, section 17).</summary>
     internal sealed class SettingsDialog : ToolDialog
     {
         public SettingsDialog(ToolSettings settings) : base(Tr.T("Dialog_Settings_Title"), new Size(560, 600))
@@ -89,8 +89,8 @@ namespace LPD.XTB.Views
     }
 
     /// <summary>
-    /// Nettoyage des éléments temporaires (spécification, section 8.5) : ceux de ce poste sont cochés,
-    /// ceux d'un autre poste ou d'un autre utilisateur demandent une confirmation explicite.
+    /// Clean-up of temporary items (specification, section 8.5): items from this machine are checked,
+    /// items from another machine or another user require explicit confirmation.
     /// </summary>
     internal sealed class CleanupDialog : ToolDialog
     {
@@ -109,7 +109,7 @@ namespace LPD.XTB.Views
             var now = DateTimeOffset.Now;
             foreach (var artifact in artifacts)
             {
-                // Session en cours ici ou dans une autre instance de XrmToolBox sur ce poste : jamais supprimée d'ici.
+                // Session running here or in another XrmToolBox instance on this machine: never deleted from here.
                 var current = activeSessionId.HasValue && artifact.SessionId == activeSessionId;
                 var active = artifact.SessionId.HasValue && runningSessionIds.Contains(artifact.SessionId.Value);
                 var status = current ? Tr.T("Dialog_Cleanup_StatusCurrent")
@@ -179,7 +179,7 @@ namespace LPD.XTB.Views
         }
     }
 
-    /// <summary>Choix des utilisateurs du périmètre « Utilisateurs choisis » (utilisateurs et utilisateurs applicatifs).</summary>
+    /// <summary>User selection for the "Selected users" scope (users and application users).</summary>
     internal sealed class UserPickerDialog : ToolDialog
     {
         private readonly IOrganizationService _service;
