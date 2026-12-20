@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Security;
 using System.ServiceModel;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using Microsoft.Xrm.Sdk;
 
@@ -128,7 +129,7 @@ namespace LPD.Core.Registration
 
         private DeletedArtifact TryDelete(string logicalName, Guid id, Action<string> progress)
         {
-            progress?.Invoke($"Deleting {logicalName} {id}");
+            progress?.Invoke(Tr.F("Core_DeletingArtifact", logicalName, id));
             var artifact = new DeletedArtifact { LogicalName = logicalName, Id = id };
             try
             {
@@ -165,6 +166,8 @@ namespace LPD.Core.Registration
         public string Error { get; set; }
 
         public override string ToString() =>
-            $"{LogicalName} {Id}: {(Outcome == DeleteOutcome.Deleted ? "deleted" : Outcome == DeleteOutcome.AlreadyGone ? "already gone" : "FAILED — " + Error)}";
+            Outcome == DeleteOutcome.Deleted ? Tr.F("Core_ArtifactDeleted", LogicalName, Id)
+            : Outcome == DeleteOutcome.AlreadyGone ? Tr.F("Core_ArtifactAlreadyGone", LogicalName, Id)
+            : Tr.F("Core_ArtifactDeleteFailed", LogicalName, Id, Error);
     }
 }

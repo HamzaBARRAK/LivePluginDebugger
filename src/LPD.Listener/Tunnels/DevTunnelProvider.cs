@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 
 namespace LPD.Listener.Tunnels
 {
@@ -122,7 +123,7 @@ namespace LPD.Listener.Tunnels
 
         public async Task<Uri> OpenAsync(int localPort, CancellationToken cancellationToken)
         {
-            if (_process != null) throw new InvalidOperationException("Tunnel already open.");
+            if (_process != null) throw new InvalidOperationException(Tr.T("Tunnel_AlreadyOpen"));
 
             await DeleteStaleTunnelsAsync(cancellationToken).ConfigureAwait(false);
             return await HostAsync(localPort, cancellationToken).ConfigureAwait(false);
@@ -206,7 +207,7 @@ namespace LPD.Listener.Tunnels
                 string details;
                 lock (log) details = string.Join(Environment.NewLine, log.Skip(Math.Max(0, log.Count - 10)));
 
-                if (tcs.TrySetException(new TunnelException("The devtunnel CLI stopped before opening the tunnel." +
+                if (tcs.TrySetException(new TunnelException(Tr.T("Tunnel_CliStopped") +
                                                              (details.Length > 0 ? Environment.NewLine + details : string.Empty))))
                 {
                     return;
@@ -220,7 +221,7 @@ namespace LPD.Listener.Tunnels
             }
             catch (Exception ex)
             {
-                throw new TunnelException($"Could not start {_executablePath}: {ex.Message}", ex);
+                throw new TunnelException(Tr.F("Tunnel_CouldNotStart", _executablePath, ex.Message), ex);
             }
 
             // Arrêté par Windows si XrmToolBox est tué : le tunnel public ne doit pas survivre à l'outil.
@@ -240,7 +241,7 @@ namespace LPD.Listener.Tunnels
             {
                 await CloseAsync().ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                throw new TunnelException("The tunnel did not provide a public URL in time.");
+                throw new TunnelException(Tr.T("Tunnel_NoPublicUrl"));
             }
 
             PublicUrl = await urlTask.ConfigureAwait(false);
@@ -325,7 +326,7 @@ namespace LPD.Listener.Tunnels
                     {
                     }
                     cancellationToken.ThrowIfCancellationRequested();
-                    throw new TunnelException($"\"devtunnel {arguments}\" does not respond.");
+                    throw new TunnelException(Tr.F("Tunnel_CliNotResponding", arguments));
                 }
 
                 return stdout.Result + Environment.NewLine + stderr.Result;

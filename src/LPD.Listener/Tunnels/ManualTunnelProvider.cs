@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 
 namespace LPD.Listener.Tunnels
 {
@@ -15,10 +16,10 @@ namespace LPD.Listener.Tunnels
         public ManualTunnelProvider(Uri url)
         {
             _url = url ?? throw new ArgumentNullException(nameof(url));
-            if (_url.Scheme != Uri.UriSchemeHttps) throw new ArgumentException("The public URL must use HTTPS.", nameof(url));
+            if (_url.Scheme != Uri.UriSchemeHttps) throw new ArgumentException(Tr.T("Tunnel_ManualUrlNotHttps"), nameof(url));
         }
 
-        public string Name => "Manual URL";
+        public string Name => Tr.T("Tunnel_ManualName");
 
         public Uri PublicUrl { get; private set; }
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Scope_AllCalls" xml:space="preserve"><value>Tous les appels</value></data>
+  <data name="Scope_SelectedUsers" xml:space="preserve"><value>Utilisateurs choisis ({0})</value></data>
+  <data name="Scope_MyCalls" xml:space="preserve"><value>Mes appels</value></data>
+  <data name="Core_HostNotFound" xml:space="preserve"><value>Processus hôte introuvable.</value></data>
+  <data name="Core_HostStoppedWhileStarting" xml:space="preserve"><value>Le processus hôte s'est arrêté pendant son démarrage.</value></data>
+  <data name="Core_HostNotRunning" xml:space="preserve"><value>Le processus hôte n'est pas démarré.</value></data>
+  <data name="Core_HostChannelClosed" xml:space="preserve"><value>Le canal avec le processus hôte est fermé.</value></data>
+  <data name="Core_ArtifactDeleted" xml:space="preserve"><value>{0} {1} : supprimé</value></data>
+  <data name="Core_ArtifactAlreadyGone" xml:space="preserve"><value>{0} {1} : déjà absent</value></data>
+  <data name="Core_ArtifactDeleteFailed" xml:space="preserve"><value>{0} {1} : ÉCHEC — {2}</value></data>
+  <data name="Core_DeletingArtifact" xml:space="preserve"><value>Suppression de {0} {1}</value></data>
+  <data name="Core_RequestColumns" xml:space="preserve"><value>({0} colonnes)</value></data>
+  <data name="Core_RequestAllColumns" xml:space="preserve"><value>(toutes les colonnes)</value></data>
+  <data name="Tunnel_AlreadyOpen" xml:space="preserve"><value>Le tunnel est déjà ouvert.</value></data>
+  <data name="Tunnel_CliStopped" xml:space="preserve"><value>La CLI devtunnel s'est arrêtée avant d'ouvrir le tunnel.</value></data>
+  <data name="Tunnel_CouldNotStart" xml:space="preserve"><value>Impossible de lancer {0} : {1}</value></data>
+  <data name="Tunnel_NoPublicUrl" xml:space="preserve"><value>Le tunnel n'a pas fourni d'URL publique dans le délai imparti.</value></data>
+  <data name="Tunnel_CliNotResponding" xml:space="preserve"><value>« devtunnel {0} » ne répond pas.</value></data>
+  <data name="Tunnel_ManualName" xml:space="preserve"><value>URL manuelle</value></data>
+  <data name="Tunnel_ManualUrlNotHttps" xml:space="preserve"><value>L'URL publique doit utiliser HTTPS.</value></data>
+</root>
