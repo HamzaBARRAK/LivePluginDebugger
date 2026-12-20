@@ -98,10 +98,10 @@ namespace LPD.XTB.Views
         private bool _confirming;
 
         public CleanupDialog(IEnumerable<OrphanArtifact> artifacts, string machine, Guid? activeSessionId, ICollection<Guid> runningSessionIds)
-            : base("Live Plugin Debugger — Clean up temporary elements", new Size(900, 440))
+            : base("Live Plugin Debugger — Clean up temporary elements", new Size(960, 440))
         {
             _machine = machine;
-            _list = Ui.DetailsList(("Type", 140), ("Name", 300), ("Machine", 110), ("User", 170), ("Started", 130), ("Status", 160));
+            _list = Ui.DetailsList(("Type", 140), ("Name", 300), ("Machine", 110), ("User", 170), ("Started", 130), ("Status", 210));
             _list.CheckBoxes = true;
 
             var now = DateTimeOffset.Now;
