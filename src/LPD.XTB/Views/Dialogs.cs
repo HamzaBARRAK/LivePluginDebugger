@@ -253,11 +253,17 @@ namespace LPD.XTB.Views
                     while (true)
                     {
                         var page = _service.RetrieveMultiple(query);
-                        users.AddRange(page.Entities.Select(e => new ScopeUser
+                        users.AddRange(page.Entities.Select(e =>
                         {
-                            Id = e.Id,
-                            Name = e.GetAttributeValue<string>("fullname") ?? e.GetAttributeValue<string>("domainname") ?? e.Id.ToString(),
-                            IsApplicationUser = e.GetAttributeValue<Guid?>("applicationid").HasValue
+                            var applicationId = e.GetAttributeValue<Guid?>("applicationid");
+                            var domainName = e.GetAttributeValue<string>("domainname");
+                            return new ScopeUser
+                            {
+                                Id = e.Id,
+                                Name = e.GetAttributeValue<string>("fullname") ?? domainName ?? e.Id.ToString(),
+                                IsApplicationUser = applicationId.HasValue,
+                                Detail = applicationId.HasValue ? applicationId.Value.ToString() : domainName
+                            };
                         }));
                         if (!page.MoreRecords) break;
                         query.PageInfo.PageNumber++;
@@ -281,7 +287,8 @@ namespace LPD.XTB.Views
         {
             var filter = _search.Text.Trim();
             var users = _all
-                .Where(u => filter.Length == 0 || u.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
+                .Where(u => filter.Length == 0 || u.Name.IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            (u.Detail ?? string.Empty).IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0)
                 .OrderByDescending(u => _selected.Contains(u.Id))
                 .ThenBy(u => u.Name)
                 .Take(500);
@@ -291,7 +298,7 @@ namespace LPD.XTB.Views
             _list.Items.Clear();
             foreach (var user in users)
             {
-                _list.Items.Add(new ListViewItem(new[] { user.Name, user.IsApplicationUser ? Tr.T("Dialog_Users_TypeApplication") : Tr.T("Dialog_Users_TypeUser"), user.Id.ToString() })
+                _list.Items.Add(new ListViewItem(new[] { user.Name, user.IsApplicationUser ? Tr.T("Dialog_Users_TypeApplication") : Tr.T("Dialog_Users_TypeUser"), user.Detail ?? string.Empty })
                 {
                     Tag = user,
                     Checked = _selected.Contains(user.Id)

@@ -151,6 +151,25 @@ Exporter ?</value></data>
   <data name="Control_DeleteAllConfirm" xml:space="preserve"><value>Supprimer toutes les captures de {0} ?</value></data>
   <data name="Control_CapturesDeleted" xml:space="preserve"><value>{0} capture(s) supprimée(s).</value></data>
   <data name="Control_PipelineInspectorMissing" xml:space="preserve"><value>Event Pipeline Inspector ne semble pas installé. Ouvrir la page de la Tool Library de XrmToolBox ?</value></data>
+  <data name="Control_DataWarningFirstLaunch" xml:space="preserve"><value>Pendant une session, Dataverse envoie le contexte d'exécution des steps choisis (données des enregistrements comprises) à ce poste, via un tunnel public. Les requêtes sont authentifiées par une clé secrète propre à chaque session, et les captures sont stockées localement (purge automatique).
+
+Assurez-vous que c'est acceptable pour les données des environnements que vous déboguez.</value></data>
+  <data name="Control_CaptureSettingsAfterStop" xml:space="preserve"><value>Le nouveau dossier des captures et le nouveau délai de purge s'appliqueront à l'arrêt de la session.</value></data>
+  <data name="Control_RespondNowWarning" xml:space="preserve"><value>200 envoyé à Dataverse avant la fin (à la demande) : l'opération d'origine a été libérée ; l'exécution locale continue, détachée d'elle.</value></data>
+  <data name="Control_RespondNowUnavailable" xml:space="preserve"><value>Cette exécution ne retient plus l'opération d'origine (déjà répondu ou terminée).</value></data>
+  <data name="Control_KillHost" xml:space="preserve"><value>Tuer le processus hôte et le redémarrer</value></data>
+  <data name="Control_HostKilled" xml:space="preserve"><value>Processus hôte tué et redémarré (PID {0}) : l'exécution en cours a été abandonnée.</value></data>
+  <data name="Control_Limits" xml:space="preserve"><value>Limites</value></data>
+  <data name="Control_LimitsTip" xml:space="preserve"><value>Limites connues du débogage local</value></data>
+  <data name="Control_LimitsText" xml:space="preserve"><value>Limites connues
+
+• Observation, pas remplacement : le vrai plugin s'exécute toujours sur le serveur ; les modifications de la Target faites en local ne reviennent pas dans Dataverse.
+• Jumeaux fidèles (synchrones) : Dataverse attend la réponse 60 s au plus ; « Répondre maintenant (200) » libère l'opération.
+• 256 Ko : un contexte plus gros peut arriver tronqué ; il est alors reconstitué en relisant l'enregistrement (PreImage approximative).
+• Jumeaux confortables (asynchrones) : contexte d'après l'opération ; la Target et les SharedVariables peuvent contenir ce qu'a posé le plugin serveur ; les OutputParameters d'une Custom API sont vides ; chaque exécution crée un job système.
+• Les restrictions du sandbox (réseau, limites de temps) ne s'appliquent pas en local.
+• Un rejeu sur données actuelles peut suivre un autre chemin que l'exécution d'origine.
+• On-premises : nécessite un tunnel joignable depuis le serveur ; certains réseaux d'entreprise bloquent les dev tunnels.</value></data>
   <data name="Control_CloseConfirm" xml:space="preserve"><value>Une session de débogage est active. La fermeture l'arrête et supprime ses éléments temporaires de l'environnement.
 
 Fermer ?</value></data>

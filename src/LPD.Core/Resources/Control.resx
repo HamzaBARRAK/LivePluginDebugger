@@ -154,4 +154,23 @@ Export?</value></data>
   <data name="Control_CloseConfirm" xml:space="preserve"><value>A debugging session is active. Closing stops it and removes its temporary elements from the environment.
 
 Close?</value></data>
+  <data name="Control_DataWarningFirstLaunch" xml:space="preserve"><value>During a session, Dataverse sends the execution context of the chosen steps (record data included) through a public tunnel to this machine. Requests are authenticated with a secret key per session, and captures are stored locally (automatic purge).
+
+Make sure this is acceptable for the data of the environments you debug.</value></data>
+  <data name="Control_CaptureSettingsAfterStop" xml:space="preserve"><value>The new captures folder and purge delay will apply when the session stops.</value></data>
+  <data name="Control_RespondNowWarning" xml:space="preserve"><value>200 sent to Dataverse before the end (user request): the original operation was released; the local execution goes on, detached from it.</value></data>
+  <data name="Control_RespondNowUnavailable" xml:space="preserve"><value>This execution no longer holds the original operation (already answered or finished).</value></data>
+  <data name="Control_KillHost" xml:space="preserve"><value>Kill the host and restart it</value></data>
+  <data name="Control_HostKilled" xml:space="preserve"><value>Host process killed and restarted (PID {0}): the execution in progress was abandoned.</value></data>
+  <data name="Control_Limits" xml:space="preserve"><value>Limits</value></data>
+  <data name="Control_LimitsTip" xml:space="preserve"><value>Known limits of local debugging</value></data>
+  <data name="Control_LimitsText" xml:space="preserve"><value>Known limits
+
+• Observation, not replacement: the real plugin still runs on the server; changes made locally to the Target do not go back to Dataverse.
+• Faithful (synchronous) twins: Dataverse waits 60 s at most for the answer; "Respond now (200)" releases the operation.
+• 256 KB: a larger context may arrive truncated; it is then rebuilt by reading the record again (approximate PreImage).
+• Comfortable (asynchronous) twins: context after the operation; Target and SharedVariables may contain what the server plugin set; Custom API OutputParameters are empty; each execution creates a system job.
+• Sandbox restrictions (network, time limits) are not applied locally.
+• A replay on current data may follow another path than the original execution.
+• On-premises: needs a tunnel reachable from the server; some corporate networks block dev tunnels.</value></data>
 </root>

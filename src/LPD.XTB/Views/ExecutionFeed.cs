@@ -27,6 +27,20 @@ namespace LPD.XTB.Views
             _list.ShowItemToolTips = true;
             _list.SelectedIndexChanged += (s, e) => SelectedRecordChanged?.Invoke(this, Selected);
 
+            // Menu contextuel : libérer l'opération d'origine d'une exécution synchrone en cours (spécification, section 4.5).
+            var menu = new ContextMenuStrip();
+            var respondNow = new ToolStripMenuItem(Tr.T("Detail_RespondNow"), null, (s, e) =>
+            {
+                if (ExecutionDetail.CanRespondNow(Selected)) RespondNowRequested?.Invoke(this, Selected);
+            }) { ToolTipText = Tr.T("Detail_RespondNowTip") };
+            menu.Items.Add(respondNow);
+            menu.Opening += (s, e) =>
+            {
+                respondNow.Enabled = ExecutionDetail.CanRespondNow(Selected);
+                e.Cancel = Selected == null;
+            };
+            _list.ContextMenuStrip = menu;
+
             _ignored = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 20, ForeColor = Ui.Muted, TextAlign = ContentAlignment.MiddleLeft };
 
             Controls.Add(_list);
@@ -40,7 +54,8 @@ namespace LPD.XTB.Views
                 Padding = new Padding(4, 4, 0, 4)
             });
 
-            // Compte à rebours des exécutions synchrones et durée des pauses sur point d'arrêt.
+            // Compte à rebours des exécutions synchrones et durée des exécutions en cours
+            // (une pause sur point d'arrêt ne se distingue pas d'une exécution longue).
             _ticker = new Timer { Interval = 1000 };
             _ticker.Tick += (s, e) =>
             {
@@ -54,6 +69,8 @@ namespace LPD.XTB.Views
         }
 
         public event EventHandler<ExecutionRecord> SelectedRecordChanged;
+
+        public event EventHandler<ExecutionRecord> RespondNowRequested;
 
         public ExecutionRecord Selected => _list.SelectedItems.Count > 0 ? (ExecutionRecord)_list.SelectedItems[0].Tag : null;
 

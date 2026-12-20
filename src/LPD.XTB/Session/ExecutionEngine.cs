@@ -42,16 +42,23 @@ namespace LPD.XTB.Session
     internal sealed class ExecutionEngine : IDisposable
     {
         private readonly PluginHostClient _host;
-        private readonly CaptureStore _captures;
         private readonly SemaphoreSlim _runLock = new SemaphoreSlim(1, 1);
         private readonly ConcurrentDictionary<Guid, RunState> _runs = new ConcurrentDictionary<Guid, RunState>();
+        private volatile CaptureStore _captures;
 
         public ExecutionEngine(PluginHostClient host, CaptureStore captures)
         {
             _host = host;
-            _captures = captures;
+            _captures = captures ?? throw new ArgumentNullException(nameof(captures));
             _host.Trace += OnTrace;
             _host.ServiceCallHandler = HandleServiceCall;
+        }
+
+        /// <summary>Dossier des captures ; remplacé quand les paramètres changent (hors session).</summary>
+        public CaptureStore Captures
+        {
+            get => _captures;
+            set => _captures = value ?? throw new ArgumentNullException(nameof(value));
         }
 
         public RunOptions Options { get; set; } = new RunOptions();
@@ -77,11 +84,39 @@ namespace LPD.XTB.Session
         /// <summary>Exécutions en cours ou en attente (un point d'arrêt peut en retenir plusieurs).</summary>
         public int PendingCount => _runs.Count;
 
-        public async Task RunAsync(ExecutionRecord record, StepDefinition step, ReplayMatcher replay = null)
+        /// <summary>
+        /// Exécute le plugin. La tâche se termine à la fin de l'exécution, ou plus tôt si l'utilisateur choisit
+        /// « Répondre maintenant » (<see cref="RespondNow"/>) : la session renvoie alors 200 à Dataverse
+        /// tandis que l'exécution locale continue.
+        /// </summary>
+        public Task RunAsync(ExecutionRecord record, StepDefinition step, ReplayMatcher replay = null)
         {
             var state = new RunState { Record = record, Replay = replay };
             _runs[record.Id] = state;
 
+            var run = RunCoreAsync(state, step);
+            return Task.WhenAny(run, state.Released.Task).Unwrap();
+        }
+
+        /// <summary>
+        /// Libère tout de suite l'opération d'origine d'une exécution synchrone en attente (spécification, section 4.5) :
+        /// la réponse 200 part sans attendre la fin de l'exécution locale. Faux si l'exécution ne retient plus l'opération.
+        /// </summary>
+        public bool RespondNow(Guid recordId, string warning)
+        {
+            if (!_runs.TryGetValue(recordId, out var state) || !state.Record.SyncDeadlineUtc.HasValue) return false;
+            if (!state.Released.TrySetResult(true)) return false;
+
+            var record = state.Record;
+            record.SyncDeadlineUtc = null;
+            if (!string.IsNullOrEmpty(warning)) record.Warnings.Add(warning);
+            ExecutionUpdated?.Invoke(record);
+            return true;
+        }
+
+        private async Task RunCoreAsync(RunState state, StepDefinition step)
+        {
+            var record = state.Record;
             await _runLock.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -309,6 +344,9 @@ namespace LPD.XTB.Session
             public ReplayMatcher Replay;
             public int CallSequence;
             public readonly Stopwatch Clock = new Stopwatch();
+
+            /// <summary>Signalé par « Répondre maintenant » : la session n'attend plus la fin de l'exécution.</summary>
+            public readonly TaskCompletionSource<bool> Released = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public double Offset => Clock.Elapsed.TotalMilliseconds;
         }

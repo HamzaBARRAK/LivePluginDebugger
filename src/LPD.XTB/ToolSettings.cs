@@ -174,6 +174,9 @@ namespace LPD.XTB
         public string Name { get; set; }
         public bool IsApplicationUser { get; set; }
 
+        /// <summary>Nom de domaine (UPN) ou, pour un utilisateur applicatif, l'id de l'application.</summary>
+        public string Detail { get; set; }
+
         public override string ToString() => IsApplicationUser ? Tr.F("Settings_ApplicationUser", Name) : Name;
     }
 }

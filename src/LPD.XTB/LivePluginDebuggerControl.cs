@@ -39,7 +39,9 @@ namespace LPD.XTB
         private const string ToolLibraryUrl = "https://www.xrmtoolbox.com/plugins/";
 
         private readonly ToolSettings _settings;
-        private readonly CaptureStore _captures;
+        private CaptureStore _captures;
+        private bool _captureSettingsPending;
+        private int _appliedPurgeDays;
         private readonly SessionRegistry _registry;
         private readonly PluginHostClient _host;
         private readonly ExecutionEngine _engine;
@@ -48,7 +50,8 @@ namespace LPD.XTB
         private ToolStripComboBox _assemblyCombo;
         private ToolStripButton _start;
         private ToolStripButton _stop;
-        private ToolStripButton _reload;
+        private ToolStripSplitButton _reload;
+        private ToolStripMenuItem _killHost;
         private ToolStripButton _attach;
         private ConfigurationPanel _configuration;
         private ExecutionFeed _feed;
@@ -56,6 +59,7 @@ namespace LPD.XTB
         private Panel _banner;
         private Label _bannerText;
         private Button _bannerAction;
+        private Button _bannerClose;
         private Action _bannerCallback;
         private ToolStripStatusLabel _statusSession;
         private ToolStripStatusLabel _statusTunnel;
@@ -99,7 +103,8 @@ namespace LPD.XTB
             };
 
             BuildUi();
-            ApplySettingsToUi();
+            _configuration.ScopeMode = _settings.DefaultScope;
+            ApplyOptionsToUi();
             UpdateState();
 
             Load += OnLoad;
@@ -144,7 +149,11 @@ namespace LPD.XTB
             toolbar.Items.Add(_stop);
             toolbar.Items.Add(new ToolStripSeparator());
 
-            _reload = new ToolStripButton(Tr.T("Control_Reload"), null, (s, e) => ReloadAssembly()) { ToolTipText = Tr.T("Control_ReloadTip") };
+            _reload = new ToolStripSplitButton(Tr.T("Control_Reload")) { ToolTipText = Tr.T("Control_ReloadTip") };
+            _reload.ButtonClick += (s, e) => ReloadAssembly();
+            _killHost = new ToolStripMenuItem(Tr.T("Control_KillHost"), null, (s, e) => KillHost());
+            _reload.DropDownItems.Add(_killHost);
+            _reload.DropDownOpening += (s, e) => _killHost.Enabled = _host.IsRunning;
             _attach = new ToolStripButton(Tr.T("Control_AttachVs"), null, (s, e) => AttachVisualStudio()) { ToolTipText = Tr.T("Control_AttachVsTip") };
             toolbar.Items.Add(_reload);
             toolbar.Items.Add(_attach);
@@ -162,17 +171,22 @@ namespace LPD.XTB
             toolbar.Items.Add(new ToolStripButton(Tr.T("Control_CleanUp"), null, (s, e) => FindOrphans(true)) { ToolTipText = Tr.T("Control_CleanUpTip") });
             toolbar.Items.Add(new ToolStripButton(Tr.T("Control_Settings"), null, (s, e) => ShowSettings()));
             toolbar.Items.Add(new ToolStripButton(Tr.T("Control_Help"), null, (s, e) => OpenUrl(HelpUrl)) { Alignment = ToolStripItemAlignment.Right });
+            toolbar.Items.Add(new ToolStripButton("ⓘ " + Tr.T("Control_Limits"), null, (s, e) => ShowLimits())
+            {
+                Alignment = ToolStripItemAlignment.Right,
+                ToolTipText = Tr.T("Control_LimitsTip")
+            });
 
             _banner = new Panel { Dock = DockStyle.Top, Height = 30, Visible = false, Padding = new Padding(6, 4, 6, 4) };
             _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
             _bannerAction = new Button { Dock = DockStyle.Right, AutoSize = true, Visible = false };
             _bannerAction.Click += (s, e) => _bannerCallback?.Invoke();
-            var bannerClose = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat };
-            bannerClose.FlatAppearance.BorderSize = 0;
-            bannerClose.Click += (s, e) => _banner.Visible = false;
+            _bannerClose = new Button { Text = "✕", Dock = DockStyle.Right, Width = 28, FlatStyle = FlatStyle.Flat };
+            _bannerClose.FlatAppearance.BorderSize = 0;
+            _bannerClose.Click += (s, e) => _banner.Visible = false;
             _banner.Controls.Add(_bannerText);
             _banner.Controls.Add(_bannerAction);
-            _banner.Controls.Add(bannerClose);
+            _banner.Controls.Add(_bannerClose);
 
             _configuration = new ConfigurationPanel();
             _configuration.SelectionChanged += (s, e) => UpdateState();
@@ -182,8 +196,10 @@ namespace LPD.XTB
 
             _feed = new ExecutionFeed();
             _feed.SelectedRecordChanged += (s, record) => _detail.Show(record);
+            _feed.RespondNowRequested += (s, record) => RespondNow(record);
 
             _detail = new ExecutionDetail();
+            _detail.RespondNowRequested += (s, record) => RespondNow(record);
             _detail.ReplayRequested += (s, mode) => Replay(_detail.Record, mode);
             _detail.ExportRequested += (s, e) => ExportCapture(_detail.Record);
             _detail.PipelineInspectorRequested += (s, e) => OpenPipelineInspector(_detail.Record);
@@ -220,9 +236,12 @@ namespace LPD.XTB
             ResumeLayout();
         }
 
-        private void ApplySettingsToUi()
+        /// <summary>
+        /// Options modifiables à tout moment (panneau et paramètres). Le périmètre n'en fait pas partie :
+        /// le périmètre par défaut ne vaut que pour une nouvelle session.
+        /// </summary>
+        private void ApplyOptionsToUi()
         {
-            _configuration.ScopeMode = _settings.DefaultScope;
             _configuration.ReadOnlyWrites = _settings.ReadOnlyWrites;
             _configuration.BreakAtStart = _settings.BreakAtStart;
             _configuration.SimulateStage = _settings.SimulateStage;
@@ -237,6 +256,7 @@ namespace LPD.XTB
             _start.Enabled = !active && _load?.Success == true && selected.Count > 0;
             _stop.Enabled = active;
             _reload.Enabled = !string.IsNullOrEmpty(_assemblyPath);
+            _killHost.Enabled = _host.IsRunning;
             _attach.Enabled = _host.IsRunning;
             _assemblyCombo.Enabled = !active;
             _configuration.Locked = active;
@@ -281,8 +301,13 @@ namespace LPD.XTB
             Error
         }
 
-        private void ShowBanner(string text, BannerKind kind, string actionText = null, Action action = null)
+        /// <summary>
+        /// Bandeau d'état. Un problème en cours (<paramref name="sticky"/> : hôte arrêté, erreur du listener ou du tunnel)
+        /// ne se ferme pas : il reste jusqu'au bandeau suivant (retour à la normale, arrêt de la session…).
+        /// </summary>
+        private void ShowBanner(string text, BannerKind kind, string actionText = null, Action action = null, bool sticky = false)
         {
+            _bannerClose.Visible = !sticky;
             _bannerText.Text = text;
             _banner.BackColor = kind == BannerKind.Error ? Ui.ErrorBack : kind == BannerKind.Warning ? Ui.WarningBack : Ui.InfoBack;
             _bannerCallback = action;
@@ -291,7 +316,11 @@ namespace LPD.XTB
             _banner.Visible = true;
         }
 
-        private void HideBanner() => _banner.Visible = false;
+        private void HideBanner()
+        {
+            _banner.Visible = false;
+            _bannerClose.Visible = true;
+        }
 
         #endregion
 
@@ -299,17 +328,20 @@ namespace LPD.XTB
 
         private void OnLoad(object sender, EventArgs e)
         {
-            try
-            {
-                var purged = _captures.Purge(_settings.CapturePurgeDays);
-                if (purged > 0) LogInfo($"{purged} capture(s) older than {_settings.CapturePurgeDays} days deleted.");
-            }
-            catch (Exception ex)
-            {
-                LogWarning("Capture purge failed: " + ex.Message);
-            }
+            PurgeCaptures();
 
             if (Service != null) OnConnected();
+
+            // Avertissement sur les données au premier lancement de l'outil (spécification, section 16), une seule fois.
+            if (!_settings.DataWarningAcknowledged) BeginInvoke(new Action(ShowDataWarningOnce));
+        }
+
+        private void ShowDataWarningOnce()
+        {
+            if (_settings.DataWarningAcknowledged || IsDisposed) return;
+            _settings.DataWarningAcknowledged = true;
+            TrySaveSettings();
+            MessageBox.Show(this, Tr.T("Control_DataWarningFirstLaunch"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         public override void UpdateConnection(IOrganizationService newService, ConnectionDetail detail, string actionName, object parameter)
@@ -442,9 +474,15 @@ namespace LPD.XTB
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.F("Control_Loading", Path.GetFileName(path)),
-                Work = (worker, args) => args.Result = RestartHostAndLoad(path),
+                IsCancelable = true,
+                Work = (worker, args) => args.Result = RunCancelable(worker, args, token => RestartHostAndLoad(path, token)),
                 PostWorkCallBack = args =>
                 {
+                    if (args.Cancelled)
+                    {
+                        UpdateState();
+                        return;
+                    }
                     var result = args.Error == null ? (LoadResult)args.Result : null;
                     if (result == null || !result.Success)
                     {
@@ -480,19 +518,48 @@ namespace LPD.XTB
             });
         }
 
-        private LoadResult RestartHostAndLoad(string path)
+        private LoadResult RestartHostAndLoad(string path, CancellationToken cancellationToken = default)
         {
             _hostLock.Wait();
             try
             {
                 _host.Stop();
-                _host.StartAsync().GetAwaiter().GetResult();
-                return _host.LoadAsync(path).GetAwaiter().GetResult();
+                try
+                {
+                    _host.StartAsync(cancellationToken).GetAwaiter().GetResult();
+                    var result = _host.LoadAsync(path, cancellationToken).GetAwaiter().GetResult();
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return result;
+                }
+                catch (OperationCanceledException)
+                {
+                    // Chargement annulé : hôte arrêté, il recharge la DLL courante à la prochaine exécution.
+                    _host.Stop();
+                    throw;
+                }
             }
             finally
             {
                 _hostLock.Release();
             }
+        }
+
+        /// <summary>
+        /// Exécute un travail long que l'utilisateur peut annuler (spécification, section 13.2) : à l'annulation,
+        /// le jeton est signalé et le résultat abandonné (une requête Dataverse déjà partie se termine en arrière-plan).
+        /// </summary>
+        private static T RunCancelable<T>(BackgroundWorker worker, DoWorkEventArgs args, Func<CancellationToken, T> work)
+        {
+            var cancel = new CancellationTokenSource();
+            var task = Task.Run(() => work(cancel.Token));
+            while (Task.WaitAny(new Task[] { task }, 200) < 0)
+            {
+                if (!worker.CancellationPending) continue;
+                cancel.Cancel();
+                args.Cancel = true;
+                return default(T);
+            }
+            return task.GetAwaiter().GetResult();
         }
 
         /// <summary>Relance l'hôte et recharge la DLL courante s'il s'est arrêté (plantage, boucle infinie tuée).</summary>
@@ -524,13 +591,16 @@ namespace LPD.XTB
         {
             if (_load?.Success != true || Service == null) return;
             var names = _load.PluginTypes.Select(t => t.FullName).ToList();
+            var service = Service;
 
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.T("Control_LookingForSteps"),
-                Work = (worker, args) => args.Result = new StepDiscovery(Service).Discover(names),
+                IsCancelable = true,
+                Work = (worker, args) => args.Result = RunCancelable(worker, args, token => new StepDiscovery(service).Discover(names)),
                 PostWorkCallBack = args =>
                 {
+                    if (args.Cancelled) return;
                     if (args.Error != null)
                     {
                         ShowBanner(Tr.F("Control_StepsReadFailed", args.Error.Message), BannerKind.Error);
@@ -614,9 +684,15 @@ namespace LPD.XTB
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.F("Control_Reloading", Path.GetFileName(path)),
-                Work = (worker, args) => args.Result = RestartHostAndLoad(path),
+                IsCancelable = true,
+                Work = (worker, args) => args.Result = RunCancelable(worker, args, token => RestartHostAndLoad(path, token)),
                 PostWorkCallBack = args =>
                 {
+                    if (args.Cancelled)
+                    {
+                        UpdateState();
+                        return;
+                    }
                     var result = args.Error == null ? (LoadResult)args.Result : null;
                     if (result == null || !result.Success)
                     {
@@ -643,7 +719,50 @@ namespace LPD.XTB
             if (_closing) return;
             UpdateState();
             ShowBanner(Tr.T("Control_HostStopped"),
-                BannerKind.Warning, Tr.T("Control_RestartNow"), () => Task.Run(EnsureHostReadyAsync));
+                BannerKind.Error, Tr.T("Control_RestartNow"), () => Task.Run(EnsureHostReadyAsync), sticky: true);
+        }
+
+        /// <summary>
+        /// Tue l'hôte tout de suite (exécution bloquée dans une boucle infinie, spécification, section 20.4) puis le relance
+        /// avec la DLL courante. L'exécution en cours se termine en « erreur de l'hôte ».
+        /// </summary>
+        private void KillHost()
+        {
+            if (!_host.IsRunning) return;
+            var path = _assemblyPath;
+
+            // TODO merge: PluginHostClient.Kill() — appeler _host.Kill() (sans le délai d'arrêt propre d'une seconde de Stop)
+            // avant le redémarrage ; en attendant, RestartHostAndLoad passe par Stop (qui tue après 1 s).
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = Tr.T("Control_KillHost"),
+                Work = (worker, args) =>
+                {
+                    if (string.IsNullOrEmpty(path))
+                    {
+                        _hostLock.Wait();
+                        try { _host.Stop(); }
+                        finally { _hostLock.Release(); }
+                        return;
+                    }
+                    args.Result = RestartHostAndLoad(path);
+                },
+                PostWorkCallBack = args =>
+                {
+                    var result = args.Error == null ? args.Result as LoadResult : null;
+                    if (!string.IsNullOrEmpty(path) && (result == null || !result.Success))
+                    {
+                        ShowBanner(Tr.F("Control_ReloadFailed", args.Error?.Message ?? result?.Error), BannerKind.Error, Tr.T("Control_Retry"), ReloadAssembly);
+                        UpdateState();
+                        return;
+                    }
+
+                    if (result != null) _load = result;
+                    UpdateState();
+                    ShowBanner(Tr.F("Control_HostKilled", _host.ProcessId), BannerKind.Warning,
+                        _settings.LaunchDebugger ? null : Tr.T("Control_AttachVs"), _settings.LaunchDebugger ? null : (Action)AttachVisualStudio);
+                }
+            });
         }
 
         private void AttachVisualStudio()
@@ -692,7 +811,12 @@ namespace LPD.XTB
         private void ApplyScope()
         {
             var scope = BuildScope();
-            if (_session != null) _session.Scope = scope;
+            if (_session != null)
+            {
+                _session.Scope = scope;
+                // TODO merge: AllCallsCreatesSystemJobs — passage à « Tous les appels » en session (spécification, section 7) :
+                // si _session.AllCallsCreatesSystemJobs : bandeau Warning avec la clé Session_AllCallsSystemJobs.
+            }
             UpdateState();
         }
 
@@ -720,6 +844,7 @@ namespace LPD.XTB
             var selected = _configuration.GetSelectedSteps();
             if (selected.Count == 0) return;
 
+            // Filet de sécurité : l'avertissement est normalement montré au premier lancement de l'outil.
             if (!_settings.DataWarningAcknowledged)
             {
                 var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"),
@@ -957,11 +1082,11 @@ namespace LPD.XTB
         {
             if (_session?.HasSynchronousTwins == true)
             {
-                ShowBanner(message, BannerKind.Error, Tr.T("Control_SwitchToComfortable"), SwitchToComfortable);
+                ShowBanner(message, BannerKind.Error, Tr.T("Control_SwitchToComfortable"), SwitchToComfortable, sticky: true);
             }
             else
             {
-                ShowBanner(message, BannerKind.Error);
+                ShowBanner(message, BannerKind.Error, sticky: true);
             }
         }
 
@@ -997,6 +1122,7 @@ namespace LPD.XTB
                     session.Dispose();
                     _session = null;
                     UpdateState();
+                    ApplyPendingCaptureSettings();
 
                     if (args.Error != null)
                     {
@@ -1043,6 +1169,10 @@ namespace LPD.XTB
                 _session = null;
                 Cursor.Current = cursor;
             }
+
+            if (_closing) return;
+            HideBanner(); // un problème de la session arrêtée n'est plus d'actualité
+            ApplyPendingCaptureSettings();
         }
 
         #endregion
@@ -1067,9 +1197,11 @@ namespace LPD.XTB
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.T("Control_LookingForOrphans"),
+                IsCancelable = true,
                 Work = (worker, args) =>
                 {
-                    var found = new OrphanFinder(service).FindAll();
+                    var found = RunCancelable(worker, args, token => new OrphanFinder(service).FindAll());
+                    if (args.Cancel) return;
 
                     // Entrées du registre dont plus rien n'existe : le fichier local est supprimé.
                     var ids = new HashSet<Guid>(found.Select(f => f.Id));
@@ -1087,6 +1219,7 @@ namespace LPD.XTB
                 },
                 PostWorkCallBack = args =>
                 {
+                    if (args.Cancelled) return;
                     if (args.Error != null)
                     {
                         if (interactive) MessageBox.Show(this, Tr.F("Control_SearchFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -1123,7 +1256,20 @@ namespace LPD.XTB
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.T("Control_RemovingOrphans"),
-                Work = (worker, args) => args.Result = new OrphanFinder(service).Delete(artifacts),
+                IsCancelable = true,
+                Work = (worker, args) =>
+                {
+                    // Un élément à la fois (webhooks en dernier) : l'annulation s'arrête entre deux suppressions,
+                    // les éléments restants apparaissent encore au prochain nettoyage.
+                    var finder = new OrphanFinder(service);
+                    var results = new List<DeletedArtifact>();
+                    foreach (var artifact in artifacts.OrderBy(a => a.LogicalName == "serviceendpoint" ? 1 : 0))
+                    {
+                        if (worker.CancellationPending) break;
+                        results.AddRange(finder.Delete(new[] { artifact }));
+                    }
+                    args.Result = results;
+                },
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
@@ -1150,6 +1296,16 @@ namespace LPD.XTB
             if (record.Status != ExecutionStatus.Running && record.Status != ExecutionStatus.Received) _detail.RefreshCompleted(record);
             else _detail.MarkDirty(record);
             _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
+        }
+
+        /// <summary>« Répondre maintenant (200) » : libère l'opération d'origine, l'exécution locale continue (spécification, section 4.5).</summary>
+        private void RespondNow(ExecutionRecord record)
+        {
+            if (record == null) return;
+            if (!_engine.RespondNow(record.Id, Tr.T("Control_RespondNowWarning")))
+            {
+                MessageBox.Show(this, Tr.T("Control_RespondNowUnavailable"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
         }
 
         private void Replay(ExecutionRecord record, ReplayMode mode)
@@ -1269,10 +1425,12 @@ namespace LPD.XTB
         {
             if (record == null) return;
 
+            // Outil absent : XrmToolBox affiche lui-même « Tool '…' was not found. You can install it from the Tool Library ».
+            // Sans bus de messages (hôte ancien) ou en cas d'échec, l'outil propose la Tool Library au lieu de ne rien faire.
             var handler = OnOutgoingMessage;
             if (handler == null)
             {
-                OpenUrl(ToolLibraryUrl);
+                SuggestPipelineInspectorInstall();
                 return;
             }
 
@@ -1284,14 +1442,26 @@ namespace LPD.XTB
                     TargetArgument = $"{record.EntityName}|{record.MessageName}|{record.StepId}"
                 });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                if (MessageBox.Show(this, Tr.T("Control_PipelineInspectorMissing"),
-                        ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
-                {
-                    OpenUrl(ToolLibraryUrl);
-                }
+                LogWarning("Event Pipeline Inspector could not be opened: " + ex.Message);
+                SuggestPipelineInspectorInstall();
             }
+        }
+
+        private void SuggestPipelineInspectorInstall()
+        {
+            if (MessageBox.Show(this, Tr.T("Control_PipelineInspectorMissing"),
+                    ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            {
+                OpenUrl(ToolLibraryUrl);
+            }
+        }
+
+        /// <summary>Limites connues du débogage local (spécification, sections 18 et 21.7).</summary>
+        private void ShowLimits()
+        {
+            MessageBox.Show(this, Tr.T("Control_LimitsText"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         #endregion
@@ -1303,10 +1473,63 @@ namespace LPD.XTB
             using (var dialog = new SettingsDialog(_settings))
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                var previousScope = _settings.DefaultScope;
                 CopySettings(dialog.Settings, _settings);
                 TrySaveSettings();
-                ApplySettingsToUi();
+                ApplyOptionsToUi();
+
+                // Le périmètre par défaut vaut pour la prochaine session : celui de la session en cours ne change pas.
+                if (_settings.DefaultScope != previousScope && _session?.IsActive != true)
+                {
+                    _configuration.ScopeMode = _settings.DefaultScope;
+                    ApplyScope();
+                }
+
+                if (!string.Equals(_settings.EffectiveCaptureFolder, _captures.Folder, StringComparison.OrdinalIgnoreCase) ||
+                    _settings.CapturePurgeDays != _appliedPurgeDays)
+                {
+                    if (_session?.IsActive == true)
+                    {
+                        _captureSettingsPending = true;
+                        MessageBox.Show(this, Tr.T("Control_CaptureSettingsAfterStop"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        ApplyCaptureSettings();
+                    }
+                }
                 UpdateState();
+            }
+        }
+
+        /// <summary>Dossier des captures et délai de purge : appliqués hors session, sans réouvrir l'outil.</summary>
+        private void ApplyCaptureSettings()
+        {
+            _captureSettingsPending = false;
+            if (!string.Equals(_settings.EffectiveCaptureFolder, _captures.Folder, StringComparison.OrdinalIgnoreCase))
+            {
+                _captures = new CaptureStore(_settings.EffectiveCaptureFolder);
+                _engine.Captures = _captures;
+            }
+            PurgeCaptures();
+        }
+
+        private void ApplyPendingCaptureSettings()
+        {
+            if (_captureSettingsPending) ApplyCaptureSettings();
+        }
+
+        private void PurgeCaptures()
+        {
+            _appliedPurgeDays = _settings.CapturePurgeDays;
+            try
+            {
+                var purged = _captures.Purge(_settings.CapturePurgeDays);
+                if (purged > 0) LogInfo($"{purged} capture(s) older than {_settings.CapturePurgeDays} days deleted.");
+            }
+            catch (Exception ex)
+            {
+                LogWarning("Capture purge failed: " + ex.Message);
             }
         }
 

@@ -33,8 +33,13 @@ namespace LPD.XTB.Views
         private readonly Button _replay;
         private readonly Button _export;
         private readonly Button _pipelineInspector;
+        private readonly Button _respondNow;
+        private readonly RichTextBox _stack;
+        private readonly ToolTip _tips = new ToolTip();
         private readonly Timer _refreshTimer;
         private ExecutionRecord _record;
+        private string _shownStack;
+        private List<StackFrameLine> _frames = new List<StackFrameLine>();
         private bool _dirty;
         private int _shownTraces;
         private int _shownCalls;
@@ -45,6 +50,23 @@ namespace LPD.XTB.Views
 
             _header = new Label { Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(2000, 0), Padding = new Padding(4), Font = new Font(Font, FontStyle.Bold) };
             _messages = new TextBox { Dock = DockStyle.Top, Multiline = true, ReadOnly = true, Height = 60, ScrollBars = ScrollBars.Vertical, Visible = false };
+
+            // Pile complète des exceptions techniques (spécification, section 9.5), sous les messages.
+            _stack = new RichTextBox
+            {
+                Dock = DockStyle.Top,
+                Height = 130,
+                ReadOnly = true,
+                WordWrap = false,
+                ScrollBars = RichTextBoxScrollBars.Both,
+                Font = Ui.Mono,
+                BackColor = Ui.ErrorBack,
+                BorderStyle = BorderStyle.FixedSingle,
+                DetectUrls = false,
+                Visible = false
+            };
+            _stack.MouseUp += OnStackClicked;
+            _tips.SetToolTip(_stack, Tr.T("Detail_StackTraceTip"));
 
             _context = new TreeView { Dock = DockStyle.Fill, Font = Ui.Mono };
 
@@ -86,11 +108,15 @@ namespace LPD.XTB.Views
             _export.Click += (s, e) => ExportRequested?.Invoke(this, EventArgs.Empty);
             _pipelineInspector = new Button { Text = Tr.T("Detail_PipelineInspector"), AutoSize = true };
             _pipelineInspector.Click += (s, e) => PipelineInspectorRequested?.Invoke(this, EventArgs.Empty);
+            _respondNow = new Button { Text = Tr.T("Detail_RespondNow"), AutoSize = true, Visible = false, Font = new Font(Font, FontStyle.Bold) };
+            _respondNow.Click += (s, e) => RespondNowRequested?.Invoke(this, _record);
+            _tips.SetToolTip(_respondNow, Tr.T("Detail_RespondNowTip"));
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(2) };
-            buttons.Controls.AddRange(new Control[] { _replay, _export, _pipelineInspector });
+            buttons.Controls.AddRange(new Control[] { _replay, _export, _pipelineInspector, _respondNow });
 
             Controls.Add(_tabs);
+            Controls.Add(_stack);
             Controls.Add(_messages);
             Controls.Add(_header);
             Controls.Add(buttons);
@@ -112,7 +138,15 @@ namespace LPD.XTB.Views
         public event EventHandler ExportRequested;
         public event EventHandler PipelineInspectorRequested;
 
+        /// <summary>« Répondre maintenant (200) » sur une exécution synchrone qui retient l'opération d'origine.</summary>
+        public event EventHandler<ExecutionRecord> RespondNowRequested;
+
         public ExecutionRecord Record => _record;
+
+        /// <summary>Vrai si l'exécution retient encore l'opération d'origine (réglage fidèle, réponse pas encore envoyée).</summary>
+        public static bool CanRespondNow(ExecutionRecord record) =>
+            record != null && record.Source == ExecutionSource.Listen && record.SyncDeadlineUtc.HasValue &&
+            (record.Status == ExecutionStatus.Running || record.Status == ExecutionStatus.Received);
 
         public void Show(ExecutionRecord record)
         {
@@ -127,11 +161,14 @@ namespace LPD.XTB.Views
             _replay.Enabled = enabled && !string.IsNullOrEmpty(record.ExecutedContextJson);
             _export.Enabled = enabled;
             _pipelineInspector.Enabled = enabled;
+            _shownStack = null;
 
             if (record == null)
             {
                 _header.Text = Tr.T("Detail_NoSelection");
                 _messages.Visible = false;
+                _respondNow.Visible = false;
+                ShowStack(null);
                 _context.Nodes.Clear();
                 _target.Items.Clear();
                 _raw.Clear();
@@ -190,7 +227,108 @@ namespace LPD.XTB.Views
             _messages.Text = string.Join(Environment.NewLine, lines);
             _messages.BackColor = r.Status == ExecutionStatus.Exception || r.Status == ExecutionStatus.HostError ? Ui.ErrorBack : Ui.WarningBack;
             _messages.Visible = lines.Count > 0;
+
+            _respondNow.Visible = CanRespondNow(r);
+
+            // Exception métier (InvalidPluginExecutionException) : le message suffit ; sinon, la pile complète.
+            var technical = (r.Status == ExecutionStatus.Exception && !r.IsInvalidPluginExecution) || r.Status == ExecutionStatus.HostError;
+            ShowStack(technical ? r.StackTrace : null);
         }
+
+        #region Pile d'appels
+
+        /// <summary>Ligne de la pile : texte affiché et, si le PDB l'a fournie, la position « fichier:ligne ».</summary>
+        private sealed class StackFrameLine
+        {
+            public string Text;
+            public string Location;
+            public bool IsUserCode;
+        }
+
+        // « at Type.Méthode(...) in C:\chemin\Fichier.cs:line 42 » ; le mot-clé dépend de la langue du runtime (« à … dans …:ligne 42 »).
+        private static readonly System.Text.RegularExpressions.Regex FramePattern = new System.Text.RegularExpressions.Regex(
+            @"^\s*\S+\s+(?<method>[^\s(]+)\(.*?\)(?:\s+\S+\s+(?<file>.+?):\S+\s+(?<line>\d+))?\s*$");
+
+        private static readonly Font MonoBold = new Font(Ui.Mono, FontStyle.Bold);
+
+        private void ShowStack(string stackTrace)
+        {
+            if (string.IsNullOrWhiteSpace(stackTrace))
+            {
+                _shownStack = null;
+                _frames = new List<StackFrameLine>();
+                _stack.Clear();
+                _stack.Visible = false;
+                return;
+            }
+            if (stackTrace == _shownStack && _stack.Visible) return;
+            _shownStack = stackTrace;
+
+            _frames = ParseStack(stackTrace, _record?.PluginTypeName);
+            var userFrame = _frames.FirstOrDefault(f => f.IsUserCode);
+
+            _stack.SuspendLayout();
+            _stack.Clear();
+            foreach (var frame in _frames)
+            {
+                var start = _stack.TextLength;
+                _stack.AppendText(frame.Text + "\n");
+                if (frame != userFrame) continue;
+                _stack.Select(start, frame.Text.Length);
+                _stack.SelectionFont = MonoBold;
+                _stack.SelectionColor = Color.FromArgb(150, 20, 20);
+                _stack.SelectionBackColor = Ui.ChangedBack;
+            }
+            _stack.Select(0, 0);
+            _stack.ResumeLayout();
+            _stack.Visible = true;
+        }
+
+        /// <summary>
+        /// Frames du code de l'utilisateur : celles dont le type partage la racine d'espace de noms de la classe du plugin ;
+        /// à défaut, la première frame avec un fichier source hors System / Microsoft.
+        /// </summary>
+        private static List<StackFrameLine> ParseStack(string stackTrace, string pluginTypeName)
+        {
+            var root = string.IsNullOrEmpty(pluginTypeName) ? null : pluginTypeName.Split('.')[0] + ".";
+            var frames = new List<StackFrameLine>();
+            var methods = new List<string>();
+            foreach (var line in stackTrace.Replace("\r\n", "\n").Split('\n').Where(l => l.Trim().Length > 0))
+            {
+                var frame = new StackFrameLine { Text = line.TrimEnd() };
+                var match = FramePattern.Match(line);
+                var method = match.Success ? match.Groups["method"].Value : null;
+                if (match.Success && match.Groups["file"].Success) frame.Location = match.Groups["file"].Value + ":" + match.Groups["line"].Value;
+                frame.IsUserCode = method != null && root != null && method.StartsWith(root, StringComparison.Ordinal);
+                frames.Add(frame);
+                methods.Add(method);
+            }
+
+            if (!frames.Any(f => f.IsUserCode))
+            {
+                for (var i = 0; i < frames.Count; i++)
+                {
+                    if (frames[i].Location == null || methods[i].StartsWith("System.", StringComparison.Ordinal) ||
+                        methods[i].StartsWith("Microsoft.", StringComparison.Ordinal)) continue;
+                    frames[i].IsUserCode = true;
+                    break;
+                }
+            }
+            return frames;
+        }
+
+        /// <summary>Un clic sur une frame avec fichier copie « fichier:ligne ».</summary>
+        private void OnStackClicked(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left || _stack.SelectionLength > 0) return;
+            var index = _stack.GetLineFromCharIndex(_stack.GetCharIndexFromPosition(e.Location));
+            if (index < 0 || index >= _frames.Count || _frames[index].Location == null) return;
+
+            Clipboard.SetText(_frames[index].Location);
+            _tips.Show(Tr.F("Detail_StackTraceCopied", _frames[index].Location), _stack, e.Location.X + 12, e.Location.Y + 12, 2000);
+        }
+
+        #endregion
 
         private void RefreshLive()
         {
@@ -341,6 +479,13 @@ namespace LPD.XTB.Views
             var stage = Tr.F("Detail_Ctx_Stage", EnumText.Stage(c.Stage), c.Stage, EnumText.Mode(c.Mode));
             if (top && _record.StageSimulated) stage += "   " + Tr.F("Detail_Ctx_StageSimulated", EnumText.Stage(_record.TwinStage), EnumText.Mode(_record.TwinMode));
             nodes.Add(stage);
+
+            // Toujours les deux : step d'origine et jumeau (spécification, section 6), même sans phase simulée.
+            if (top && _record.OriginalStage != 0 && _record.TwinStage != 0)
+            {
+                nodes.Add(Tr.F("Detail_Ctx_OriginalAndTwin", EnumText.Stage(_record.OriginalStage), EnumText.Mode(_record.OriginalMode),
+                    EnumText.Stage(_record.TwinStage), EnumText.Mode(_record.TwinMode)));
+            }
             nodes.Add($"Depth : {c.Depth}");
             nodes.Add($"UserId : {c.UserId}");
             nodes.Add($"InitiatingUserId : {c.InitiatingUserId}" + (top && _record.InitiatingUserName != null ? $" ({_record.InitiatingUserName})" : string.Empty));

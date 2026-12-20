@@ -6,9 +6,9 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <!-- UiHelpers -->
   <data name="Ui_Status_Queued" xml:space="preserve"><value>⏳ En attente</value></data>
-  <data name="Ui_Status_RunningLeft" xml:space="preserve"><value>⏸ En cours · {0:0} s restantes</value></data>
-  <data name="Ui_Status_RunningExceeded" xml:space="preserve"><value>⏸ En cours · 60 s dépassées</value></data>
-  <data name="Ui_Status_RunningElapsed" xml:space="preserve"><value>⏸ En cours · {0:0} s</value></data>
+  <data name="Ui_Status_RunningLeft" xml:space="preserve"><value>▶ En cours · {0:0} s restantes</value></data>
+  <data name="Ui_Status_RunningExceeded" xml:space="preserve"><value>▶ En cours · 60 s dépassées</value></data>
+  <data name="Ui_Status_RunningElapsed" xml:space="preserve"><value>▶ En cours · {0:0} s</value></data>
   <data name="Ui_Status_Running" xml:space="preserve"><value>▶ En cours</value></data>
   <data name="Ui_Status_Success" xml:space="preserve"><value>✓ Succès</value></data>
   <data name="Ui_Status_Blocks" xml:space="preserve"><value>✗ Bloque l'opération</value></data>
@@ -172,4 +172,9 @@
   <data name="Dialog_Users_LoadFailed" xml:space="preserve"><value>Impossible de charger les utilisateurs : {0}</value></data>
   <data name="Dialog_Users_TypeApplication" xml:space="preserve"><value>Utilisateur applicatif</value></data>
   <data name="Dialog_Users_TypeUser" xml:space="preserve"><value>Utilisateur</value></data>
+  <data name="Detail_RespondNow" xml:space="preserve"><value>Répondre maintenant (200)</value></data>
+  <data name="Detail_RespondNowTip" xml:space="preserve"><value>Envoie 200 à Dataverse tout de suite : l'opération d'origine est libérée, l'exécution locale continue (contexte détaché).</value></data>
+  <data name="Detail_StackTraceTip" xml:space="preserve"><value>Cliquez sur une ligne avec un fichier pour copier « fichier:ligne ». La première frame de votre plugin est en gras.</value></data>
+  <data name="Detail_StackTraceCopied" xml:space="preserve"><value>Copié : {0}</value></data>
+  <data name="Detail_Ctx_OriginalAndTwin" xml:space="preserve"><value>Step d'origine : {0} {1} · jumeau : {2} {3}</value></data>
 </root>

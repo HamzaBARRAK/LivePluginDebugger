@@ -6,9 +6,9 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <!-- UiHelpers -->
   <data name="Ui_Status_Queued" xml:space="preserve"><value>⏳ Queued</value></data>
-  <data name="Ui_Status_RunningLeft" xml:space="preserve"><value>⏸ Running · {0:0} s left</value></data>
-  <data name="Ui_Status_RunningExceeded" xml:space="preserve"><value>⏸ Running · 60 s exceeded</value></data>
-  <data name="Ui_Status_RunningElapsed" xml:space="preserve"><value>⏸ Running · {0:0} s</value></data>
+  <data name="Ui_Status_RunningLeft" xml:space="preserve"><value>▶ Running · {0:0} s left</value></data>
+  <data name="Ui_Status_RunningExceeded" xml:space="preserve"><value>▶ Running · 60 s exceeded</value></data>
+  <data name="Ui_Status_RunningElapsed" xml:space="preserve"><value>▶ Running · {0:0} s</value></data>
   <data name="Ui_Status_Running" xml:space="preserve"><value>▶ Running</value></data>
   <data name="Ui_Status_Success" xml:space="preserve"><value>✓ Success</value></data>
   <data name="Ui_Status_Blocks" xml:space="preserve"><value>✗ Blocks the operation</value></data>
@@ -172,4 +172,9 @@
   <data name="Dialog_Users_LoadFailed" xml:space="preserve"><value>Users could not be loaded: {0}</value></data>
   <data name="Dialog_Users_TypeApplication" xml:space="preserve"><value>Application user</value></data>
   <data name="Dialog_Users_TypeUser" xml:space="preserve"><value>User</value></data>
+  <data name="Detail_RespondNow" xml:space="preserve"><value>Respond now (200)</value></data>
+  <data name="Detail_RespondNowTip" xml:space="preserve"><value>Sends 200 to Dataverse now: the original operation is released, the local execution goes on (detached context).</value></data>
+  <data name="Detail_StackTraceTip" xml:space="preserve"><value>Click a line with a file to copy "file:line". The first frame of your plugin is in bold.</value></data>
+  <data name="Detail_StackTraceCopied" xml:space="preserve"><value>Copied: {0}</value></data>
+  <data name="Detail_Ctx_OriginalAndTwin" xml:space="preserve"><value>Original step: {0} {1} · twin: {2} {3}</value></data>
 </root>
