@@ -35,9 +35,21 @@ namespace LPD.PluginHost
         }
 
         /// <summary>Langue de XrmToolBox, transmise par PluginHostClient (variable d'environnement LPD_LANGUAGE = fr | en).</summary>
+        /// <remarks>
+        /// Les messages .NET (exceptions, « à … dans … ligne ») suivent aussi cette langue : culture d'interface seulement,
+        /// la mise en forme des nombres et des dates reste celle de Windows.
+        /// </remarks>
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void ApplyLanguage() =>
-            Tr.SetLanguage(ParseLanguage(Environment.GetEnvironmentVariable(PluginHostClient.LanguageVariable)));
+        private static void ApplyLanguage()
+        {
+            var language = ParseLanguage(Environment.GetEnvironmentVariable(PluginHostClient.LanguageVariable));
+            Tr.SetLanguage(language);
+            if (language == UiLanguage.Auto) return;
+
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(language == UiLanguage.French ? "fr-FR" : "en-US");
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = culture;
+            System.Threading.Thread.CurrentThread.CurrentUICulture = culture;
+        }
 
         internal static UiLanguage ParseLanguage(string value)
         {
