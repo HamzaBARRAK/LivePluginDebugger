@@ -255,6 +255,9 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 Console.WriteLine("Custom API : " + api);
                 Console.WriteLine("Step Custom API : " + EnsureStep(StepPrefix + api, "LPD.DemoPlugins.CustomApiPlugin", api, null, 40));
 
+                // Lectures répétées et ColumnSet(true) : onglets Appels et Frise.
+                Console.WriteLine("Step lectures : " + EnsureStep(StepPrefix + "Update account retrieve loop", "LPD.DemoPlugins.RetrieveLoopPlugin", "Update", "account", 40));
+
                 // Boucle sans fin dans l'hôte local (§ 20.4) ; seulement si l'assembly enregistrée contient la classe.
                 if (_service.RetrieveMultiple(Query("plugintype", "typename", "LPD.DemoPlugins.InfiniteLoopPlugin")).Entities.Any())
                 {
