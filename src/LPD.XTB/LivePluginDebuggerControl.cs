@@ -1023,14 +1023,17 @@ namespace LPD.XTB
 
                     // Entrées du registre dont plus rien n'existe : le fichier local est supprimé.
                     var ids = new HashSet<Guid>(found.Select(f => f.Id));
+                    var running = new HashSet<Guid>();
                     foreach (var entry in _registry.LoadForOrganization(organizationUrl))
                     {
                         if (_session != null && entry.SessionId == _session.Id) continue;
                         var stillThere = (entry.ServiceEndpointId.HasValue && ids.Contains(entry.ServiceEndpointId.Value)) ||
                                          entry.TwinSteps.Any(t => ids.Contains(t.Id));
                         if (!stillThere) _registry.Remove(entry.SessionId);
+                        else if (entry.IsOwnerAlive()) running.Add(entry.SessionId); // autre instance de XrmToolBox sur ce poste
                     }
-                    args.Result = found;
+                    if (_session != null) running.Add(_session.Id);
+                    args.Result = Tuple.Create(found, running);
                 },
                 PostWorkCallBack = args =>
                 {
@@ -1040,8 +1043,10 @@ namespace LPD.XTB
                         return;
                     }
 
-                    var found = (List<OrphanArtifact>)args.Result;
-                    var others = found.Where(f => _session == null || f.SessionId != _session.Id).ToList();
+                    var result = (Tuple<List<OrphanArtifact>, HashSet<Guid>>)args.Result;
+                    var found = result.Item1;
+                    var running = result.Item2;
+                    var others = found.Where(f => !f.SessionId.HasValue || !running.Contains(f.SessionId.Value)).ToList();
                     _statusOrphans.Text = others.Count == 0 ? "0 orphan" : $"⚠ {others.Count} temporary element(s)";
                     _statusOrphans.ForeColor = others.Count == 0 ? Ui.Muted : Color.FromArgb(180, 30, 30);
 
@@ -1053,7 +1058,7 @@ namespace LPD.XTB
                         return;
                     }
 
-                    using (var dialog = new CleanupDialog(found, Environment.MachineName, _session?.Id))
+                    using (var dialog = new CleanupDialog(found, Environment.MachineName, _session?.Id, running))
                     {
                         if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Selected.Count == 0) return;
                         DeleteOrphans(dialog.Selected);

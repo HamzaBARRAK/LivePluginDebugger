@@ -98,6 +98,7 @@ namespace LPD.XTB.Session
                 StartedAt = _identity.StartedAt,
                 Status = SessionStatus.Starting
             };
+            using (var current = System.Diagnostics.Process.GetCurrentProcess()) _entry.SetOwner(current);
         }
 
         public Guid Id => _identity.SessionId;

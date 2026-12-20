@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.Serialization;
@@ -36,9 +37,43 @@ namespace LPD.Core.Session
         [DataMember(Name = "twinSteps")] public List<TwinStepEntry> TwinSteps { get; set; } = new List<TwinStepEntry>();
         [DataMember(Name = "status")] public string Status { get; set; }
 
+        /// <summary>Processus XrmToolBox qui porte la session (PID et heure de démarrage, contre la réutilisation des PID).</summary>
+        [DataMember(Name = "processId")] public int ProcessId { get; set; }
+        [DataMember(Name = "processStartTicks")] public long ProcessStartTicks { get; set; }
+
         [IgnoreDataMember] public string FilePath { get; set; }
 
         public bool IsEmpty => !ServiceEndpointId.HasValue && TwinSteps.Count == 0;
+
+        public void SetOwner(Process owner)
+        {
+            ProcessId = owner.Id;
+            ProcessStartTicks = owner.StartTime.ToUniversalTime().Ticks;
+        }
+
+        /// <summary>
+        /// Vrai si le processus qui porte la session tourne encore : une autre instance de XrmToolBox
+        /// sur ce poste, dont les éléments temporaires ne sont pas des orphelins.
+        /// </summary>
+        public bool IsOwnerAlive()
+        {
+            if (ProcessId == 0) return false; // entrée écrite par une version précédente
+            try
+            {
+                using (var process = Process.GetProcessById(ProcessId))
+                {
+                    return !process.HasExited && process.StartTime.ToUniversalTime().Ticks == ProcessStartTicks;
+                }
+            }
+            catch (ArgumentException)
+            {
+                return false; // aucun processus avec ce PID
+            }
+            catch (Exception)
+            {
+                return true; // processus inaccessible : dans le doute, il est vivant
+            }
+        }
     }
 
     /// <summary>

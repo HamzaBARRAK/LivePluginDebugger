@@ -97,7 +97,7 @@ namespace LPD.XTB.Views
         private readonly string _machine;
         private bool _confirming;
 
-        public CleanupDialog(IEnumerable<OrphanArtifact> artifacts, string machine, Guid? activeSessionId)
+        public CleanupDialog(IEnumerable<OrphanArtifact> artifacts, string machine, Guid? activeSessionId, ICollection<Guid> runningSessionIds)
             : base("Live Plugin Debugger — Clean up temporary elements", new Size(900, 440))
         {
             _machine = machine;
@@ -107,8 +107,11 @@ namespace LPD.XTB.Views
             var now = DateTimeOffset.Now;
             foreach (var artifact in artifacts)
             {
-                var active = activeSessionId.HasValue && artifact.SessionId == activeSessionId;
-                var status = active ? "current session"
+                // Session en cours ici ou dans une autre instance de XrmToolBox sur ce poste : jamais supprimée d'ici.
+                var current = activeSessionId.HasValue && artifact.SessionId == activeSessionId;
+                var active = artifact.SessionId.HasValue && runningSessionIds.Contains(artifact.SessionId.Value);
+                var status = current ? "current session"
+                    : active ? "running in another XrmToolBox"
                     : artifact.IsProbablyOrphan(now) ? "probable orphan (> 24 h)"
                     : artifact.IsFromThisMachine(machine) ? "this machine" : "other machine / user";
 
@@ -160,7 +163,7 @@ namespace LPD.XTB.Views
             var artifact = (OrphanArtifact)_list.Items[e.Index].Tag;
             if (_list.Items[e.Index].ForeColor == Ui.Muted)
             {
-                MessageBox.Show(this, "This element belongs to the current session: stop the session to remove it.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, "This element belongs to a running session: stop that session to remove it.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 e.NewValue = CheckState.Unchecked;
                 return;
             }

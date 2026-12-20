@@ -532,6 +532,31 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public void Session_of_a_running_process_is_not_an_orphan()
+        {
+            // POC du 20/12/2026 : une deuxième instance de XrmToolBox proposait de supprimer la session active de la première.
+            var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var registry = new SessionRegistry(folder);
+                var entry = new SessionRegistryEntry { SessionId = Guid.NewGuid(), OrganizationUrl = "https://contoso-dev.crm4.dynamics.com/" };
+                using (var current = System.Diagnostics.Process.GetCurrentProcess()) entry.SetOwner(current);
+                registry.Save(entry);
+
+                var loaded = registry.LoadAll().Single();
+                Assert.True(loaded.IsOwnerAlive());
+
+                loaded.ProcessStartTicks++; // PID réutilisé par un autre processus
+                Assert.False(loaded.IsOwnerAlive());
+                Assert.False(new SessionRegistryEntry().IsOwnerAlive()); // entrée d'une version précédente
+            }
+            finally
+            {
+                if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
         public void Header_auth_value_is_escaped()
         {
             Assert.Equal("<settings><setting name=\"x-lpd-key\" value=\"a&amp;b\" /></settings>",
