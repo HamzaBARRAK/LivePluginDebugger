@@ -38,9 +38,17 @@ namespace LPD.DemoPlugins
             if (target.Contains("name"))
             {
                 var name = target.GetAttributeValue<string>("name") ?? string.Empty;
+                if (name.IndexOf("CRASH", StringComparison.OrdinalIgnoreCase) >= 0) ThrowUnexpected(context);
                 target["description"] = $"Nom modifié le {DateTime.UtcNow:u} : {name}";
                 tracing.Trace("Description renseignée à partir du nom « {0} ».", name);
             }
+        }
+
+        /// <summary>Erreur technique (non métier) volontaire, pour la pile d'appels de l'outil (section 9.5).</summary>
+        private static void ThrowUnexpected(IPluginExecutionContext context)
+        {
+            Entity missing = context.PostEntityImages.Contains("absente") ? context.PostEntityImages["absente"] : null;
+            missing.Attributes.Clear();
         }
     }
 

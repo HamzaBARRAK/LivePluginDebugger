@@ -23,6 +23,7 @@ namespace LPD.PocDriver
   update-name   Update du compte de test : nom seul
   update-big    Update : nom + texte de 300 000 caractères (contexte d'environ 600 Ko)
   update-max    Update : nom + texte de 1 048 576 caractères (environ 2 Mo)
+  update-crash  Update : nom contenant « CRASH » (AccountPreUpdatePlugin lève une NullReferenceException)
   update-types  Update : nom + entier, double, décimal, montant, booléen, choix, date
   register      Step Delete account (SharedVariablesPlugin, PreOperation, PreImage) et Custom API
                 <préfixe>_LpdEcho avec un step CustomApiPlugin (PostOperation) ;
@@ -78,6 +79,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 {
                     case "setup": driver.Setup(); break;
                     case "update-name": driver.Update(null, args.Length == 3 ? args[2] : null); break;
+                    case "update-crash": driver.UpdateCrash(); break;
                     case "update-big": driver.Update(300000); break;
                     case "update-max": driver.Update(1048576); break;
                     case "update-types": driver.UpdateTypes(); break;
@@ -165,6 +167,21 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     _service.CallerId = Guid.Empty;
                 }
                 Console.WriteLine($"Update envoyé : {account["name"]}" + (user != null ? " au nom de " + user : ""));
+            }
+
+            /// <summary>Nom contenant « CRASH » : AccountPreUpdatePlugin lève une NullReferenceException (dans l'hôte local seulement si le serveur a l'ancienne version).</summary>
+            public void UpdateCrash()
+            {
+                var account = TestAccount("CRASH");
+                try
+                {
+                    _service.Update(account);
+                    Console.WriteLine($"Update envoyé : {account["name"]}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Update refusé par le serveur (plugin à jour sur le serveur) : {ex.Message}");
+                }
             }
 
             public void UpdateTypes()
