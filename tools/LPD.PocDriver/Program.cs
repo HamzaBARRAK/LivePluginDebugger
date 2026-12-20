@@ -93,6 +93,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "create-flow": driver.CreateFlow(); break;
                     case "remove-flow": driver.RemoveFlow(); break;
                     case "flow-info": driver.FlowInfo(); break;
+                    case "remove-reference" when args.Length == 3: driver.RemoveReference(args[2]); break;
                     case "flow-trigger": driver.TriggerFlow(args.Length == 3 ? args[2] : null); break;
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
@@ -575,6 +576,29 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 catch (Exception ex)
                 {
                     Console.WriteLine("  flowrun illisible : " + ex.Message);
+                }
+            }
+
+            /// <summary>
+            /// Supprime une référence de connexion créée aujourd'hui (par le concepteur Power Automate pour le flow de test),
+            /// seulement si aucun flow ne la cite encore.
+            /// </summary>
+            public void RemoveReference(string logicalName)
+            {
+                var query = Query("connectionreference", "connectionreferencelogicalname", logicalName, columns: "createdon");
+                foreach (var reference in _service.RetrieveMultiple(query).Entities)
+                {
+                    var created = reference.GetAttributeValue<DateTime>("createdon").ToLocalTime();
+                    var users = _service.RetrieveMultiple(Query("workflow", "clientdata", "%" + logicalName + "%", ConditionOperator.Like, "name")).Entities;
+                    Console.WriteLine($"{logicalName} créée le {created:g}, citée par {users.Count} flow(s)" +
+                                      (users.Count > 0 ? " : " + string.Join(", ", users.Select(w => w.GetAttributeValue<string>("name"))) : ""));
+                    if (created.Date != DateTime.Today || users.Count > 0)
+                    {
+                        Console.WriteLine("Non supprimée.");
+                        continue;
+                    }
+                    _service.Delete("connectionreference", reference.Id);
+                    Console.WriteLine("Référence de connexion supprimée : " + reference.Id);
                 }
             }
 
