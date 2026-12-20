@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Pipes;
 using System.Threading;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 using LPD.Core.Serialization;
 
 namespace LPD.Core.Pipe
@@ -62,7 +63,7 @@ namespace LPD.Core.Pipe
             Stop();
             _stopping = false;
 
-            if (!File.Exists(_hostPath)) throw new FileNotFoundException("Host process not found.", _hostPath);
+            if (!File.Exists(_hostPath)) throw new FileNotFoundException(Tr.T("Core_HostNotFound"), _hostPath);
 
             var pipeName = "lpd-" + Guid.NewGuid().ToString("N");
             var server = new NamedPipeServerStream(pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
@@ -98,7 +99,7 @@ namespace LPD.Core.Pipe
                     _hello = new TaskCompletionSource<HelloMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
                     _channel = new PipeChannel(server);
                     _channel.MessageReceived += OnMessage;
-                    _channel.Closed += ex => _hello.TrySetException(new IOException("The host process stopped while starting.", ex));
+                    _channel.Closed += ex => _hello.TrySetException(new IOException(Tr.T("Core_HostStoppedWhileStarting"), ex));
                     _channel.Start();
 
                     using (timeout.Token.Register(() => _hello.TrySetCanceled()))
@@ -127,7 +128,7 @@ namespace LPD.Core.Pipe
         private PipeChannel RequireChannel()
         {
             var channel = _channel;
-            if (channel == null || channel.IsClosed) throw new InvalidOperationException("The host process is not running.");
+            if (channel == null || channel.IsClosed) throw new InvalidOperationException(Tr.T("Core_HostNotRunning"));
             return channel;
         }
 

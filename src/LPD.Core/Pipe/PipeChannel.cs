@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 using LPD.Core.Serialization;
 
 namespace LPD.Core.Pipe
@@ -91,7 +92,7 @@ namespace LPD.Core.Pipe
 
         private void Write(PipeMessage message)
         {
-            if (IsClosed) throw new IOException("The channel with the host process is closed.");
+            if (IsClosed) throw new IOException(Tr.T("Core_HostChannelClosed"));
 
             var payload = Encoding.UTF8.GetBytes(Json.Serialize(message));
             var header = BitConverter.GetBytes(payload.Length);
@@ -156,7 +157,7 @@ namespace LPD.Core.Pipe
         {
             if (Interlocked.Exchange(ref _closed, 1) == 1) return;
 
-            var error = new IOException("The channel with the host process is closed.", failure);
+            var error = new IOException(Tr.T("Core_HostChannelClosed"), failure);
             foreach (var pending in _pending.Values) pending.TrySetException(error);
             _pending.Clear();
 

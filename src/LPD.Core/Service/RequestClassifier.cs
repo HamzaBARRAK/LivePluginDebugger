@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using LPD.Core.Localization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.Query;
 
@@ -45,9 +46,9 @@ namespace LPD.Core.Service
             switch (request.RequestName)
             {
                 case "Create":
-                    return Get<Entity>(p, "Target") is Entity c ? $"Create {c.LogicalName} ({c.Attributes.Count} columns)" : "Create";
+                    return Get<Entity>(p, "Target") is Entity c ? $"Create {c.LogicalName} {Tr.F("Core_RequestColumns", c.Attributes.Count)}" : "Create";
                 case "Update":
-                    return Get<Entity>(p, "Target") is Entity u ? $"Update {u.LogicalName} {u.Id} ({u.Attributes.Count} columns)" : "Update";
+                    return Get<Entity>(p, "Target") is Entity u ? $"Update {u.LogicalName} {u.Id} {Tr.F("Core_RequestColumns", u.Attributes.Count)}" : "Update";
                 case "Upsert":
                     return Get<Entity>(p, "Target") is Entity up ? $"Upsert {up.LogicalName}" : "Upsert";
                 case "Delete":
@@ -55,14 +56,14 @@ namespace LPD.Core.Service
                     var target = Get<EntityReference>(p, "Target");
                     var columns = Get<ColumnSet>(p, "ColumnSet");
                     var suffix = request.RequestName == "Retrieve"
-                        ? columns == null ? "" : columns.AllColumns ? " (all columns)" : $" ({columns.Columns.Count} columns)"
+                        ? columns == null ? "" : " " + (columns.AllColumns ? Tr.T("Core_RequestAllColumns") : Tr.F("Core_RequestColumns", columns.Columns.Count))
                         : "";
                     return target != null ? $"{request.RequestName} {target.LogicalName} {target.Id}{suffix}" : request.RequestName;
                 case "RetrieveMultiple":
                     switch (Get<QueryBase>(p, "Query"))
                     {
                         case QueryExpression qe:
-                            return $"RetrieveMultiple {qe.EntityName}{(qe.ColumnSet?.AllColumns == true ? " (all columns)" : "")}";
+                            return $"RetrieveMultiple {qe.EntityName}{(qe.ColumnSet?.AllColumns == true ? " " + Tr.T("Core_RequestAllColumns") : "")}";
                         case QueryByAttribute qa:
                             return $"RetrieveMultiple {qa.EntityName}";
                         case FetchExpression fe:

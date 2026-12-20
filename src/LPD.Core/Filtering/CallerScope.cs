@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using Microsoft.Xrm.Sdk;
 
@@ -51,9 +52,9 @@ namespace LPD.Core.Filtering
         {
             switch (Mode)
             {
-                case CallerScopeMode.All: return "All calls";
-                case CallerScopeMode.Users: return $"Selected users ({Users.Count})";
-                default: return "My calls only";
+                case CallerScopeMode.All: return Tr.T("Scope_AllCalls");
+                case CallerScopeMode.Users: return Tr.F("Scope_SelectedUsers", Users.Count);
+                default: return Tr.T("Scope_MyCalls");
             }
         }
     }
