@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 
 namespace LPD.XTB.Views
@@ -55,7 +56,7 @@ namespace LPD.XTB.Views
 
             if (_record == null)
             {
-                g.DrawString("Select an execution.", Font, Brushes.Gray, Pad, Pad);
+                g.DrawString(Tr.T("Timeline_SelectExecution"),Font, Brushes.Gray, Pad, Pad);
                 return;
             }
 
@@ -79,28 +80,28 @@ namespace LPD.XTB.Views
             y += RowHeight;
 
             DrawRow(g, ref y, _record.PluginTypeName ?? "Plugin", PluginBrush, X(0), X(_record.DurationMs > 0 ? _record.DurationMs : total),
-                $"Execute: {Ui.Duration(_record.DurationMs)} — {Ui.StatusText(_record)}");
+                Tr.F("Timeline_Execute", Ui.Duration(_record.DurationMs), Ui.StatusText(_record)));
 
             foreach (var call in calls)
             {
                 var brush = call.IsFault ? FaultBrush : call.Blocked ? BlockedBrush : call.Replayed ? ReplayedBrush : CallBrush;
                 var label = $"{call.Sequence}. {call.Summary}";
                 var flags = new List<string>();
-                if (call.Blocked) flags.Add("blocked (read-only)");
-                if (call.Replayed) flags.Add("replayed");
-                if (call.IsFault) flags.Add("fault: " + call.FaultMessage);
+                if (call.Blocked) flags.Add(Tr.T("Timeline_Flag_Blocked"));
+                if (call.Replayed) flags.Add(Tr.T("Timeline_Flag_Replayed"));
+                if (call.IsFault) flags.Add(Tr.F("Timeline_Flag_Fault", call.FaultMessage));
                 if (call.AllColumns) flags.Add("ColumnSet(true)");
-                if (repeated.TryGetValue(call.RequestXml ?? string.Empty, out var count)) flags.Add($"identical call ×{count}");
+                if (repeated.TryGetValue(call.RequestXml ?? string.Empty, out var count)) flags.Add(Tr.F("Timeline_Flag_Identical", count));
 
                 DrawRow(g, ref y, label, brush, X(call.OffsetMs), X(call.OffsetMs + call.DurationMs),
-                    $"{label}{Environment.NewLine}at {Ui.Duration(call.OffsetMs)}, {Ui.Duration(call.DurationMs)}" +
+                    label + Environment.NewLine + Tr.F("Timeline_CallAt", Ui.Duration(call.OffsetMs), Ui.Duration(call.DurationMs)) +
                     (flags.Count > 0 ? Environment.NewLine + string.Join(" · ", flags) : string.Empty),
                     warn: call.AllColumns || repeated.ContainsKey(call.RequestXml ?? string.Empty));
             }
 
             if (traces.Count > 0)
             {
-                g.DrawString("Traces", Font, Brushes.Black, Pad, y + 3);
+                g.DrawString(Tr.T("Timeline_Traces"),Font, Brushes.Black, Pad, y + 3);
                 foreach (var trace in traces)
                 {
                     var x = X(trace.OffsetMs);
@@ -112,7 +113,7 @@ namespace LPD.XTB.Views
 
             var legendY = y + 6;
             var legendX = Pad;
-            foreach (var (brush, text) in new[] { (CallBrush, "executed"), (BlockedBrush, "blocked"), (ReplayedBrush, "replayed"), (FaultBrush, "fault"), (Brushes.DarkOrange, "⚠ repeated / all columns") })
+            foreach (var (brush, text) in new[] { (CallBrush, Tr.T("Timeline_Legend_Executed")), (BlockedBrush, Tr.T("Timeline_Legend_Blocked")), (ReplayedBrush, Tr.T("Timeline_Legend_Replayed")), (FaultBrush, Tr.T("Timeline_Legend_Fault")), (Brushes.DarkOrange, Tr.T("Timeline_Legend_Warning")) })
             {
                 g.FillRectangle(brush, legendX, legendY + 4, 10, 10);
                 g.DrawString(text, Font, Brushes.Gray, legendX + 14, legendY + 1);

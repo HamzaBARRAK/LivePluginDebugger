@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- UiHelpers -->
+  <data name="Ui_Status_Queued" xml:space="preserve"><value>⏳ Queued</value></data>
+  <data name="Ui_Status_RunningLeft" xml:space="preserve"><value>⏸ Running · {0:0} s left</value></data>
+  <data name="Ui_Status_RunningExceeded" xml:space="preserve"><value>⏸ Running · 60 s exceeded</value></data>
+  <data name="Ui_Status_RunningElapsed" xml:space="preserve"><value>⏸ Running · {0:0} s</value></data>
+  <data name="Ui_Status_Running" xml:space="preserve"><value>▶ Running</value></data>
+  <data name="Ui_Status_Success" xml:space="preserve"><value>✓ Success</value></data>
+  <data name="Ui_Status_Blocks" xml:space="preserve"><value>✗ Blocks the operation</value></data>
+  <data name="Ui_Status_Exception" xml:space="preserve"><value>✗ Exception</value></data>
+  <data name="Ui_Status_HostError" xml:space="preserve"><value>⚠ Host error</value></data>
+  <data name="Ui_Format_Entity" xml:space="preserve"><value>{0} {1} ({2} columns)</value></data>
+  <!-- ExecutionFeed -->
+  <data name="Feed_Title" xml:space="preserve"><value>Executions</value></data>
+  <data name="Feed_Col_Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Feed_Col_Source" xml:space="preserve"><value>Source</value></data>
+  <data name="Feed_Col_Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Feed_Col_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="Feed_Col_Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Feed_Col_TriggeredBy" xml:space="preserve"><value>Triggered by</value></data>
+  <data name="Feed_Col_Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Feed_Col_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Feed_Ignored" xml:space="preserve"><value>{0} out-of-scope execution(s) ignored</value></data>
+  <data name="Feed_Source_Replay" xml:space="preserve"><value>Replay</value></data>
+  <data name="Feed_Source_Listen" xml:space="preserve"><value>Listen</value></data>
+  <data name="Feed_Badge_SimulatedStage" xml:space="preserve"><value>simulated stage</value></data>
+  <data name="Feed_Badge_Rebuilt" xml:space="preserve"><value>rebuilt &gt; 256 KB</value></data>
+  <data name="Feed_Badge_Warnings" xml:space="preserve"><value>{0} warning(s)</value></data>
+  <!-- TimelineView -->
+  <data name="Timeline_SelectExecution" xml:space="preserve"><value>Select an execution.</value></data>
+  <data name="Timeline_Execute" xml:space="preserve"><value>Execute: {0} — {1}</value></data>
+  <data name="Timeline_Flag_Blocked" xml:space="preserve"><value>blocked (read-only)</value></data>
+  <data name="Timeline_Flag_Replayed" xml:space="preserve"><value>replayed</value></data>
+  <data name="Timeline_Flag_Fault" xml:space="preserve"><value>fault: {0}</value></data>
+  <data name="Timeline_Flag_Identical" xml:space="preserve"><value>identical call ×{0}</value></data>
+  <data name="Timeline_CallAt" xml:space="preserve"><value>at {0}, {1}</value></data>
+  <data name="Timeline_Traces" xml:space="preserve"><value>Traces</value></data>
+  <data name="Timeline_Legend_Executed" xml:space="preserve"><value>executed</value></data>
+  <data name="Timeline_Legend_Blocked" xml:space="preserve"><value>blocked</value></data>
+  <data name="Timeline_Legend_Replayed" xml:space="preserve"><value>replayed</value></data>
+  <data name="Timeline_Legend_Fault" xml:space="preserve"><value>fault</value></data>
+  <data name="Timeline_Legend_Warning" xml:space="preserve"><value>⚠ repeated / all columns</value></data>
+  <!-- ExecutionDetail -->
+  <data name="Detail_Col_Column" xml:space="preserve"><value>Column</value></data>
+  <data name="Detail_Col_Received" xml:space="preserve"><value>Received</value></data>
+  <data name="Detail_Col_After" xml:space="preserve"><value>After execution</value></data>
+  <data name="Detail_Col_At" xml:space="preserve"><value>At</value></data>
+  <data name="Detail_Col_Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Detail_Col_Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Detail_Col_Duration" xml:space="preserve"><value>Duration</value></data>
+  <data name="Detail_Col_Request" xml:space="preserve"><value>Request</value></data>
+  <data name="Detail_Col_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Detail_Tab_Context" xml:space="preserve"><value>Context</value></data>
+  <data name="Detail_Tab_Target" xml:space="preserve"><value>Target</value></data>
+  <data name="Detail_Tab_Tracing" xml:space="preserve"><value>Tracing</value></data>
+  <data name="Detail_Tab_Calls" xml:space="preserve"><value>Service calls</value></data>
+  <data name="Detail_Tab_Timeline" xml:space="preserve"><value>Timeline</value></data>
+  <data name="Detail_Tab_Raw" xml:space="preserve"><value>Raw</value></data>
+  <data name="Detail_Replay" xml:space="preserve"><value>Replay ▾</value></data>
+  <data name="Detail_ReplayFaithful" xml:space="preserve"><value>Faithful — recorded service responses</value></data>
+  <data name="Detail_ReplayCurrentData" xml:space="preserve"><value>On current data — calls executed on the environment</value></data>
+  <data name="Detail_Export" xml:space="preserve"><value>Export…</value></data>
+  <data name="Detail_PipelineInspector" xml:space="preserve"><value>Open in Event Pipeline Inspector</value></data>
+  <data name="Detail_NoSelection" xml:space="preserve"><value>No execution selected.</value></data>
+  <data name="Detail_SourceReplay" xml:space="preserve"><value>Replay ({0})</value></data>
+  <data name="Detail_ModeFaithful" xml:space="preserve"><value>faithful</value></data>
+  <data name="Detail_ModeCurrentData" xml:space="preserve"><value>current data</value></data>
+  <data name="Detail_SourceListen" xml:space="preserve"><value>Listen</value></data>
+  <data name="Detail_PluginBlocks" xml:space="preserve"><value>The plugin blocks the operation: {0}</value></data>
+  <data name="Detail_SimulatedStage" xml:space="preserve"><value>Simulated stage: received at {0} ({1}), presented as {2} ({3}).</value></data>
+  <data name="Detail_Call_Fault" xml:space="preserve"><value>Fault: {0}</value></data>
+  <data name="Detail_Call_Blocked" xml:space="preserve"><value>Blocked (read-only), simulated response</value></data>
+  <data name="Detail_Call_Replayed" xml:space="preserve"><value>Replayed from capture</value></data>
+  <data name="Detail_Call_Identical" xml:space="preserve"><value>identical ×{0}</value></data>
+  <data name="Detail_Call_Note" xml:space="preserve"><value>Note: {0}</value></data>
+  <data name="Detail_Call_FaultCode" xml:space="preserve"><value>Fault {0}: {1}</value></data>
+  <data name="Detail_Section_Request" xml:space="preserve"><value>── Request ──</value></data>
+  <data name="Detail_Section_Response" xml:space="preserve"><value>── Response ──</value></data>
+  <data name="Detail_NoResponse" xml:space="preserve"><value>(none)</value></data>
+  <data name="Detail_More" xml:space="preserve"><value>… {0} more</value></data>
+  <data name="Detail_ContextUnreadable" xml:space="preserve"><value>Context not readable: {0}</value></data>
+  <data name="Detail_Ctx_Table" xml:space="preserve"><value>Table : {0} {1}</value></data>
+  <data name="Detail_Ctx_SecondaryTable" xml:space="preserve"><value>Secondary table : {0}</value></data>
+  <data name="Detail_Ctx_Stage" xml:space="preserve"><value>Stage : {0} ({1}) · {2}</value></data>
+  <data name="Detail_Ctx_StageSimulated" xml:space="preserve"><value>[simulated — twin ran at {0} {1}]</value></data>
+  <data name="Detail_Target_None" xml:space="preserve"><value>(no Entity Target in InputParameters)</value></data>
+  <data name="Detail_Target_NotExecuted" xml:space="preserve"><value>(not executed)</value></data>
+  <data name="Detail_Target_RemovedValue" xml:space="preserve"><value>(removed)</value></data>
+  <data name="Detail_Target_Added" xml:space="preserve"><value>added</value></data>
+  <data name="Detail_Target_Removed" xml:space="preserve"><value>removed</value></data>
+  <data name="Detail_Target_Modified" xml:space="preserve"><value>modified</value></data>
+  <data name="Detail_Target_Unreadable" xml:space="preserve"><value>Not readable: {0}</value></data>
+  <data name="Detail_Section_Headers" xml:space="preserve"><value>── HTTP headers ──</value></data>
+  <data name="Detail_Section_Body" xml:space="preserve"><value>── Body received ──</value></data>
+  <data name="Detail_Section_Presented" xml:space="preserve"><value>── Context presented to the plugin ──</value></data>
+  <data name="Detail_Section_Exception" xml:space="preserve"><value>── Exception ──</value></data>
+  <data name="Detail_Empty" xml:space="preserve"><value>(empty)</value></data>
+  <!-- ConfigurationPanel -->
+  <data name="Config_Title" xml:space="preserve"><value>Plugin classes and registered steps</value></data>
+  <data name="Config_SelectedStep" xml:space="preserve"><value>Selected step</value></data>
+  <data name="Config_Fidelity" xml:space="preserve"><value>Fidelity</value></data>
+  <data name="Config_Fidelity_Comfortable" xml:space="preserve"><value>Comfortable (async, PostOperation, no time limit)</value></data>
+  <data name="Config_Fidelity_Faithful" xml:space="preserve"><value>Faithful (sync, same stage, 60 s limit)</value></data>
+  <data name="Config_Session" xml:space="preserve"><value>Session</value></data>
+  <data name="Config_CallerScope" xml:space="preserve"><value>Caller scope</value></data>
+  <data name="Config_Scope_Mine" xml:space="preserve"><value>My calls only</value></data>
+  <data name="Config_Scope_Users" xml:space="preserve"><value>Selected users</value></data>
+  <data name="Config_Scope_All" xml:space="preserve"><value>All calls</value></data>
+  <data name="Config_UsersButton" xml:space="preserve"><value>Users…</value></data>
+  <data name="Config_ReadOnly" xml:space="preserve"><value>Read-only writes</value></data>
+  <data name="Config_BreakAtStart" xml:space="preserve"><value>Break at start of each execution</value></data>
+  <data name="Config_SimulateStage" xml:space="preserve"><value>Simulate original stage</value></data>
+  <data name="Config_ReadOnly_Tip1" xml:space="preserve"><value>Create, Update, Delete… made by the local plugin are logged with their content but not executed:</value></data>
+  <data name="Config_ReadOnly_Tip2" xml:space="preserve"><value>the server plugin already ran, its effects are not duplicated.</value></data>
+  <data name="Config_BreakAtStart_Tip" xml:space="preserve"><value>The host calls Debugger.Break() just before Execute (Visual Studio must be attached).</value></data>
+  <data name="Config_SimulateStage_Tip1" xml:space="preserve"><value>Comfortable mode receives the context after the operation:</value></data>
+  <data name="Config_SimulateStage_Tip2" xml:space="preserve"><value>present the original Stage and Mode to the plugin.</value></data>
+  <data name="Config_Constructor" xml:space="preserve"><value>Constructor: {0}</value></data>
+  <data name="Config_NoStep" xml:space="preserve"><value>no step in this environment</value></data>
+  <data name="Config_Disabled" xml:space="preserve"><value>(disabled)</value></data>
+  <data name="Config_SelectStep" xml:space="preserve"><value>Select a step to see its details and choose its fidelity.</value></data>
+  <data name="Config_StepSummary" xml:space="preserve"><value>{0} · {1} · rank {2}</value></data>
+  <data name="Config_FilteringAttributes" xml:space="preserve"><value>Filtering attributes: {0}</value></data>
+  <data name="Config_AllAttributes" xml:space="preserve"><value>(all)</value></data>
+  <data name="Config_Images" xml:space="preserve"><value>Images: {0}</value></data>
+  <data name="Config_RunsAs" xml:space="preserve"><value>Runs in the context of user {0}</value></data>
+  <data name="Config_UnsecureConfig" xml:space="preserve"><value>Unsecure configuration: {0}</value></data>
+  <data name="Config_SecureConfigUnreadable" xml:space="preserve"><value>Secure configuration: not readable with your rights (you will be asked for it).</value></data>
+  <data name="Config_SecureConfigRead" xml:space="preserve"><value>Secure configuration: read.</value></data>
+  <data name="Config_Note_NaturallyFaithful" xml:space="preserve"><value>Asynchronous PostOperation step: already faithful in comfortable mode.</value></data>
+  <data name="Config_Note_Faithful" xml:space="preserve"><value>The original operation waits for your breakpoint: it fails after 60 seconds.</value></data>
+  <data name="Config_Note_RankOrder" xml:space="preserve"><value>Rank 1: the twin may run after the original step.</value></data>
+  <data name="Config_Note_Comfortable" xml:space="preserve"><value>Context received after the operation: the Target may contain the changes of Pre plugins.</value></data>
+  <data name="Config_ScopeNote_Mine" xml:space="preserve"><value>Cloud flows and integrations run under their own account: add it in "Selected users" to catch them.</value></data>
+  <data name="Config_ScopeNote_NoUser" xml:space="preserve"><value>No user selected yet.</value></data>
+  <data name="Config_ScopeNote_Users" xml:space="preserve"><value>{0} user(s) selected.</value></data>
+  <data name="Config_ScopeNote_All" xml:space="preserve"><value>Every execution of the chosen steps. With asynchronous twins, each one creates a system job.</value></data>
+  <!-- Dialogs -->
+  <data name="Dialog_Settings_Title" xml:space="preserve"><value>Live Plugin Debugger — Settings</value></data>
+  <data name="Dialog_Cleanup_Title" xml:space="preserve"><value>Live Plugin Debugger — Clean up temporary elements</value></data>
+  <data name="Dialog_Col_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Dialog_Col_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Dialog_Col_Machine" xml:space="preserve"><value>Machine</value></data>
+  <data name="Dialog_Col_User" xml:space="preserve"><value>User</value></data>
+  <data name="Dialog_Col_Started" xml:space="preserve"><value>Started</value></data>
+  <data name="Dialog_Col_Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Dialog_Cleanup_StatusCurrent" xml:space="preserve"><value>current session</value></data>
+  <data name="Dialog_Cleanup_StatusRunningElsewhere" xml:space="preserve"><value>running in another XrmToolBox</value></data>
+  <data name="Dialog_Cleanup_StatusOrphan" xml:space="preserve"><value>probable orphan (&gt; 24 h)</value></data>
+  <data name="Dialog_Cleanup_StatusThisMachine" xml:space="preserve"><value>this machine</value></data>
+  <data name="Dialog_Cleanup_StatusOther" xml:space="preserve"><value>other machine / user</value></data>
+  <data name="Dialog_Cleanup_TypeWebhook" xml:space="preserve"><value>Webhook (service endpoint)</value></data>
+  <data name="Dialog_Cleanup_TypeTwinStep" xml:space="preserve"><value>Twin step</value></data>
+  <data name="Dialog_Cleanup_Intro" xml:space="preserve"><value>Temporary elements created by Live Plugin Debugger were found in this environment. Elements from this machine are selected. Elements from another machine or user may belong to a colleague's running session: they are deleted only if you check them explicitly. Images are removed with their step.</value></data>
+  <data name="Dialog_Cleanup_Delete" xml:space="preserve"><value>Delete selected</value></data>
+  <data name="Dialog_Cleanup_RunningSession" xml:space="preserve"><value>This element belongs to a running session: stop that session to remove it.</value></data>
+  <data name="Dialog_Cleanup_CreatedElsewhere" xml:space="preserve"><value>"{0}" was created on {1} by {2}.</value></data>
+  <data name="Dialog_Cleanup_AnotherMachine" xml:space="preserve"><value>another machine</value></data>
+  <data name="Dialog_Cleanup_AnotherUser" xml:space="preserve"><value>another user</value></data>
+  <data name="Dialog_Cleanup_ConfirmDelete" xml:space="preserve"><value>If that session is still running, deleting it will stop that developer's debugging. Delete it anyway?</value></data>
+  <data name="Dialog_Users_Title" xml:space="preserve"><value>Caller scope — Selected users</value></data>
+  <data name="Dialog_Users_Me" xml:space="preserve"><value>Me</value></data>
+  <data name="Dialog_Users_Loading" xml:space="preserve"><value>Loading users…</value></data>
+  <data name="Dialog_Users_ColDomain" xml:space="preserve"><value>Domain name / application</value></data>
+  <data name="Dialog_Users_Search" xml:space="preserve"><value>Search (users and application users of flows / integrations):</value></data>
+  <data name="Dialog_Users_Count" xml:space="preserve"><value>{0} active users.</value></data>
+  <data name="Dialog_Users_LoadFailed" xml:space="preserve"><value>Users could not be loaded: {0}</value></data>
+  <data name="Dialog_Users_TypeApplication" xml:space="preserve"><value>Application user</value></data>
+  <data name="Dialog_Users_TypeUser" xml:space="preserve"><value>User</value></data>
+</root>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 
 namespace LPD.XTB.Views
@@ -21,8 +22,8 @@ namespace LPD.XTB.Views
         {
             Dock = DockStyle.Fill;
 
-            _list = Ui.DetailsList(("Time", 70), ("Source", 60), ("Message", 90), ("Table", 100), ("Step", 200),
-                ("Triggered by", 140), ("Duration", 70), ("Status", 160));
+            _list = Ui.DetailsList((Tr.T("Feed_Col_Time"), 70), (Tr.T("Feed_Col_Source"), 60), (Tr.T("Feed_Col_Message"), 90), (Tr.T("Feed_Col_Table"), 100), (Tr.T("Feed_Col_Step"), 200),
+                (Tr.T("Feed_Col_TriggeredBy"), 140), (Tr.T("Feed_Col_Duration"), 70), (Tr.T("Feed_Col_Status"), 170));
             _list.ShowItemToolTips = true;
             _list.SelectedIndexChanged += (s, e) => SelectedRecordChanged?.Invoke(this, Selected);
 
@@ -32,7 +33,7 @@ namespace LPD.XTB.Views
             Controls.Add(_ignored);
             Controls.Add(new Label
             {
-                Text = "Executions",
+                Text = Tr.T("Feed_Title"),
                 Dock = DockStyle.Top,
                 AutoSize = true,
                 Font = new Font(Font, FontStyle.Bold),
@@ -93,7 +94,7 @@ namespace LPD.XTB.Views
 
         public void SetIgnored(int count)
         {
-            _ignored.Text = count == 0 ? string.Empty : $"  {count} out-of-scope execution(s) ignored";
+            _ignored.Text = count == 0 ? string.Empty : "  " + Tr.F("Feed_Ignored", count);
         }
 
         public void Clear()
@@ -108,8 +109,8 @@ namespace LPD.XTB.Views
             var subItems = item.SubItems;
             subItems[0].Text = record.ReceivedAtUtc.ToLocalTime().ToString("HH:mm:ss");
             subItems[1].Text = record.Source == ExecutionSource.Replay
-                ? (record.ReplayMode == ReplayMode.Faithful ? "Replay" : "Replay*")
-                : "Listen";
+                ? (record.ReplayMode == ReplayMode.Faithful ? Tr.T("Feed_Source_Replay") : Tr.T("Feed_Source_Replay") + "*")
+                : Tr.T("Feed_Source_Listen");
             subItems[2].Text = record.MessageName;
             subItems[3].Text = record.EntityName;
             subItems[4].Text = record.StepName ?? record.PluginTypeName;
@@ -119,9 +120,9 @@ namespace LPD.XTB.Views
             subItems[7].ForeColor = Ui.StatusColor(record);
 
             var badges = new List<string>();
-            if (record.StageSimulated) badges.Add("simulated stage");
-            if (record.Rebuilt) badges.Add("rebuilt > 256 KB");
-            if (record.Warnings.Count > 0) badges.Add(record.Warnings.Count + " warning(s)");
+            if (record.StageSimulated) badges.Add(Tr.T("Feed_Badge_SimulatedStage"));
+            if (record.Rebuilt) badges.Add(Tr.T("Feed_Badge_Rebuilt"));
+            if (record.Warnings.Count > 0) badges.Add(Tr.F("Feed_Badge_Warnings", record.Warnings.Count));
             item.ToolTipText = badges.Count > 0 ? string.Join(" · ", badges) : null;
         }
 
