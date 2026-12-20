@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using Microsoft.Xrm.Sdk;
 
@@ -59,21 +60,21 @@ namespace LPD.XTB.Views
             switch (record.Status)
             {
                 case ExecutionStatus.Received:
-                    return "⏳ Queued";
+                    return Tr.T("Ui_Status_Queued");
                 case ExecutionStatus.Running:
                     var elapsed = record.StartedAtUtc.HasValue ? (DateTime.UtcNow - record.StartedAtUtc.Value).TotalSeconds : 0;
                     if (record.SyncDeadlineUtc.HasValue)
                     {
                         var left = (record.SyncDeadlineUtc.Value - DateTime.UtcNow).TotalSeconds;
-                        return left > 0 ? $"⏸ Running · {left:0} s left" : "⏸ Running · 60 s exceeded";
+                        return left > 0 ? Tr.F("Ui_Status_RunningLeft", left) : Tr.T("Ui_Status_RunningExceeded");
                     }
-                    return elapsed >= 2 ? $"⏸ Running · {elapsed:0} s" : "▶ Running";
+                    return elapsed >= 2 ? Tr.F("Ui_Status_RunningElapsed", elapsed) : Tr.T("Ui_Status_Running");
                 case ExecutionStatus.Success:
-                    return "✓ Success";
+                    return Tr.T("Ui_Status_Success");
                 case ExecutionStatus.Exception:
-                    return record.IsInvalidPluginExecution ? "✗ Blocks the operation" : "✗ Exception";
+                    return record.IsInvalidPluginExecution ? Tr.T("Ui_Status_Blocks") : Tr.T("Ui_Status_Exception");
                 default:
-                    return "⚠ Host error";
+                    return Tr.T("Ui_Status_HostError");
             }
         }
 
@@ -111,7 +112,7 @@ namespace LPD.XTB.Views
                 case AliasedValue a:
                     return $"{a.EntityLogicalName}.{a.AttributeLogicalName} = {Format(a.Value)}";
                 case Entity e:
-                    return $"{e.LogicalName} {e.Id} ({e.Attributes.Count} columns)";
+                    return Tr.F("Ui_Format_Entity", e.LogicalName, e.Id, e.Attributes.Count);
                 case EntityCollection c:
                     return $"{c.Entities.Count} × {c.EntityName}";
                 case DateTime d:

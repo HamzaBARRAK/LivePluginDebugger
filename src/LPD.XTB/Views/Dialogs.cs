@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using LPD.Core.Localization;
 using LPD.Core.Session;
 using Microsoft.Xrm.Sdk;
 using Label = System.Windows.Forms.Label;
@@ -52,8 +53,8 @@ namespace LPD.XTB.Views
             body.Controls.Add(label);
             Controls.Add(body);
 
-            var ok = DialogButton("OK", DialogResult.OK);
-            var cancel = DialogButton("Cancel", DialogResult.Cancel);
+            var ok = DialogButton(Tr.T("Common_Ok"), DialogResult.OK);
+            var cancel = DialogButton(Tr.T("Common_Cancel"), DialogResult.Cancel);
             AddButtons(cancel, ok);
             AcceptButton = ok;
             CancelButton = cancel;
@@ -71,14 +72,14 @@ namespace LPD.XTB.Views
     /// <summary>Paramètres de l'outil (spécification, section 17).</summary>
     internal sealed class SettingsDialog : ToolDialog
     {
-        public SettingsDialog(ToolSettings settings) : base("Live Plugin Debugger — Settings", new Size(560, 600))
+        public SettingsDialog(ToolSettings settings) : base(Tr.T("Dialog_Settings_Title"), new Size(560, 600))
         {
             Settings = settings.Clone();
             var grid = new PropertyGrid { Dock = DockStyle.Fill, SelectedObject = Settings, ToolbarVisible = false, PropertySort = PropertySort.Categorized };
             Controls.Add(grid);
 
-            var ok = DialogButton("OK", DialogResult.OK);
-            var cancel = DialogButton("Cancel", DialogResult.Cancel);
+            var ok = DialogButton(Tr.T("Common_Ok"), DialogResult.OK);
+            var cancel = DialogButton(Tr.T("Common_Cancel"), DialogResult.Cancel);
             AddButtons(cancel, ok);
             AcceptButton = ok;
             CancelButton = cancel;
@@ -98,10 +99,11 @@ namespace LPD.XTB.Views
         private bool _confirming;
 
         public CleanupDialog(IEnumerable<OrphanArtifact> artifacts, string machine, Guid? activeSessionId, ICollection<Guid> runningSessionIds)
-            : base("Live Plugin Debugger — Clean up temporary elements", new Size(960, 440))
+            : base(Tr.T("Dialog_Cleanup_Title"), new Size(960, 440))
         {
             _machine = machine;
-            _list = Ui.DetailsList(("Type", 140), ("Name", 300), ("Machine", 110), ("User", 170), ("Started", 130), ("Status", 210));
+            _list = Ui.DetailsList((Tr.T("Dialog_Col_Type"), 140), (Tr.T("Dialog_Col_Name"), 300), (Tr.T("Dialog_Col_Machine"), 110), (Tr.T("Dialog_Col_User"), 170),
+                (Tr.T("Dialog_Col_Started"), 130), (Tr.T("Dialog_Col_Status"), 210));
             _list.CheckBoxes = true;
 
             var now = DateTimeOffset.Now;
@@ -110,14 +112,14 @@ namespace LPD.XTB.Views
                 // Session en cours ici ou dans une autre instance de XrmToolBox sur ce poste : jamais supprimée d'ici.
                 var current = activeSessionId.HasValue && artifact.SessionId == activeSessionId;
                 var active = artifact.SessionId.HasValue && runningSessionIds.Contains(artifact.SessionId.Value);
-                var status = current ? "current session"
-                    : active ? "running in another XrmToolBox"
-                    : artifact.IsProbablyOrphan(now) ? "probable orphan (> 24 h)"
-                    : artifact.IsFromThisMachine(machine) ? "this machine" : "other machine / user";
+                var status = current ? Tr.T("Dialog_Cleanup_StatusCurrent")
+                    : active ? Tr.T("Dialog_Cleanup_StatusRunningElsewhere")
+                    : artifact.IsProbablyOrphan(now) ? Tr.T("Dialog_Cleanup_StatusOrphan")
+                    : artifact.IsFromThisMachine(machine) ? Tr.T("Dialog_Cleanup_StatusThisMachine") : Tr.T("Dialog_Cleanup_StatusOther");
 
                 var item = new ListViewItem(new[]
                 {
-                    artifact.LogicalName == "serviceendpoint" ? "Webhook (service endpoint)" : "Twin step",
+                    artifact.LogicalName == "serviceendpoint" ? Tr.T("Dialog_Cleanup_TypeWebhook") : Tr.T("Dialog_Cleanup_TypeTwinStep"),
                     artifact.Name,
                     artifact.Machine,
                     artifact.User,
@@ -140,16 +142,14 @@ namespace LPD.XTB.Views
                 AutoSize = true,
                 MaximumSize = new Size(860, 0),
                 Padding = new Padding(8),
-                Text = "Temporary elements created by Live Plugin Debugger were found in this environment. Elements from this machine are " +
-                       "selected. Elements from another machine or user may belong to a colleague's running session: they are deleted only " +
-                       "if you check them explicitly. Images are removed with their step."
+                Text = Tr.T("Dialog_Cleanup_Intro")
             };
 
             Controls.Add(_list);
             Controls.Add(intro);
 
-            var delete = DialogButton("Delete selected", DialogResult.OK);
-            var close = DialogButton("Close", DialogResult.Cancel);
+            var delete = DialogButton(Tr.T("Dialog_Cleanup_Delete"), DialogResult.OK);
+            var close = DialogButton(Tr.T("Common_Close"), DialogResult.Cancel);
             AddButtons(close, delete);
             CancelButton = close;
         }
@@ -163,7 +163,7 @@ namespace LPD.XTB.Views
             var artifact = (OrphanArtifact)_list.Items[e.Index].Tag;
             if (_list.Items[e.Index].ForeColor == Ui.Muted)
             {
-                MessageBox.Show(this, "This element belongs to a running session: stop that session to remove it.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Tr.T("Dialog_Cleanup_RunningSession"), Text,MessageBoxButtons.OK, MessageBoxIcon.Information);
                 e.NewValue = CheckState.Unchecked;
                 return;
             }
@@ -171,8 +171,8 @@ namespace LPD.XTB.Views
 
             _confirming = true;
             var answer = MessageBox.Show(this,
-                $"\"{artifact.Name}\" was created on {artifact.Machine ?? "another machine"} by {artifact.User ?? "another user"}.\n\n" +
-                "If that session is still running, deleting it will stop that developer's debugging. Delete it anyway?",
+                Tr.F("Dialog_Cleanup_CreatedElsewhere", artifact.Name, artifact.Machine ?? Tr.T("Dialog_Cleanup_AnotherMachine"), artifact.User ?? Tr.T("Dialog_Cleanup_AnotherUser")) +
+                "\n\n" + Tr.T("Dialog_Cleanup_ConfirmDelete"),
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             _confirming = false;
             if (answer != DialogResult.Yes) e.NewValue = CheckState.Unchecked;
@@ -192,7 +192,7 @@ namespace LPD.XTB.Views
         private bool _filling;
 
         public UserPickerDialog(IOrganizationService service, IEnumerable<ScopeUser> selected, Guid currentUserId, string currentUserName)
-            : base("Caller scope — Selected users", new Size(620, 520))
+            : base(Tr.T("Dialog_Users_Title"), new Size(620, 520))
         {
             _service = service;
             var initial = selected.ToList();
@@ -200,13 +200,13 @@ namespace LPD.XTB.Views
             foreach (var user in initial) _known[user.Id] = user;
             if (currentUserId != Guid.Empty && !_known.ContainsKey(currentUserId))
             {
-                _known[currentUserId] = new ScopeUser { Id = currentUserId, Name = currentUserName ?? "Me" };
+                _known[currentUserId] = new ScopeUser { Id = currentUserId, Name = currentUserName ?? Tr.T("Dialog_Users_Me") };
             }
 
             _search = new TextBox { Dock = DockStyle.Top };
             _search.TextChanged += (s, e) => Fill();
-            _status = new Label { Dock = DockStyle.Top, AutoSize = true, ForeColor = Ui.Muted, Padding = new Padding(0, 4, 0, 4), Text = "Loading users…" };
-            _list = Ui.DetailsList(("Name", 260), ("Type", 120), ("Domain name / application", 200));
+            _status = new Label { Dock = DockStyle.Top, AutoSize = true, ForeColor = Ui.Muted, Padding = new Padding(0, 4, 0, 4), Text = Tr.T("Dialog_Users_Loading") };
+            _list = Ui.DetailsList((Tr.T("Dialog_Col_Name"), 260), (Tr.T("Dialog_Col_Type"), 140), (Tr.T("Dialog_Users_ColDomain"), 200));
             _list.CheckBoxes = true;
             _list.ItemChecked += (s, e) =>
             {
@@ -220,11 +220,11 @@ namespace LPD.XTB.Views
             body.Controls.Add(_list);
             body.Controls.Add(_status);
             body.Controls.Add(_search);
-            body.Controls.Add(new Label { Text = "Search (users and application users of flows / integrations):", Dock = DockStyle.Top, AutoSize = true });
+            body.Controls.Add(new Label { Text = Tr.T("Dialog_Users_Search"), Dock = DockStyle.Top, AutoSize = true });
             Controls.Add(body);
 
-            var ok = DialogButton("OK", DialogResult.OK);
-            var cancel = DialogButton("Cancel", DialogResult.Cancel);
+            var ok = DialogButton(Tr.T("Common_Ok"), DialogResult.OK);
+            var cancel = DialogButton(Tr.T("Common_Cancel"), DialogResult.Cancel);
             AddButtons(cancel, ok);
             AcceptButton = ok;
             CancelButton = cancel;
@@ -267,11 +267,11 @@ namespace LPD.XTB.Views
                 });
 
                 foreach (var user in _all) _known[user.Id] = user;
-                _status.Text = $"{_all.Count} active users.";
+                _status.Text = Tr.F("Dialog_Users_Count", _all.Count);
             }
             catch (Exception ex)
             {
-                _status.Text = "Users could not be loaded: " + ex.Message;
+                _status.Text = Tr.F("Dialog_Users_LoadFailed", ex.Message);
                 _all = _known.Values.ToList();
             }
             Fill();
@@ -291,7 +291,7 @@ namespace LPD.XTB.Views
             _list.Items.Clear();
             foreach (var user in users)
             {
-                _list.Items.Add(new ListViewItem(new[] { user.Name, user.IsApplicationUser ? "Application user" : "User", user.Id.ToString() })
+                _list.Items.Add(new ListViewItem(new[] { user.Name, user.IsApplicationUser ? Tr.T("Dialog_Users_TypeApplication") : Tr.T("Dialog_Users_TypeUser"), user.Id.ToString() })
                 {
                     Tag = user,
                     Checked = _selected.Contains(user.Id)

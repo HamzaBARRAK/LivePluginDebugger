@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Windows.Forms;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Serialization;
 using Microsoft.Xrm.Sdk;
@@ -47,13 +48,13 @@ namespace LPD.XTB.Views
 
             _context = new TreeView { Dock = DockStyle.Fill, Font = Ui.Mono };
 
-            _target = Ui.DetailsList(("Column", 160), ("Received", 220), ("After execution", 220), ("", 80));
+            _target = Ui.DetailsList((Tr.T("Detail_Col_Column"), 160), (Tr.T("Detail_Col_Received"), 220), (Tr.T("Detail_Col_After"), 220), ("", 80));
 
-            _traces = Ui.DetailsList(("At", 70), ("Kind", 80), ("Text", 600));
+            _traces = Ui.DetailsList((Tr.T("Detail_Col_At"), 70), (Tr.T("Detail_Col_Kind"), 80), (Tr.T("Detail_Col_Text"), 600));
             _traces.MultiSelect = true;
             _traces.KeyDown += CopySelectedTraces;
 
-            _calls = Ui.DetailsList(("#", 35), ("At", 65), ("Duration", 65), ("Request", 320), ("Result", 260));
+            _calls = Ui.DetailsList(("#", 35), (Tr.T("Detail_Col_At"), 65), (Tr.T("Detail_Col_Duration"), 65), (Tr.T("Detail_Col_Request"), 320), (Tr.T("Detail_Col_Result"), 260));
             _calls.SelectedIndexChanged += (s, e) => ShowCallDetail();
             _callDetail = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Font = Ui.Mono };
             var callsSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
@@ -67,23 +68,23 @@ namespace LPD.XTB.Views
             _raw = new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Font = Ui.Mono };
 
             _tabs = new TabControl { Dock = DockStyle.Fill };
-            AddTab("Context", _context);
-            AddTab("Target", _target);
-            AddTab("Tracing", _traces);
-            AddTab("Service calls", callsSplit);
-            AddTab("Timeline", timelineHost);
-            AddTab("Raw", _raw);
+            AddTab(Tr.T("Detail_Tab_Context"), _context);
+            AddTab(Tr.T("Detail_Tab_Target"), _target);
+            AddTab(Tr.T("Detail_Tab_Tracing"), _traces);
+            AddTab(Tr.T("Detail_Tab_Calls"), callsSplit);
+            AddTab(Tr.T("Detail_Tab_Timeline"), timelineHost);
+            AddTab(Tr.T("Detail_Tab_Raw"), _raw);
             _tabs.SelectedIndexChanged += (s, e) => _dirty = true;
 
-            _replay = new Button { Text = "Replay ▾", AutoSize = true };
+            _replay = new Button { Text = Tr.T("Detail_Replay"), AutoSize = true };
             var replayMenu = new ContextMenuStrip();
-            replayMenu.Items.Add("Faithful — recorded service responses", null, (s, e) => ReplayRequested?.Invoke(this, ReplayMode.Faithful));
-            replayMenu.Items.Add("On current data — calls executed on the environment", null, (s, e) => ReplayRequested?.Invoke(this, ReplayMode.CurrentData));
+            replayMenu.Items.Add(Tr.T("Detail_ReplayFaithful"), null, (s, e) => ReplayRequested?.Invoke(this, ReplayMode.Faithful));
+            replayMenu.Items.Add(Tr.T("Detail_ReplayCurrentData"), null, (s, e) => ReplayRequested?.Invoke(this, ReplayMode.CurrentData));
             _replay.Click += (s, e) => replayMenu.Show(_replay, new Point(0, _replay.Height));
 
-            _export = new Button { Text = "Export…", AutoSize = true };
+            _export = new Button { Text = Tr.T("Detail_Export"), AutoSize = true };
             _export.Click += (s, e) => ExportRequested?.Invoke(this, EventArgs.Empty);
-            _pipelineInspector = new Button { Text = "Open in Event Pipeline Inspector", AutoSize = true };
+            _pipelineInspector = new Button { Text = Tr.T("Detail_PipelineInspector"), AutoSize = true };
             _pipelineInspector.Click += (s, e) => PipelineInspectorRequested?.Invoke(this, EventArgs.Empty);
 
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(2) };
@@ -129,7 +130,7 @@ namespace LPD.XTB.Views
 
             if (record == null)
             {
-                _header.Text = "No execution selected.";
+                _header.Text = Tr.T("Detail_NoSelection");
                 _messages.Visible = false;
                 _context.Nodes.Clear();
                 _target.Items.Clear();
@@ -171,8 +172,8 @@ namespace LPD.XTB.Views
         {
             var r = _record;
             var source = r.Source == ExecutionSource.Replay
-                ? $"Replay ({(r.ReplayMode == ReplayMode.Faithful ? "faithful" : "current data")})"
-                : "Listen";
+                ? Tr.F("Detail_SourceReplay", r.ReplayMode == ReplayMode.Faithful ? Tr.T("Detail_ModeFaithful") : Tr.T("Detail_ModeCurrentData"))
+                : Tr.T("Detail_SourceListen");
             _header.Text = $"{Ui.StatusText(r)} · {r.MessageName} {r.EntityName} · {r.StepName ?? r.PluginTypeName} · {source} · {Ui.Duration(r.DurationMs)}";
             _header.ForeColor = Ui.StatusColor(r);
 
@@ -180,10 +181,10 @@ namespace LPD.XTB.Views
             if (r.Status == ExecutionStatus.Exception || r.Status == ExecutionStatus.HostError)
             {
                 lines.Add(r.IsInvalidPluginExecution
-                    ? "The plugin blocks the operation: " + r.ExceptionMessage
+                    ? Tr.F("Detail_PluginBlocks", r.ExceptionMessage)
                     : $"{r.ExceptionType}: {r.ExceptionMessage}");
             }
-            if (r.StageSimulated) lines.Add($"Simulated stage: received at {EnumText.Stage(r.TwinStage)} ({EnumText.Mode(r.TwinMode)}), presented as {EnumText.Stage(r.OriginalStage)} ({EnumText.Mode(r.OriginalMode)}).");
+            if (r.StageSimulated) lines.Add(Tr.F("Detail_SimulatedStage", EnumText.Stage(r.TwinStage), EnumText.Mode(r.TwinMode), EnumText.Stage(r.OriginalStage), EnumText.Mode(r.OriginalMode)));
             lines.AddRange(r.Warnings.Select(w => "⚠ " + w));
 
             _messages.Text = string.Join(Environment.NewLine, lines);
@@ -216,12 +217,12 @@ namespace LPD.XTB.Views
                 _calls.Items.Clear();
                 foreach (var call in calls)
                 {
-                    var result = call.IsFault ? "Fault: " + call.FaultMessage
-                        : call.Blocked ? "Blocked (read-only), simulated response"
-                        : call.Replayed ? "Replayed from capture"
-                        : "OK";
+                    var result = call.IsFault ? Tr.F("Detail_Call_Fault", call.FaultMessage)
+                        : call.Blocked ? Tr.T("Detail_Call_Blocked")
+                        : call.Replayed ? Tr.T("Detail_Call_Replayed")
+                        : Tr.T("Common_Ok");
                     if (call.AllColumns) result += " · ColumnSet(true)";
-                    if (repeated.TryGetValue(call.RequestXml ?? string.Empty, out var count)) result += $" · identical ×{count}";
+                    if (repeated.TryGetValue(call.RequestXml ?? string.Empty, out var count)) result += " · " + Tr.F("Detail_Call_Identical", count);
 
                     var item = new ListViewItem(new[] { call.Sequence.ToString(), Ui.Duration(call.OffsetMs), Ui.Duration(call.DurationMs), call.Summary, result }) { Tag = call };
                     if (call.IsFault) item.BackColor = Ui.ErrorBack;
@@ -248,13 +249,13 @@ namespace LPD.XTB.Views
             text.AppendLine(call.Summary);
             if (call.CallerId.HasValue) text.AppendLine("CallerId: " + call.CallerId);
             else text.AppendLine("CallerId: SYSTEM (null)");
-            if (!string.IsNullOrEmpty(call.Note)) text.AppendLine("Note: " + call.Note);
+            if (!string.IsNullOrEmpty(call.Note)) text.AppendLine(Tr.F("Detail_Call_Note", call.Note));
             text.AppendLine();
-            text.AppendLine("── Request ──");
+            text.AppendLine(Tr.T("Detail_Section_Request"));
             text.AppendLine(DescribeRequest(call.RequestXml));
             text.AppendLine();
-            text.AppendLine("── Response ──");
-            text.AppendLine(call.IsFault ? $"Fault {call.FaultErrorCode}: {call.FaultMessage}" : DescribeResponse(call.ResponseXml));
+            text.AppendLine(Tr.T("Detail_Section_Response"));
+            text.AppendLine(call.IsFault ? Tr.F("Detail_Call_FaultCode", call.FaultErrorCode, call.FaultMessage) : DescribeResponse(call.ResponseXml));
             _callDetail.Text = text.ToString();
         }
 
@@ -273,7 +274,7 @@ namespace LPD.XTB.Views
 
         private static string DescribeResponse(string xml)
         {
-            if (string.IsNullOrEmpty(xml)) return "(none)";
+            if (string.IsNullOrEmpty(xml)) return Tr.T("Detail_NoResponse");
             try
             {
                 var response = XrmSerializer.DeserializeResponse(xml);
@@ -304,7 +305,7 @@ namespace LPD.XTB.Views
                     break;
                 case EntityCollection collection:
                     for (var i = 0; i < collection.Entities.Count && i < 50; i++) Append(text, $"[{i}]", collection.Entities[i], depth + 1);
-                    if (collection.Entities.Count > 50) text.Append(indent).AppendLine($"  … {collection.Entities.Count - 50} more");
+                    if (collection.Entities.Count > 50) text.Append(indent).AppendLine("  " + Tr.F("Detail_More", collection.Entities.Count - 50));
                     break;
                 case Microsoft.Xrm.Sdk.Query.QueryBase query:
                     text.Append(indent).Append("  ").AppendLine(XrmSerializer.Serialize(query));
@@ -327,7 +328,7 @@ namespace LPD.XTB.Views
             }
             catch (Exception ex)
             {
-                _context.Nodes.Add("Context not readable: " + ex.Message);
+                _context.Nodes.Add(Tr.F("Detail_ContextUnreadable", ex.Message));
             }
             _context.EndUpdate();
         }
@@ -335,10 +336,10 @@ namespace LPD.XTB.Views
         private void AddContextNodes(TreeNodeCollection nodes, RemoteExecutionContext c, bool top)
         {
             nodes.Add($"Message : {c.MessageName}");
-            nodes.Add($"Table : {c.PrimaryEntityName} {c.PrimaryEntityId}");
-            if (!string.IsNullOrEmpty(c.SecondaryEntityName) && c.SecondaryEntityName != "none") nodes.Add($"Secondary table : {c.SecondaryEntityName}");
-            var stage = $"Stage : {EnumText.Stage(c.Stage)} ({c.Stage}) · {EnumText.Mode(c.Mode)}";
-            if (top && _record.StageSimulated) stage += $"   [simulated — twin ran at {EnumText.Stage(_record.TwinStage)} {EnumText.Mode(_record.TwinMode)}]";
+            nodes.Add(Tr.F("Detail_Ctx_Table", c.PrimaryEntityName, c.PrimaryEntityId));
+            if (!string.IsNullOrEmpty(c.SecondaryEntityName) && c.SecondaryEntityName != "none") nodes.Add(Tr.F("Detail_Ctx_SecondaryTable", c.SecondaryEntityName));
+            var stage = Tr.F("Detail_Ctx_Stage", EnumText.Stage(c.Stage), c.Stage, EnumText.Mode(c.Mode));
+            if (top && _record.StageSimulated) stage += "   " + Tr.F("Detail_Ctx_StageSimulated", EnumText.Stage(_record.TwinStage), EnumText.Mode(_record.TwinMode));
             nodes.Add(stage);
             nodes.Add($"Depth : {c.Depth}");
             nodes.Add($"UserId : {c.UserId}");
@@ -378,7 +379,7 @@ namespace LPD.XTB.Views
 
                 if (before == null)
                 {
-                    _target.Items.Add(new ListViewItem(new[] { "(no Entity Target in InputParameters)", "", "", "" }));
+                    _target.Items.Add(new ListViewItem(new[] { Tr.T("Detail_Target_None"), "", "", "" }));
                 }
                 else
                 {
@@ -390,11 +391,12 @@ namespace LPD.XTB.Views
                         var hasAfter = after != null && after.Attributes.TryGetValue(key, out valueAfter);
 
                         var beforeText = hadBefore ? Ui.Format(valueBefore) : "";
-                        var afterText = after == null ? "(not executed)" : hasAfter ? Ui.Format(valueAfter) : "(removed)";
-                        var change = after == null ? "" : !hadBefore ? "added" : !hasAfter ? "removed" : beforeText != afterText ? "modified" : "";
+                        var afterText = after == null ? Tr.T("Detail_Target_NotExecuted") : hasAfter ? Ui.Format(valueAfter) : Tr.T("Detail_Target_RemovedValue");
+                        var added = after != null && !hadBefore;
+                        var change = after == null ? "" : added ? Tr.T("Detail_Target_Added") : !hasAfter ? Tr.T("Detail_Target_Removed") : beforeText != afterText ? Tr.T("Detail_Target_Modified") : "";
 
                         var item = new ListViewItem(new[] { key, beforeText, afterText, change });
-                        if (change == "added") item.BackColor = Ui.AddedBack;
+                        if (added) item.BackColor = Ui.AddedBack;
                         else if (change.Length > 0) item.BackColor = Ui.ChangedBack;
                         _target.Items.Add(item);
                     }
@@ -402,7 +404,7 @@ namespace LPD.XTB.Views
             }
             catch (Exception ex)
             {
-                _target.Items.Add(new ListViewItem(new[] { "Not readable: " + ex.Message, "", "", "" }));
+                _target.Items.Add(new ListViewItem(new[] { Tr.F("Detail_Target_Unreadable", ex.Message), "", "", "" }));
             }
             _target.EndUpdate();
         }
@@ -416,21 +418,21 @@ namespace LPD.XTB.Views
         private void ShowRaw()
         {
             var text = new StringBuilder();
-            text.AppendLine("── HTTP headers ──");
+            text.AppendLine(Tr.T("Detail_Section_Headers"));
             foreach (var header in _record.Headers.OrderBy(h => h.Key)) text.AppendLine($"{header.Key}: {header.Value}");
             text.AppendLine();
-            text.AppendLine("── Body received ──");
+            text.AppendLine(Tr.T("Detail_Section_Body"));
             text.AppendLine(Pretty(_record.ReceivedContextJson));
             if (_record.ExecutedContextJson != null && _record.ExecutedContextJson != _record.ReceivedContextJson)
             {
                 text.AppendLine();
-                text.AppendLine("── Context presented to the plugin ──");
+                text.AppendLine(Tr.T("Detail_Section_Presented"));
                 text.AppendLine(Pretty(_record.ExecutedContextJson));
             }
             if (_record.StackTrace != null)
             {
                 text.AppendLine();
-                text.AppendLine("── Exception ──");
+                text.AppendLine(Tr.T("Detail_Section_Exception"));
                 text.AppendLine(_record.StackTrace);
             }
             _raw.Text = text.ToString();
@@ -438,7 +440,7 @@ namespace LPD.XTB.Views
 
         private static string Pretty(string json)
         {
-            if (string.IsNullOrEmpty(json)) return "(empty)";
+            if (string.IsNullOrEmpty(json)) return Tr.T("Detail_Empty");
             try
             {
                 // Format interne de l'outil : XML DataContract ; corps du webhook : JSON.
