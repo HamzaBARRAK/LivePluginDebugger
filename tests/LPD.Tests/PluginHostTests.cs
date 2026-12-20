@@ -148,7 +148,8 @@ namespace LPD.Tests
             });
 
             Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20))));
-            Assert.True(run.Result.Success, run.Result.Message);
+            var result = await run;
+            Assert.True(result.Success, result.Message);
         }
 
         [Fact]
