@@ -125,7 +125,7 @@ namespace LPD.XTB
             if (message.TargetArgument is string path && File.Exists(path)) LoadAssembly(path);
         }
 
-        #region Interface
+        #region User interface
 
         private void BuildUi()
         {
@@ -333,7 +333,7 @@ namespace LPD.XTB
 
         #endregion
 
-        #region Connexion
+        #region Connection
 
         private void OnLoad(object sender, EventArgs e)
         {
@@ -1204,7 +1204,7 @@ namespace LPD.XTB
 
         #endregion
 
-        #region Nettoyage
+        #region Clean-up
 
         /// <summary>
         /// Looks for temporary items (local registry + Dataverse). On launch, the dialog only appears
@@ -1314,7 +1314,7 @@ namespace LPD.XTB
 
         #endregion
 
-        #region Exécutions, captures et rejeu
+        #region Executions, captures and replay
 
         private void OnExecutionUpdated(ExecutionRecord record)
         {
@@ -1527,7 +1527,7 @@ namespace LPD.XTB
 
         #endregion
 
-        #region Divers
+        #region Miscellaneous
 
         private void ShowSettings()
         {

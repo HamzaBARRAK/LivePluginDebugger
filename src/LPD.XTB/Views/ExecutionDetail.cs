@@ -235,7 +235,7 @@ namespace LPD.XTB.Views
             ShowStack(technical ? r.StackTrace : null);
         }
 
-        #region Pile d'appels
+        #region Call stack
 
         /// <summary>Stack trace line: displayed text and, if the PDB provided it, the "file:line" location.</summary>
         private sealed class StackFrameLine
