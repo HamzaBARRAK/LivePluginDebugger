@@ -731,20 +731,14 @@ namespace LPD.XTB
             if (!_host.IsRunning) return;
             var path = _assemblyPath;
 
-            // TODO merge: PluginHostClient.Kill() — appeler _host.Kill() (sans le délai d'arrêt propre d'une seconde de Stop)
-            // avant le redémarrage ; en attendant, RestartHostAndLoad passe par Stop (qui tue après 1 s).
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.T("Control_KillHost"),
                 Work = (worker, args) =>
                 {
-                    if (string.IsNullOrEmpty(path))
-                    {
-                        _hostLock.Wait();
-                        try { _host.Stop(); }
-                        finally { _hostLock.Release(); }
-                        return;
-                    }
+                    // Sans attendre le verrou : l'exécution bloquée peut le tenir ; Kill() fait échouer les appels en attente.
+                    _host.Kill();
+                    if (string.IsNullOrEmpty(path)) return;
                     args.Result = RestartHostAndLoad(path);
                 },
                 PostWorkCallBack = args =>
@@ -814,8 +808,8 @@ namespace LPD.XTB
             if (_session != null)
             {
                 _session.Scope = scope;
-                // TODO merge: AllCallsCreatesSystemJobs — passage à « Tous les appels » en session (spécification, section 7) :
-                // si _session.AllCallsCreatesSystemJobs : bandeau Warning avec la clé Session_AllCallsSystemJobs.
+                // Passage à « Tous les appels » en session avec des jumeaux asynchrones (spécification, section 7).
+                if (_session.AllCallsCreatesSystemJobs) ShowBanner(Tr.T("Session_AllCallsSystemJobs"), BannerKind.Warning);
             }
             UpdateState();
         }
