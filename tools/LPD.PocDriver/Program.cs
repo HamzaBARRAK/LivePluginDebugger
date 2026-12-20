@@ -541,19 +541,22 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 query.Criteria.AddCondition("fullname", ConditionOperator.Equal, user);
                 query.Criteria.AddCondition("domainname", ConditionOperator.Equal, user);
                 query.Criteria.AddCondition("internalemailaddress", ConditionOperator.Equal, user);
-                return _service.RetrieveMultiple(query).Entities.FirstOrDefault()
-                       ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
+                var local = user.Split('@')[0];
+                query.Criteria.AddCondition("domainname", ConditionOperator.Like, "%" + local + "%");
+                query.Criteria.AddCondition("internalemailaddress", ConditionOperator.Like, "%" + local + "%");
+                query.Criteria.AddCondition("fullname", ConditionOperator.Like, "%" + local + "%");
+                var found = _service.RetrieveMultiple(query).Entities;
+                if (found.Count > 1)
+                {
+                    throw new InvalidOperationException("plusieurs utilisateurs : " + string.Join(", ",
+                        found.Select(u => $"{u.GetAttributeValue<string>("fullname")} <{u.GetAttributeValue<string>("domainname")}>")));
+                }
+                return found.FirstOrDefault() ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
             }
 
             public void CheckPrivileges(string user)
             {
-                var query = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname", "domainname") };
-                query.Criteria.FilterOperator = LogicalOperator.Or;
-                query.Criteria.AddCondition("fullname", ConditionOperator.Equal, user);
-                query.Criteria.AddCondition("domainname", ConditionOperator.Equal, user);
-                var found = _service.RetrieveMultiple(query).Entities.FirstOrDefault()
-                            ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
-
+                var found = FindUser(user);
                 var missing = LPD.Core.Registration.PrivilegeChecker.FindMissing(_service, found.Id);
                 Console.WriteLine($"{found.GetAttributeValue<string>("fullname")} : " + (missing == null
                     ? "vérification impossible"
