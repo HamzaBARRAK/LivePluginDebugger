@@ -673,8 +673,6 @@ Captures are stored in the **Captures folder** setting (by default `%APPDATA%\Ms
 
 Select an execution (live, replayed or imported) and click **Replay ▾**. The replay runs **the DLL currently loaded**, so it is how you check a fix without waiting for a new real execution. It needs the plugin class to exist in the loaded DLL. The replay appears as a new line in the feed with source **Replay** or **Replay\***.
 
-![Replay menu: faithful or on current data](docs/images/replay-menu.png)
-
 | Mode | Service calls | Use it to |
 | --- | --- | --- |
 | **Faithful — recorded service responses** | Answered from the capture, like the Plug-in Profiler. Each call is matched to the first unused recorded call with the same request and parameters, otherwise to the next recorded call of the same type. | Reproduce exactly the same execution, even if the data has changed since, or offline. |
