@@ -872,8 +872,9 @@ namespace LPD.XTB
             var session = new DebugSession(service, _environment, _settings, _engine, _registry, scope);
             session.ExecutionReceived += r => this.InvokeIfNeeded(() => _feed.Add(r));
             session.IgnoredCountChanged += count => this.InvokeIfNeeded(() => _feed.SetIgnored(count));
-            session.Problem += message => this.InvokeIfNeeded(() => OnSessionProblem(message));
-            session.Recovered += message => this.InvokeIfNeeded(() => ShowBanner(message, BannerKind.Info));
+            // UpdateState : la barre d'état reprend l'URL du tunnel, qui change après une reconnexion.
+            session.Problem += message => this.InvokeIfNeeded(() => { OnSessionProblem(message); UpdateState(); });
+            session.Recovered += message => this.InvokeIfNeeded(() => { ShowBanner(message, BannerKind.Info); UpdateState(); });
             session.Log += message => LogInfo(message);
 
             WorkAsync(new WorkAsyncInfo
