@@ -35,7 +35,9 @@ namespace LPD.PocDriver
   call-api      Appelle la Custom API <préfixe>_LpdEcho
   create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
                 renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
-  flow-trigger  Crée le contact « LPD POC » qui déclenche le flow
+  flow-trigger [utilisateur]
+                Crée le contact « LPD POC » qui déclenche le flow, au nom de l'utilisateur si précisé
+                (nom complet, domaine ou e-mail ; emprunt d'identité)
   remove-flow   Supprime le flow, sa référence de connexion et les contacts déclencheurs
   check-privileges <nom ou domaine>
                 Privilèges de session manquants pour un utilisateur (PrivilegeChecker de l'outil)
@@ -90,7 +92,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "inspect": driver.Inspect(); break;
                     case "create-flow": driver.CreateFlow(); break;
                     case "remove-flow": driver.RemoveFlow(); break;
-                    case "flow-trigger": driver.TriggerFlow(); break;
+                    case "flow-trigger": driver.TriggerFlow(args.Length == 3 ? args[2] : null); break;
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
                     case "remove-demo": driver.RemoveDemo(); break;
@@ -509,10 +511,38 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                                   " » > Modifier, choisir la connexion Dataverse, Enregistrer, puis Activer.");
             }
 
-            public void TriggerFlow()
+            /// <summary>
+            /// Crée le contact déclencheur, au nom de <paramref name="user"/> si précisé (emprunt d'identité, CallerId) :
+            /// avec « Exécuter en tant que : utilisateur qui modifie », le flow agit alors dans le contexte de cet utilisateur.
+            /// </summary>
+            public void TriggerFlow(string user = null)
             {
-                var id = _service.Create(new Entity("contact") { ["firstname"] = DateTime.Now.ToString("HH:mm:ss"), ["lastname"] = TestAccountName });
-                Console.WriteLine("Contact créé : " + id);
+                if (user != null)
+                {
+                    var found = FindUser(user);
+                    _service.CallerId = found.Id;
+                    Console.WriteLine($"Au nom de {found.GetAttributeValue<string>("fullname")} ({found.Id})");
+                }
+                try
+                {
+                    var id = _service.Create(new Entity("contact") { ["firstname"] = DateTime.Now.ToString("HH:mm:ss"), ["lastname"] = TestAccountName });
+                    Console.WriteLine("Contact créé : " + id);
+                }
+                finally
+                {
+                    _service.CallerId = Guid.Empty;
+                }
+            }
+
+            private Entity FindUser(string user)
+            {
+                var query = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname", "domainname") };
+                query.Criteria.FilterOperator = LogicalOperator.Or;
+                query.Criteria.AddCondition("fullname", ConditionOperator.Equal, user);
+                query.Criteria.AddCondition("domainname", ConditionOperator.Equal, user);
+                query.Criteria.AddCondition("internalemailaddress", ConditionOperator.Equal, user);
+                return _service.RetrieveMultiple(query).Entities.FirstOrDefault()
+                       ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
             }
 
             public void CheckPrivileges(string user)
