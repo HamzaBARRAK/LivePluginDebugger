@@ -46,13 +46,20 @@ Nothing permanent is installed. When you start a session the tool creates a temp
 
 ## Why this tool
 
-Plugins run on the Dataverse server, in a sandbox you cannot attach a debugger to. The usual workarounds all have a cost:
+Every Dynamics developer who started on-premises remembers it: a plugin misbehaves, you open Visual Studio, attach to `w3wp.exe` or to the Asynchronous Processing Service on the CRM server, put a breakpoint, and the next time a user saves the record, the debugger stops on your line. Real user, real data, real pipeline, step by step.
 
-- **Tracing** (`ITracingService`) tells you what you thought of logging, after the fact, and only if the plugin fails or trace logging is on.
+Then everything moved to the cloud, and that simple gesture disappeared. Dataverse runs your plugin in a sandbox on Microsoft's servers. There is no process to attach to, no remote debugger, no way to stop on a breakpoint while the real operation happens. For years the community has been working around it, one compromise at a time:
+
+- **Tracing** (`ITracingService`) tells you what you thought of logging, after the fact, and only if the plugin fails or trace logging is on. Add a trace, rebuild, register, reproduce, read the log, start again.
 - **The Plug-in Profiler** records an execution and replays it in the Plugin Registration Tool. It needs the profiler solution in the environment, it replaces your step while profiling, and you debug a recording, not the live operation.
 - **Unit tests and fake contexts** never have the exact context a cloud flow or an integration produces: the right `InitiatingUserId`, the images, the shared variables set by other plugins, the depth, the parent context.
+- **"It only fails when the flow runs"**: the bugs that matter most come from cloud flows, integrations, imports and other plugins, exactly the triggers you cannot reproduce from your desk.
 
-Live Plugin Debugger takes a different route. It leaves your registered plugin alone, adds a temporary twin step next to it that forwards the real execution context to your machine, and runs your local build against that context with a debugger attached. You see exactly what the server plugin received, at the moment it received it, whoever triggered the operation.
+Live Plugin Debugger brings the on-premises experience back to Dataverse online: **trigger the operation the way it really happens, and Visual Studio stops on your breakpoint, live, with the real context.**
+
+![Visual Studio stopped on a breakpoint in AccountPreUpdatePlugin.Run, during a real Update of an account in Dataverse online: local variables context, service, tracing and target, call stack through LPD.PluginHost.exe](docs/images/vs-breakpoint.png)
+
+How it gets there, in one paragraph: it leaves your registered plugin alone, adds a temporary twin step next to it that forwards the real execution context to your machine, and runs your local build against that context with a debugger attached. You see exactly what the server plugin received, at the moment it received it, whoever triggered the operation.
 
 | | Plug-in Profiler | Live Plugin Debugger |
 | --- | --- | --- |
@@ -539,6 +546,16 @@ Click **Attach VS** (toolbar or banner). The id of `LPD.PluginHost.exe` is copie
 
 - **Visual Studio**: **Debug › Attach to Process** (Ctrl+Alt+P), filter on the PID, code type **Managed (.NET Framework 4.x)**.
 - **VS Code**: an `attach` configuration of type `clr` (below).
+
+Step by step in Visual Studio:
+
+1. Open your plugin project (or just the source files: Visual Studio can debug with the `.pdb` and the source alone).
+2. **Debug › Attach to Process…** (Ctrl+Alt+P).
+3. Type `LPD` in **Filter processes** and select **LPD.PluginHost.exe** (its id is also in the tool's status bar).
+4. Check that **Attach to** shows **Managed (.NET Framework 4.x)**, or **Automatic** with managed code, then click **Attach**.
+5. Put a breakpoint in your plugin and trigger the operation in Dataverse.
+
+![Visual Studio "Attach to Process" with LPD.PluginHost.exe selected and managed code (.NET 4.x)](docs/images/vs-attach.png)
 
 Attach once per host process. The host keeps its process id for the whole session, until you reload the DLL or kill the host.
 
