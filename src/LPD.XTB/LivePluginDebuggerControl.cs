@@ -1397,20 +1397,27 @@ namespace LPD.XTB
 
         private void ShowSavedCaptures()
         {
-            var loaded = 0;
-            foreach (var file in _captures.List().Take(200).Reverse())
+            // Les 200 dernières captures de l'environnement connecté (toutes si aucun n'est connecté).
+            var organizationUrl = (_environment?.OrganizationUrl ?? string.Empty).TrimEnd('/');
+            var records = new List<ExecutionRecord>();
+            foreach (var file in _captures.List())
             {
+                if (records.Count >= 200) break;
                 try
                 {
-                    _feed.Add(CaptureStore.Read(file));
-                    loaded++;
+                    var record = CaptureStore.Read(file);
+                    if (organizationUrl.Length > 0 &&
+                        !string.Equals((record.OrganizationUrl ?? string.Empty).TrimEnd('/'), organizationUrl, StringComparison.OrdinalIgnoreCase)) continue;
+                    records.Add(record);
                 }
                 catch (Exception)
                 {
                     // Capture illisible ignorée.
                 }
             }
-            if (loaded == 0) MessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // Même ordre qu'avant : de la plus ancienne à la plus récente, la plus récente arrive en tête du flux.
+            for (var i = records.Count - 1; i >= 0; i--) _feed.Add(records[i]);
+            if (records.Count == 0) MessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ExportCapture(ExecutionRecord record)

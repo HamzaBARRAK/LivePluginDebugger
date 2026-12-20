@@ -134,7 +134,7 @@
   <data name="Config_SecureConfigRead" xml:space="preserve"><value>Secure configuration: read.</value></data>
   <data name="Config_Note_NaturallyFaithful" xml:space="preserve"><value>Asynchronous PostOperation step: already faithful in comfortable mode.</value></data>
   <data name="Config_Note_Faithful" xml:space="preserve"><value>The original operation waits for your breakpoint: it fails after 60 seconds.</value></data>
-  <data name="Config_Note_RankOrder" xml:space="preserve"><value>Rank 1: the twin may run after the original step.</value></data>
+  <data name="Config_Note_RankOrder" xml:space="preserve"><value>The original step already has rank {0}: the twin gets the same rank, so it may run after it.</value></data>
   <data name="Config_Note_Comfortable" xml:space="preserve"><value>Context received after the operation: the Target may contain the changes of Pre plugins.</value></data>
   <data name="Config_ScopeNote_Mine" xml:space="preserve"><value>Cloud flows and integrations run under their own account: add it in "Selected users" to catch them.</value></data>
   <data name="Config_ScopeNote_NoUser" xml:space="preserve"><value>No user selected yet.</value></data>

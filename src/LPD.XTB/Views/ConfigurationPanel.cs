@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
@@ -334,7 +334,7 @@ namespace LPD.XTB.Views
             else if (plan.Fidelity == FidelityMode.Faithful)
             {
                 _fidelityNote.Text = Tr.T("Config_Note_Faithful") +
-                                     (plan.RankOrderNotGuaranteed ? Environment.NewLine + Tr.T("Config_Note_RankOrder") : string.Empty);
+                                     (plan.RankOrderNotGuaranteed ? Environment.NewLine + Tr.F("Config_Note_RankOrder", plan.Rank) : string.Empty);
             }
             else if (step.Stage < (int)PipelineStage.PostOperation)
             {

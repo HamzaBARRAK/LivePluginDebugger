@@ -25,4 +25,5 @@
   <data name="Tunnel_ManualName" xml:space="preserve"><value>URL manuelle</value></data>
   <data name="Tunnel_DownloadNotSigned" xml:space="preserve"><value>le fichier téléchargé n'est pas signé par Microsoft ; il a été supprimé.</value></data>
   <data name="Tunnel_ManualUrlNotHttps" xml:space="preserve"><value>L'URL publique doit utiliser HTTPS.</value></data>
+  <data name="Tunnel_ManualUrlPath" xml:space="preserve"><value>L'URL publique doit être la racine du relais (ex. https://relay.contoso.com), sans chemin : le relais transmet tous les chemins au port local du listener.</value></data>
 </root>

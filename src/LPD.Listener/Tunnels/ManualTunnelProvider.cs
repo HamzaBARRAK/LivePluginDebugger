@@ -17,6 +17,8 @@ namespace LPD.Listener.Tunnels
         {
             _url = url ?? throw new ArgumentNullException(nameof(url));
             if (_url.Scheme != Uri.UriSchemeHttps) throw new ArgumentException(Tr.T("Tunnel_ManualUrlNotHttps"), nameof(url));
+            // Le webhook appelle /lpd/<session> à la racine : un préfixe de chemin serait ignoré, la configuration serait fausse.
+            if (_url.AbsolutePath.Trim('/').Length > 0) throw new ArgumentException(Tr.T("Tunnel_ManualUrlPath"), nameof(url));
         }
 
         public string Name => Tr.T("Tunnel_ManualName");

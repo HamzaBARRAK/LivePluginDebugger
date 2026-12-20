@@ -134,7 +134,7 @@
   <data name="Config_SecureConfigRead" xml:space="preserve"><value>Configuration sécurisée : lue.</value></data>
   <data name="Config_Note_NaturallyFaithful" xml:space="preserve"><value>Step PostOperation asynchrone : déjà fidèle en mode confortable.</value></data>
   <data name="Config_Note_Faithful" xml:space="preserve"><value>L'opération d'origine attend votre point d'arrêt : elle échoue au bout de 60 secondes.</value></data>
-  <data name="Config_Note_RankOrder" xml:space="preserve"><value>Rang 1 : le jumeau peut s'exécuter après le step d'origine.</value></data>
+  <data name="Config_Note_RankOrder" xml:space="preserve"><value>Le step d'origine a déjà le rang {0} : le jumeau prend le même rang et peut donc s'exécuter après lui.</value></data>
   <data name="Config_Note_Comfortable" xml:space="preserve"><value>Contexte reçu après l'opération : la Target peut contenir les modifications des plugins Pre.</value></data>
   <data name="Config_ScopeNote_Mine" xml:space="preserve"><value>Les flux cloud et les intégrations s'exécutent sous leur propre compte : ajoutez-le dans « Utilisateurs choisis » pour les capter.</value></data>
   <data name="Config_ScopeNote_NoUser" xml:space="preserve"><value>Aucun utilisateur choisi pour l'instant.</value></data>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
@@ -60,6 +60,7 @@ namespace LPD.XTB.Session
         private readonly IOrganizationService _service;
         private readonly EnvironmentInfo _environment;
         private readonly ToolSettings _settings;
+        private readonly bool _simulateStage; // figé au démarrage : la case est verrouillée pendant la session
         private readonly ExecutionEngine _engine;
         private readonly SessionRegistry _registry;
         private readonly SessionIdentity _identity;
@@ -83,6 +84,7 @@ namespace LPD.XTB.Session
             _attributeTypes = new AttributeTypeCache(service);
             _environment = environment;
             _settings = settings;
+            _simulateStage = settings.SimulateStage;
             _engine = engine;
             _registry = registry;
             _scope = scope;
@@ -466,7 +468,7 @@ namespace LPD.XTB.Session
                 record.Headers[header.Key] = header.Value;
             }
 
-            ContextEnvelope.Prepare(context, twin, _settings.SimulateStage, ContextEnvelope.IsOversize(record.Headers), _service, record);
+            ContextEnvelope.Prepare(context, twin, _simulateStage, ContextEnvelope.IsOversize(record.Headers), _service, record);
             record.ExecutedContextJson = ContextSerializer.Serialize(context);
 
             if (twin.Plan.RankOrderNotGuaranteed)
