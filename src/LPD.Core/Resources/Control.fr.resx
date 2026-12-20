@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Control_CaptureNotSaved" xml:space="preserve"><value>Capture non enregistrée sur le disque : {0}</value></data>
+  <data name="Control_RecentDllsTip" xml:space="preserve"><value>DLL récentes pour cette connexion</value></data>
+  <data name="Control_Browse" xml:space="preserve"><value>Parcourir…</value></data>
+  <data name="Control_Start" xml:space="preserve"><value>▶ Démarrer</value></data>
+  <data name="Control_Stop" xml:space="preserve"><value>■ Arrêter</value></data>
+  <data name="Control_Reload" xml:space="preserve"><value>⟳ Recharger</value></data>
+  <data name="Control_ReloadTip" xml:space="preserve"><value>Recharger la DLL après une compilation (redémarre le processus hôte)</value></data>
+  <data name="Control_AttachVs" xml:space="preserve"><value>Attacher VS</value></data>
+  <data name="Control_AttachVsTip" xml:space="preserve"><value>Copier l'identifiant du processus hôte pour y attacher Visual Studio</value></data>
+  <data name="Control_Captures" xml:space="preserve"><value>Captures</value></data>
+  <data name="Control_OpenCaptureFile" xml:space="preserve"><value>Ouvrir un fichier de capture…</value></data>
+  <data name="Control_ShowSavedCaptures" xml:space="preserve"><value>Afficher les captures enregistrées</value></data>
+  <data name="Control_OpenCapturesFolder" xml:space="preserve"><value>Ouvrir le dossier des captures</value></data>
+  <data name="Control_ClearExecutions" xml:space="preserve"><value>Vider la liste des exécutions</value></data>
+  <data name="Control_DeleteAllCaptures" xml:space="preserve"><value>Supprimer toutes les captures…</value></data>
+  <data name="Control_CleanUp" xml:space="preserve"><value>Nettoyer</value></data>
+  <data name="Control_CleanUpTip" xml:space="preserve"><value>Rechercher et supprimer les éléments temporaires restés dans l'environnement</value></data>
+  <data name="Control_Settings" xml:space="preserve"><value>Paramètres</value></data>
+  <data name="Control_Help" xml:space="preserve"><value>Aide</value></data>
+  <data name="Control_FidelityComfortable" xml:space="preserve"><value>confortable</value></data>
+  <data name="Control_FidelityFaithful" xml:space="preserve"><value>fidèle</value></data>
+  <data name="Control_FidelityMixed" xml:space="preserve"><value>fidélité mixte</value></data>
+  <data name="Control_StatusSessionActive" xml:space="preserve"><value>● Session active · {0} step(s) · {1} · {2}</value></data>
+  <data name="Control_TunnelCopyTip" xml:space="preserve"><value>Cliquer pour copier l'URL du tunnel</value></data>
+  <data name="Control_StatusNoSessionSelected" xml:space="preserve"><value>○ Aucune session · {0} step(s) sélectionné(s)</value></data>
+  <data name="Control_StatusNoSessionLoadDll" xml:space="preserve"><value>○ Aucune session · chargez une DLL</value></data>
+  <data name="Control_StatusHostPid" xml:space="preserve"><value>PID de l'hôte {0}</value></data>
+  <data name="Control_NotConnected" xml:space="preserve"><value>Non connecté</value></data>
+  <data name="Control_Production" xml:space="preserve"><value>PRODUCTION</value></data>
+  <data name="Control_ConnectionChanging" xml:space="preserve"><value>La connexion change : la session de débogage est d'abord arrêtée et ses éléments temporaires supprimés.</value></data>
+  <data name="Control_ReadingEnvironment" xml:space="preserve"><value>Lecture de l'environnement…</value></data>
+  <data name="Control_EnvironmentReadFailed" xml:space="preserve"><value>Impossible de lire l'environnement : {0}</value></data>
+  <data name="Control_UnknownType" xml:space="preserve"><value>type inconnu</value></data>
+  <data name="Control_BrowseTitle" xml:space="preserve"><value>Assembly de plugins à déboguer</value></data>
+  <data name="Control_BrowseFilter" xml:space="preserve"><value>Assembly de plugins (*.dll)|*.dll</value></data>
+  <data name="Control_StopBeforeChangingDll" xml:space="preserve"><value>Arrêtez la session avant de changer de DLL.</value></data>
+  <data name="Control_Loading" xml:space="preserve"><value>Chargement de {0}…</value></data>
+  <data name="Control_DllLoadFailed" xml:space="preserve"><value>Impossible de charger la DLL :
+{0}</value></data>
+  <data name="Control_NoPluginClass" xml:space="preserve"><value>Aucune classe publique implémentant Microsoft.Xrm.Sdk.IPlugin n'a été trouvée dans cette DLL.</value></data>
+  <data name="Control_HostRestarted" xml:space="preserve"><value>Le processus hôte a été redémarré (PID {0}) : rattachez Visual Studio.</value></data>
+  <data name="Control_LookingForSteps" xml:space="preserve"><value>Recherche des steps enregistrés…</value></data>
+  <data name="Control_StepsReadFailed" xml:space="preserve"><value>Impossible de lire les steps : {0}</value></data>
+  <data name="Control_VersionMismatch" xml:space="preserve"><value>La version de la DLL locale ({0}) diffère de celle de l'assembly enregistrée ({1}) : le code local n'est pas le code déployé.</value></data>
+  <data name="Control_Rebuilt" xml:space="preserve"><value>{0} a été recompilée à {1:HH:mm:ss}.</value></data>
+  <data name="Control_ReloadAction" xml:space="preserve"><value>Recharger</value></data>
+  <data name="Control_ReloadBusyConfirm" xml:space="preserve"><value>Une exécution est en cours (peut-être en pause dans Visual Studio). Le rechargement redémarre le processus hôte et l'interrompt. Continuer ?</value></data>
+  <data name="Control_Reloading" xml:space="preserve"><value>Rechargement de {0}…</value></data>
+  <data name="Control_ReloadFailed" xml:space="preserve"><value>Échec du rechargement : {0}</value></data>
+  <data name="Control_Retry" xml:space="preserve"><value>Réessayer</value></data>
+  <data name="Control_Reloaded" xml:space="preserve"><value>DLL rechargée à {0:HH:mm:ss}.</value></data>
+  <data name="Control_ReloadedReattach" xml:space="preserve"><value>DLL rechargée à {0:HH:mm:ss} : rattachez Visual Studio au nouveau processus hôte (PID {1}).</value></data>
+  <data name="Control_HostStopped" xml:space="preserve"><value>Le processus hôte s'est arrêté (plantage, boucle infinie interrompue ou fermeture par Visual Studio). Il redémarre à la prochaine exécution.</value></data>
+  <data name="Control_RestartNow" xml:space="preserve"><value>Redémarrer maintenant</value></data>
+  <data name="Control_HostNotRunning" xml:space="preserve"><value>Le processus hôte n'est pas démarré : chargez d'abord une DLL.</value></data>
+  <data name="Control_AttachInstructions" xml:space="preserve"><value>Processus hôte : LPD.PluginHost.exe, PID {0} (copié dans le presse-papiers).
+
+Visual Studio : Déboguer › Attacher au processus (Ctrl+Alt+P), filtrez sur le PID, type de code « Managé (.NET Framework 4.x) ».
+VS Code : "type": "clr", "request": "attach", "processId": {0}.
+
+Astuce : le paramètre « Lancer le débogueur » permet plutôt de choisir l'instance de Visual Studio à la première exécution.</value></data>
+  <data name="Control_DataWarning" xml:space="preserve"><value>Pendant une session, Dataverse envoie le contexte d'exécution des steps choisis (données des enregistrements comprises) à ce poste, via un tunnel public. Les requêtes sont authentifiées par une clé secrète propre à chaque session, et les captures sont stockées localement.
+
+Vérifiez que c'est acceptable pour les données de cet environnement. Continuer ?</value></data>
+  <data name="Control_SecureConfigTitle" xml:space="preserve"><value>Configuration sécurisée</value></data>
+  <data name="Control_SecureConfigPrompt" xml:space="preserve"><value>La configuration sécurisée de « {0} » n'est pas lisible avec vos droits.
+Saisissez-la pour la transmettre au plugin, ou laissez vide :</value></data>
+  <data name="Control_StartingSession" xml:space="preserve"><value>Démarrage de la session…</value></data>
+  <data name="Control_NoteFaithfulWait" xml:space="preserve"><value>les steps fidèles font attendre l'opération d'origine sur vos points d'arrêt (60 s max)</value></data>
+  <data name="Control_NoteSystemJobs" xml:space="preserve"><value>chaque exécution crée une tâche système (jumeaux asynchrones, tous les appels)</value></data>
+  <data name="Control_SessionActiveBanner" xml:space="preserve"><value>Session active : déclenchez l'opération dans Dataverse. PID de l'hôte {0}</value></data>
+  <data name="Control_ConfirmEnvironment" xml:space="preserve"><value>Environnement : {0} ({1})</value></data>
+  <data name="Control_ConfirmWillCreate" xml:space="preserve"><value>La session va créer 1 service endpoint (webhook), {0} step(s) jumeau(x) et {1} image(s) :</value></data>
+  <data name="Control_ConfirmStepLine" xml:space="preserve"><value>  • {0} → {1} {2}, rang {3} ({4})</value></data>
+  <data name="Control_ConfirmNamedRemoved" xml:space="preserve"><value>Tous sont nommés « [DEBUG-TMP] … » et seront supprimés à l'arrêt de la session.</value></data>
+  <data name="Control_ConfirmProduction" xml:space="preserve"><value>⚠ CECI EST UN ENVIRONNEMENT DE PRODUCTION.</value></data>
+  <data name="Control_ConfirmFaithfulProduction" xml:space="preserve"><value>Les steps fidèles font attendre les opérations des vrais utilisateurs pendant que vous êtes sur un point d'arrêt.</value></data>
+  <data name="Control_ConfirmWarningCanBeDisabled" xml:space="preserve"><value>(Cet avertissement peut être désactivé dans les paramètres.)</value></data>
+  <data name="Control_ConfirmStart" xml:space="preserve"><value>Démarrer la session ?</value></data>
+  <data name="Control_MissingPrivileges" xml:space="preserve"><value>Il manque à votre compte des privilèges nécessaires pour créer les éléments temporaires :
+  {0}
+
+Le rôle Administrateur système les possède ; Personnalisateur de système peut ne pas les avoir (service endpoints, images de step). Rien n'a été créé.</value></data>
+  <data name="Control_CheckingPrivileges" xml:space="preserve"><value>Vérification des privilèges…</value></data>
+  <data name="Control_CheckingDevTunnel" xml:space="preserve"><value>Vérification de la CLI devtunnel…</value></data>
+  <data name="Control_DevTunnelNotFound" xml:space="preserve"><value>La CLI devtunnel est introuvable (PATH ou paramètres). Installez-la : {0}</value></data>
+  <data name="Control_DevTunnelLogin" xml:space="preserve"><value>La CLI devtunnel nécessite une connexion à un compte (Microsoft ou GitHub), une seule fois sur ce poste.
+
+Ouvrir la connexion maintenant ? Démarrez ensuite la session à nouveau.</value></data>
+  <data name="Control_OpenInstallPage" xml:space="preserve"><value>Ouvrir la page d'installation ?</value></data>
+  <data name="Control_StartFailed" xml:space="preserve"><value>La session n'a pas pu démarrer :
+
+{0}
+
+Tout ce qui avait été créé a été supprimé (utilisez Nettoyer en cas de doute).</value></data>
+  <data name="Control_SwitchToComfortable" xml:space="preserve"><value>Passer en confortable</value></data>
+  <data name="Control_SwitchingToComfortable" xml:space="preserve"><value>Passage des jumeaux fidèles en confortable…</value></data>
+  <data name="Control_SwitchFailed" xml:space="preserve"><value>Échec du passage en confortable : {0}</value></data>
+  <data name="Control_SwitchedToComfortable" xml:space="preserve"><value>Jumeaux passés en confortable (asynchrones) : les opérations d'origine ne sont plus bloquées.</value></data>
+  <data name="Control_StoppingSession" xml:space="preserve"><value>Arrêt de la session et suppression des éléments temporaires…</value></data>
+  <data name="Control_StopFailed" xml:space="preserve"><value>Échec de l'arrêt : {0} — utilisez Nettoyer.</value></data>
+  <data name="Control_SessionStopped" xml:space="preserve"><value>Session arrêtée. Éléments supprimés de l'environnement :
+
+{0}
+
+Les captures restent disponibles pour le rejeu.</value></data>
+  <data name="Control_ElementsNotRemoved" xml:space="preserve"><value>{0} élément(s) temporaire(s) n'ont pas pu être supprimé(s).</value></data>
+  <data name="Control_LookingForOrphans" xml:space="preserve"><value>Recherche des éléments temporaires…</value></data>
+  <data name="Control_SearchFailed" xml:space="preserve"><value>Échec de la recherche : {0}</value></data>
+  <data name="Control_NoOrphan" xml:space="preserve"><value>0 orphelin</value></data>
+  <data name="Control_OrphanCount" xml:space="preserve"><value>⚠ {0} élément(s) temporaire(s)</value></data>
+  <data name="Control_NoOrphanFound" xml:space="preserve"><value>Aucun élément temporaire trouvé dans cet environnement.</value></data>
+  <data name="Control_RemovingOrphans" xml:space="preserve"><value>Suppression des éléments temporaires…</value></data>
+  <data name="Control_CleanupFailed" xml:space="preserve"><value>Échec du nettoyage : {0}</value></data>
+  <data name="Control_ReplayNeedsDll" xml:space="preserve"><value>Chargez d'abord la DLL du plugin : le rejeu exécute la compilation en cours.</value></data>
+  <data name="Control_ClassNotInDll" xml:space="preserve"><value>La classe {0} n'est pas dans la DLL chargée.</value></data>
+  <data name="Control_ReplayNeedsConnection" xml:space="preserve"><value>Le rejeu sur les données actuelles nécessite une connexion à l'environnement.</value></data>
+  <data name="Control_UnrecordedCall" xml:space="preserve"><value>Le code fait un appel absent de la capture :
+
+  {0}
+
+Oui : l'exécuter réellement sur l'environnement
+Non : renvoyer une réponse vide
+Annuler : arrêter le rejeu (l'appel lève une exception)</value></data>
+  <data name="Control_FaithfulReplayCaption" xml:space="preserve"><value>{0} — rejeu fidèle</value></data>
+  <data name="Control_CaptureFilter" xml:space="preserve"><value>Capture Live Plugin Debugger (*.lpdcapture)|*.lpdcapture</value></data>
+  <data name="Control_CaptureReadFailed" xml:space="preserve"><value>Impossible de lire {0} : {1}</value></data>
+  <data name="Control_NoSavedCapture" xml:space="preserve"><value>Aucune capture enregistrée.</value></data>
+  <data name="Control_ExportWarning" xml:space="preserve"><value>Une capture contient des données de l'environnement (valeurs des enregistrements, identifiants d'utilisateurs). Ne la partagez que là où c'est acceptable.
+
+Exporter ?</value></data>
+  <data name="Control_ExportFailed" xml:space="preserve"><value>Échec de l'export : {0}</value></data>
+  <data name="Control_DeleteAllConfirm" xml:space="preserve"><value>Supprimer toutes les captures de {0} ?</value></data>
+  <data name="Control_CapturesDeleted" xml:space="preserve"><value>{0} capture(s) supprimée(s).</value></data>
+  <data name="Control_PipelineInspectorMissing" xml:space="preserve"><value>Event Pipeline Inspector ne semble pas installé. Ouvrir la page de la Tool Library de XrmToolBox ?</value></data>
+  <data name="Control_CloseConfirm" xml:space="preserve"><value>Une session de débogage est active. La fermeture l'arrête et supprime ses éléments temporaires de l'environnement.
+
+Fermer ?</value></data>
+</root>

@@ -95,7 +95,7 @@ namespace LPD.XTB
             _engine.SaveFailed += (r, ex) =>
             {
                 LogError($"Capture not saved ({r.MessageName} {r.EntityName}, {r.Source}): {ex}");
-                this.InvokeIfNeeded(() => ShowBanner("Capture not saved to disk: " + ex.Message, BannerKind.Warning));
+                this.InvokeIfNeeded(() => ShowBanner(Tr.F("Control_CaptureNotSaved", ex.Message), BannerKind.Warning));
             };
 
             BuildUi();
@@ -128,40 +128,40 @@ namespace LPD.XTB
 
             var toolbar = new ToolStrip { GripStyle = ToolStripGripStyle.Hidden, ImageScalingSize = new Size(16, 16) };
             toolbar.Items.Add(new ToolStripLabel("DLL"));
-            _assemblyCombo = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 320, ToolTipText = "Recent DLLs for this connection" };
+            _assemblyCombo = new ToolStripComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 320, ToolTipText = Tr.T("Control_RecentDllsTip") };
             _assemblyCombo.ComboBox.DisplayMember = "Display";
             _assemblyCombo.SelectedIndexChanged += (s, e) =>
             {
                 if (_assemblyCombo.SelectedItem is RecentItem item && !string.Equals(item.Path, _assemblyPath, StringComparison.OrdinalIgnoreCase)) LoadAssembly(item.Path);
             };
             toolbar.Items.Add(_assemblyCombo);
-            toolbar.Items.Add(new ToolStripButton("Browse…", null, (s, e) => BrowseAssembly()));
+            toolbar.Items.Add(new ToolStripButton(Tr.T("Control_Browse"), null, (s, e) => BrowseAssembly()));
             toolbar.Items.Add(new ToolStripSeparator());
 
-            _start = new ToolStripButton("▶ Start", null, (s, e) => StartSession()) { Font = new Font(toolbar.Font, FontStyle.Bold), ForeColor = Color.FromArgb(22, 120, 46) };
-            _stop = new ToolStripButton("■ Stop", null, (s, e) => StopSession()) { Font = new Font(toolbar.Font, FontStyle.Bold), ForeColor = Color.FromArgb(180, 30, 30) };
+            _start = new ToolStripButton(Tr.T("Control_Start"), null, (s, e) => StartSession()) { Font = new Font(toolbar.Font, FontStyle.Bold), ForeColor = Color.FromArgb(22, 120, 46) };
+            _stop = new ToolStripButton(Tr.T("Control_Stop"), null, (s, e) => StopSession()) { Font = new Font(toolbar.Font, FontStyle.Bold), ForeColor = Color.FromArgb(180, 30, 30) };
             toolbar.Items.Add(_start);
             toolbar.Items.Add(_stop);
             toolbar.Items.Add(new ToolStripSeparator());
 
-            _reload = new ToolStripButton("⟳ Reload", null, (s, e) => ReloadAssembly()) { ToolTipText = "Reload the DLL after a build (restarts the host process)" };
-            _attach = new ToolStripButton("Attach VS", null, (s, e) => AttachVisualStudio()) { ToolTipText = "Copy the host process id to attach Visual Studio" };
+            _reload = new ToolStripButton(Tr.T("Control_Reload"), null, (s, e) => ReloadAssembly()) { ToolTipText = Tr.T("Control_ReloadTip") };
+            _attach = new ToolStripButton(Tr.T("Control_AttachVs"), null, (s, e) => AttachVisualStudio()) { ToolTipText = Tr.T("Control_AttachVsTip") };
             toolbar.Items.Add(_reload);
             toolbar.Items.Add(_attach);
             toolbar.Items.Add(new ToolStripSeparator());
 
-            var captures = new ToolStripDropDownButton("Captures");
-            captures.DropDownItems.Add("Open capture file…", null, (s, e) => ImportCapture());
-            captures.DropDownItems.Add("Show saved captures", null, (s, e) => ShowSavedCaptures());
-            captures.DropDownItems.Add("Open captures folder", null, (s, e) => OpenFolder(_captures.Folder));
+            var captures = new ToolStripDropDownButton(Tr.T("Control_Captures"));
+            captures.DropDownItems.Add(Tr.T("Control_OpenCaptureFile"), null, (s, e) => ImportCapture());
+            captures.DropDownItems.Add(Tr.T("Control_ShowSavedCaptures"), null, (s, e) => ShowSavedCaptures());
+            captures.DropDownItems.Add(Tr.T("Control_OpenCapturesFolder"), null, (s, e) => OpenFolder(_captures.Folder));
             captures.DropDownItems.Add(new ToolStripSeparator());
-            captures.DropDownItems.Add("Clear executions list", null, (s, e) => _feed.Clear());
-            captures.DropDownItems.Add("Delete all captures…", null, (s, e) => DeleteAllCaptures());
+            captures.DropDownItems.Add(Tr.T("Control_ClearExecutions"), null, (s, e) => _feed.Clear());
+            captures.DropDownItems.Add(Tr.T("Control_DeleteAllCaptures"), null, (s, e) => DeleteAllCaptures());
             toolbar.Items.Add(captures);
 
-            toolbar.Items.Add(new ToolStripButton("Clean up", null, (s, e) => FindOrphans(true)) { ToolTipText = "Find and remove temporary elements left in the environment" });
-            toolbar.Items.Add(new ToolStripButton("Settings", null, (s, e) => ShowSettings()));
-            toolbar.Items.Add(new ToolStripButton("Help", null, (s, e) => OpenUrl(HelpUrl)) { Alignment = ToolStripItemAlignment.Right });
+            toolbar.Items.Add(new ToolStripButton(Tr.T("Control_CleanUp"), null, (s, e) => FindOrphans(true)) { ToolTipText = Tr.T("Control_CleanUpTip") });
+            toolbar.Items.Add(new ToolStripButton(Tr.T("Control_Settings"), null, (s, e) => ShowSettings()));
+            toolbar.Items.Add(new ToolStripButton(Tr.T("Control_Help"), null, (s, e) => OpenUrl(HelpUrl)) { Alignment = ToolStripItemAlignment.Right });
 
             _banner = new Panel { Dock = DockStyle.Top, Height = 30, Visible = false, Padding = new Padding(6, 4, 6, 4) };
             _bannerText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -244,31 +244,31 @@ namespace LPD.XTB
             if (active)
             {
                 var twins = _session.Twins;
-                var fidelity = twins.All(t => t.Plan.Fidelity == FidelityMode.Comfortable) ? "comfortable"
-                    : twins.All(t => t.Plan.Fidelity == FidelityMode.Faithful) ? "faithful" : "mixed fidelity";
-                _statusSession.Text = $"● Session active · {twins.Count} step(s) · {fidelity} · {_session.Scope.Describe()}";
+                var fidelity = twins.All(t => t.Plan.Fidelity == FidelityMode.Comfortable) ? Tr.T("Control_FidelityComfortable")
+                    : twins.All(t => t.Plan.Fidelity == FidelityMode.Faithful) ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityMixed");
+                _statusSession.Text = Tr.F("Control_StatusSessionActive", twins.Count, fidelity, _session.Scope.Describe());
                 _statusSession.ForeColor = Color.FromArgb(22, 120, 46);
                 _statusTunnel.Text = _session.PublicUrl?.ToString() ?? string.Empty;
-                _statusTunnel.ToolTipText = "Click to copy the tunnel URL";
+                _statusTunnel.ToolTipText = Tr.T("Control_TunnelCopyTip");
             }
             else
             {
-                _statusSession.Text = _load?.Success == true ? $"○ No session · {selected.Count} step(s) selected" : "○ No session · load a DLL";
+                _statusSession.Text = _load?.Success == true ? Tr.F("Control_StatusNoSessionSelected", selected.Count) : Tr.T("Control_StatusNoSessionLoadDll");
                 _statusSession.ForeColor = Ui.Muted;
                 _statusTunnel.Text = string.Empty;
             }
 
-            _statusHost.Text = _host.IsRunning ? $"Host PID {_host.ProcessId}" : string.Empty;
+            _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
 
             if (_environment == null)
             {
-                _statusEnvironment.Text = "Not connected";
+                _statusEnvironment.Text = Tr.T("Control_NotConnected");
                 _statusEnvironment.BackColor = Color.Transparent;
                 _statusEnvironment.ForeColor = Ui.Muted;
             }
             else
             {
-                _statusEnvironment.Text = $"{_environment.FriendlyName} · {(_environment.IsProduction ? "PRODUCTION" : _environment.EnvironmentType)}";
+                _statusEnvironment.Text = $"{_environment.FriendlyName} · {(_environment.IsProduction ? Tr.T("Control_Production") : _environment.EnvironmentType)}";
                 _statusEnvironment.BackColor = _environment.IsProduction ? Color.FromArgb(180, 30, 30) : Color.Transparent;
                 _statusEnvironment.ForeColor = _environment.IsProduction ? Color.White : SystemColors.ControlText;
             }
@@ -317,7 +317,7 @@ namespace LPD.XTB
             // La session est liée à l'environnement : on l'arrête (et on nettoie) avant de changer de connexion.
             if (_session?.IsActive == true)
             {
-                MessageBox.Show(this, "The connection is changing: the debugging session is stopped and its temporary elements removed first.",
+                MessageBox.Show(this, Tr.T("Control_ConnectionChanging"),
                     ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 StopSessionBlocking();
             }
@@ -340,13 +340,13 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Reading the environment…",
+                Message = Tr.T("Control_ReadingEnvironment"),
                 Work = (worker, args) => args.Result = ReadEnvironment(service, detail),
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
                     {
-                        ShowBanner("Environment could not be read: " + args.Error.Message, BannerKind.Error);
+                        ShowBanner(Tr.F("Control_EnvironmentReadFailed", args.Error.Message), BannerKind.Error);
                         return;
                     }
 
@@ -376,7 +376,7 @@ namespace LPD.XTB
                 UserName = user.GetAttributeValue<string>("internalemailaddress") ?? user.GetAttributeValue<string>("domainname") ?? user.GetAttributeValue<string>("fullname"),
                 OrganizationUrl = (detail?.WebApplicationUrl ?? detail?.OriginalUrl ?? string.Empty).TrimEnd('/'),
                 FriendlyName = detail?.OrganizationFriendlyName ?? detail?.ConnectionName,
-                EnvironmentType = "unknown type"
+                EnvironmentType = Tr.T("Control_UnknownType")
             };
 
             try
@@ -422,8 +422,8 @@ namespace LPD.XTB
         {
             using (var dialog = new OpenFileDialog
             {
-                Title = "Plugin assembly to debug",
-                Filter = "Plugin assembly (*.dll)|*.dll",
+                Title = Tr.T("Control_BrowseTitle"),
+                Filter = Tr.T("Control_BrowseFilter"),
                 InitialDirectory = string.IsNullOrEmpty(_assemblyPath) ? null : Path.GetDirectoryName(_assemblyPath)
             })
             {
@@ -435,20 +435,20 @@ namespace LPD.XTB
         {
             if (_session?.IsActive == true)
             {
-                MessageBox.Show(this, "Stop the session before changing the DLL.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Tr.T("Control_StopBeforeChangingDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Loading " + Path.GetFileName(path) + "…",
+                Message = Tr.F("Control_Loading", Path.GetFileName(path)),
                 Work = (worker, args) => args.Result = RestartHostAndLoad(path),
                 PostWorkCallBack = args =>
                 {
                     var result = args.Error == null ? (LoadResult)args.Result : null;
                     if (result == null || !result.Success)
                     {
-                        MessageBox.Show(this, "The DLL could not be loaded:\n" + (args.Error?.Message ?? result?.Error), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, Tr.F("Control_DllLoadFailed", args.Error?.Message ?? result?.Error), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
 
@@ -470,7 +470,7 @@ namespace LPD.XTB
 
                     if (_load.PluginTypes.Count == 0)
                     {
-                        ShowBanner("No public class implementing Microsoft.Xrm.Sdk.IPlugin was found in this DLL.", BannerKind.Warning);
+                        ShowBanner(Tr.T("Control_NoPluginClass"), BannerKind.Warning);
                     }
                     else
                     {
@@ -511,7 +511,7 @@ namespace LPD.XTB
                 {
                     _load = result;
                     UpdateState();
-                    ShowBanner($"The host process was restarted (PID {_host.ProcessId}): reattach Visual Studio.", BannerKind.Warning, "Attach VS", AttachVisualStudio);
+                    ShowBanner(Tr.F("Control_HostRestarted", _host.ProcessId), BannerKind.Warning, Tr.T("Control_AttachVs"), AttachVisualStudio);
                 });
             }
             finally
@@ -527,13 +527,13 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Looking for registered steps…",
+                Message = Tr.T("Control_LookingForSteps"),
                 Work = (worker, args) => args.Result = new StepDiscovery(Service).Discover(names),
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
                     {
-                        ShowBanner("Steps could not be read: " + args.Error.Message, BannerKind.Error);
+                        ShowBanner(Tr.F("Control_StepsReadFailed", args.Error.Message), BannerKind.Error);
                         return;
                     }
                     _steps = (List<StepDefinition>)args.Result;
@@ -555,8 +555,7 @@ namespace LPD.XTB
                 .ToList();
             if (mismatches.Count > 0)
             {
-                yield return $"Local DLL version {_load.AssemblyVersion} differs from the registered assembly ({string.Join(", ", mismatches)}): " +
-                             "the local code is not the deployed code.";
+                yield return Tr.F("Control_VersionMismatch", _load.AssemblyVersion, string.Join(", ", mismatches));
             }
         }
 
@@ -591,7 +590,7 @@ namespace LPD.XTB
                     }
                     else
                     {
-                        ShowBanner($"{Path.GetFileName(_assemblyPath)} was rebuilt at {DateTime.Now:HH:mm:ss}.", BannerKind.Info, "Reload", ReloadAssembly);
+                        ShowBanner(Tr.F("Control_Rebuilt", Path.GetFileName(_assemblyPath), DateTime.Now), BannerKind.Info, Tr.T("Control_ReloadAction"), ReloadAssembly);
                     }
                 };
             }
@@ -603,7 +602,7 @@ namespace LPD.XTB
         {
             if (string.IsNullOrEmpty(_assemblyPath)) return;
             if (_engine.IsBusy &&
-                MessageBox.Show(this, "An execution is in progress (maybe paused in Visual Studio). Reloading restarts the host process and aborts it. Continue?",
+                MessageBox.Show(this, Tr.T("Control_ReloadBusyConfirm"),
                     ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             {
                 return;
@@ -614,14 +613,14 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Reloading " + Path.GetFileName(path) + "…",
+                Message = Tr.F("Control_Reloading", Path.GetFileName(path)),
                 Work = (worker, args) => args.Result = RestartHostAndLoad(path),
                 PostWorkCallBack = args =>
                 {
                     var result = args.Error == null ? (LoadResult)args.Result : null;
                     if (result == null || !result.Success)
                     {
-                        ShowBanner("Reload failed: " + (args.Error?.Message ?? result?.Error), BannerKind.Error, "Retry", ReloadAssembly);
+                        ShowBanner(Tr.F("Control_ReloadFailed", args.Error?.Message ?? result?.Error), BannerKind.Error, Tr.T("Control_Retry"), ReloadAssembly);
                         UpdateState();
                         return;
                     }
@@ -632,9 +631,9 @@ namespace LPD.XTB
                     else _configuration.ShowAssembly(_load, _steps, _settings.DefaultFidelity, AssemblyWarnings());
 
                     UpdateState();
-                    if (_settings.LaunchDebugger) ShowBanner($"DLL reloaded at {DateTime.Now:HH:mm:ss}.", BannerKind.Info);
-                    else ShowBanner($"DLL reloaded at {DateTime.Now:HH:mm:ss}: reattach Visual Studio to the new host process (PID {_host.ProcessId}).",
-                        BannerKind.Info, "Attach VS", AttachVisualStudio);
+                    if (_settings.LaunchDebugger) ShowBanner(Tr.F("Control_Reloaded", DateTime.Now), BannerKind.Info);
+                    else ShowBanner(Tr.F("Control_ReloadedReattach", DateTime.Now, _host.ProcessId),
+                        BannerKind.Info, Tr.T("Control_AttachVs"), AttachVisualStudio);
                 }
             });
         }
@@ -643,24 +642,20 @@ namespace LPD.XTB
         {
             if (_closing) return;
             UpdateState();
-            ShowBanner("The host process stopped (crash, infinite loop killed, or closed by Visual Studio). It restarts on the next execution.",
-                BannerKind.Warning, "Restart now", () => Task.Run(EnsureHostReadyAsync));
+            ShowBanner(Tr.T("Control_HostStopped"),
+                BannerKind.Warning, Tr.T("Control_RestartNow"), () => Task.Run(EnsureHostReadyAsync));
         }
 
         private void AttachVisualStudio()
         {
             if (!_host.IsRunning)
             {
-                MessageBox.Show(this, "The host process is not running: load a DLL first.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Tr.T("Control_HostNotRunning"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             Clipboard.SetText(_host.ProcessId.ToString());
-            MessageBox.Show(this,
-                $"Host process: LPD.PluginHost.exe, PID {_host.ProcessId} (copied to the clipboard).\n\n" +
-                "Visual Studio: Debug › Attach to Process (Ctrl+Alt+P), filter on the PID, code type \"Managed (.NET Framework 4.x)\".\n" +
-                "VS Code: \"type\": \"clr\", \"request\": \"attach\", \"processId\": " + _host.ProcessId + ".\n\n" +
-                "Tip: the \"Launch debugger\" setting lets you pick the Visual Studio instance on the first execution instead.",
+            MessageBox.Show(this, Tr.F("Control_AttachInstructions", _host.ProcessId.ToString()),
                 ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -727,10 +722,7 @@ namespace LPD.XTB
 
             if (!_settings.DataWarningAcknowledged)
             {
-                var accept = MessageBox.Show(this,
-                    "During a session, Dataverse sends the execution context of the chosen steps (record data included) through a public " +
-                    "tunnel to this machine. Requests are authenticated with a secret key per session, and captures are stored locally.\n\n" +
-                    "Make sure this is acceptable for the data of this environment. Continue?",
+                var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"),
                     ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                 if (accept != DialogResult.Yes) return;
                 _settings.DataWarningAcknowledged = true;
@@ -740,8 +732,8 @@ namespace LPD.XTB
             // Configuration sécurisée illisible : saisie manuelle masquée.
             foreach (var step in selected.Select(s => s.Step).Where(s => s.SecureConfigurationUnreadable && s.SecureConfiguration == null))
             {
-                step.SecureConfiguration = InputDialog.Ask(this, "Secure configuration",
-                    $"The secure configuration of \"{step.Name}\" cannot be read with your rights.\nType it to pass it to the plugin, or leave empty:",
+                step.SecureConfiguration = InputDialog.Ask(this, Tr.T("Control_SecureConfigTitle"),
+                    Tr.F("Control_SecureConfigPrompt", step.Name),
                     password: true) ?? string.Empty;
             }
 
@@ -758,7 +750,7 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Starting the session…",
+                Message = Tr.T("Control_StartingSession"),
                 IsCancelable = true,
                 Work = (worker, args) =>
                 {
@@ -790,15 +782,15 @@ namespace LPD.XTB
                     UpdateState();
 
                     var notes = new List<string>();
-                    if (session.HasSynchronousTwins) notes.Add("faithful steps make the original operation wait for your breakpoints (60 s max)");
+                    if (session.HasSynchronousTwins) notes.Add(Tr.T("Control_NoteFaithfulWait"));
                     if (session.Scope.Mode == CallerScopeMode.All && session.Twins.Any(t => !t.Plan.IsSynchronous))
                     {
-                        notes.Add("every execution creates a system job (asynchronous twins, all calls)");
+                        notes.Add(Tr.T("Control_NoteSystemJobs"));
                     }
-                    ShowBanner($"Session active: trigger the operation in Dataverse. Host PID {_host.ProcessId}" +
+                    ShowBanner(Tr.F("Control_SessionActiveBanner", _host.ProcessId) +
                                (notes.Count > 0 ? " — " + string.Join("; ", notes) + "." : "."),
                         session.HasSynchronousTwins ? BannerKind.Warning : BannerKind.Info,
-                        _settings.LaunchDebugger ? null : "Attach VS", _settings.LaunchDebugger ? null : (Action)AttachVisualStudio);
+                        _settings.LaunchDebugger ? null : Tr.T("Control_AttachVs"), _settings.LaunchDebugger ? null : (Action)AttachVisualStudio);
                 }
             });
         }
@@ -814,31 +806,32 @@ namespace LPD.XTB
 
             var lines = new List<string>
             {
-                $"Environment: {_environment.FriendlyName} ({_environment.OrganizationUrl})",
+                Tr.F("Control_ConfirmEnvironment", _environment.FriendlyName, _environment.OrganizationUrl),
                 "",
-                $"The session will create 1 service endpoint (webhook), {selected.Count} twin step(s) and {images} image(s):"
+                Tr.F("Control_ConfirmWillCreate", selected.Count, images)
             };
             foreach (var s in selected)
             {
                 var plan = TwinStepCalculator.Compute(s.Step, s.Fidelity);
-                lines.Add($"  • {s.Step.Name} → {EnumText.Stage(plan.Stage)} {EnumText.Mode(plan.Mode)}, rank {plan.Rank} ({s.Fidelity.ToString().ToLowerInvariant()})");
+                var fidelity = s.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
+                lines.Add(Tr.F("Control_ConfirmStepLine", s.Step.Name, EnumText.Stage(plan.Stage), EnumText.Mode(plan.Mode), plan.Rank, fidelity));
             }
             lines.Add("");
-            lines.Add("All of them are named \"[DEBUG-TMP] …\" and removed when you stop the session.");
+            lines.Add(Tr.T("Control_ConfirmNamedRemoved"));
 
             var production = _environment.IsProduction && _settings.ProductionWarning;
             if (production)
             {
-                lines.Insert(0, "⚠ THIS IS A PRODUCTION ENVIRONMENT.");
+                lines.Insert(0, Tr.T("Control_ConfirmProduction"));
                 lines.Insert(1, "");
                 if (selected.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous))
                 {
-                    lines.Add("Faithful steps make real users' operations wait while you are on a breakpoint.");
+                    lines.Add(Tr.T("Control_ConfirmFaithfulProduction"));
                 }
-                lines.Add("(This warning can be disabled in the settings.)");
+                lines.Add(Tr.T("Control_ConfirmWarningCanBeDisabled"));
             }
             lines.Add("");
-            lines.Add("Start the session?");
+            lines.Add(Tr.T("Control_ConfirmStart"));
 
             return MessageBox.Show(this, string.Join(Environment.NewLine, lines), ToolName, MessageBoxButtons.YesNo,
                 production ? MessageBoxIcon.Warning : MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -857,23 +850,22 @@ namespace LPD.XTB
         private sealed class MissingPrivilegesException : Exception
         {
             public MissingPrivilegesException(IEnumerable<string> privileges)
-                : base("Your account is missing privileges needed to create the temporary elements:\n  " + string.Join("\n  ", privileges) +
-                       "\n\nSystem Administrator has them; System Customizer may not (service endpoints, step images). Nothing was created.")
+                : base(Tr.F("Control_MissingPrivileges", string.Join("\n  ", privileges)))
             {
             }
         }
 
         private void PreflightChecks(IOrganizationService service, BackgroundWorker worker)
         {
-            worker.ReportProgress(0, "Checking privileges…");
+            worker.ReportProgress(0, Tr.T("Control_CheckingPrivileges"));
             var missing = PrivilegeChecker.FindMissing(service, _environment.UserId);
             if (missing != null && missing.Count > 0) throw new MissingPrivilegesException(missing);
 
             if (_settings.TunnelType != TunnelKind.DevTunnels) return;
 
-            worker.ReportProgress(0, "Checking the devtunnel CLI…");
+            worker.ReportProgress(0, Tr.T("Control_CheckingDevTunnel"));
             var executable = DevTunnelProvider.FindExecutable(_settings.DevTunnelPath)
-                             ?? throw new FileNotFoundException("The devtunnel CLI was not found (PATH or settings). Install it: " + DevTunnelProvider.InstallUrl);
+                             ?? throw new FileNotFoundException(Tr.F("Control_DevTunnelNotFound", DevTunnelProvider.InstallUrl));
             var loggedIn = new DevTunnelProvider(executable).IsLoggedInAsync(CancellationToken.None).GetAwaiter().GetResult();
             if (!loggedIn) throw new DevTunnelLoginRequiredException(executable);
         }
@@ -883,22 +875,20 @@ namespace LPD.XTB
             switch (error)
             {
                 case DevTunnelLoginRequiredException login:
-                    if (MessageBox.Show(this,
-                            "The devtunnel CLI needs a signed-in account (Microsoft or GitHub) once on this machine.\n\nOpen the sign-in now? Start the session again afterwards.",
+                    if (MessageBox.Show(this, Tr.T("Control_DevTunnelLogin"),
                             ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     {
                         new DevTunnelProvider(login.Executable).StartLogin();
                     }
                     break;
                 case FileNotFoundException notFound when notFound.Message.Contains("devtunnel"):
-                    if (MessageBox.Show(this, notFound.Message + "\n\nOpen the installation page?", ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                    if (MessageBox.Show(this, notFound.Message + "\n\n" + Tr.T("Control_OpenInstallPage"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     {
                         OpenUrl(DevTunnelProvider.InstallUrl);
                     }
                     break;
                 default:
-                    MessageBox.Show(this, "The session could not start:\n\n" + error.Message +
-                                          "\n\nWhatever was created has been removed (use Clean up if in doubt).",
+                    MessageBox.Show(this, Tr.F("Control_StartFailed", error.Message),
                         ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     break;
             }
@@ -908,7 +898,7 @@ namespace LPD.XTB
         {
             if (_session?.HasSynchronousTwins == true)
             {
-                ShowBanner(message, BannerKind.Error, "Switch to comfortable", SwitchToComfortable);
+                ShowBanner(message, BannerKind.Error, Tr.T("Control_SwitchToComfortable"), SwitchToComfortable);
             }
             else
             {
@@ -922,12 +912,12 @@ namespace LPD.XTB
             if (session == null) return;
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Switching faithful twins to comfortable…",
+                Message = Tr.T("Control_SwitchingToComfortable"),
                 Work = (worker, args) => session.SwitchToComfortable(),
                 PostWorkCallBack = args =>
                 {
-                    if (args.Error != null) ShowBanner("Switch failed: " + args.Error.Message, BannerKind.Error);
-                    else ShowBanner("Twins switched to comfortable (asynchronous): original operations are no longer blocked.", BannerKind.Info);
+                    if (args.Error != null) ShowBanner(Tr.F("Control_SwitchFailed", args.Error.Message), BannerKind.Error);
+                    else ShowBanner(Tr.T("Control_SwitchedToComfortable"), BannerKind.Info);
                     UpdateState();
                 }
             });
@@ -940,7 +930,7 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Stopping the session and removing temporary elements…",
+                Message = Tr.T("Control_StoppingSession"),
                 Work = (worker, args) => args.Result = session.Stop(text => worker.ReportProgress(0, text)),
                 ProgressChanged = args => SetWorkingMessage(args.UserState as string),
                 PostWorkCallBack = args =>
@@ -951,17 +941,16 @@ namespace LPD.XTB
 
                     if (args.Error != null)
                     {
-                        ShowBanner("Stop failed: " + args.Error.Message + " — use Clean up.", BannerKind.Error, "Clean up", () => FindOrphans(true));
+                        ShowBanner(Tr.F("Control_StopFailed", args.Error.Message), BannerKind.Error, Tr.T("Control_CleanUp"), () => FindOrphans(true));
                         return;
                     }
 
                     var results = (List<DeletedArtifact>)args.Result;
                     var failed = results.Where(r => r.Outcome == DeleteOutcome.Failed).ToList();
-                    var summary = "Session stopped. Removed from the environment:\n\n" + string.Join("\n", results.Select(r => "  " + r)) +
-                                  "\n\nCaptures remain available for replay.";
+                    var summary = Tr.F("Control_SessionStopped", string.Join("\n", results.Select(r => "  " + r)));
                     if (failed.Count > 0)
                     {
-                        ShowBanner($"{failed.Count} temporary element(s) could not be removed.", BannerKind.Error, "Clean up", () => FindOrphans(true));
+                        ShowBanner(Tr.F("Control_ElementsNotRemoved", failed.Count), BannerKind.Error, Tr.T("Control_CleanUp"), () => FindOrphans(true));
                     }
                     else
                     {
@@ -1018,7 +1007,7 @@ namespace LPD.XTB
 
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Looking for temporary elements…",
+                Message = Tr.T("Control_LookingForOrphans"),
                 Work = (worker, args) =>
                 {
                     var found = new OrphanFinder(service).FindAll();
@@ -1041,7 +1030,7 @@ namespace LPD.XTB
                 {
                     if (args.Error != null)
                     {
-                        if (interactive) MessageBox.Show(this, "Search failed: " + args.Error.Message, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        if (interactive) MessageBox.Show(this, Tr.F("Control_SearchFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
 
@@ -1049,14 +1038,14 @@ namespace LPD.XTB
                     var found = result.Item1;
                     var running = result.Item2;
                     var others = found.Where(f => !f.SessionId.HasValue || !running.Contains(f.SessionId.Value)).ToList();
-                    _statusOrphans.Text = others.Count == 0 ? "0 orphan" : $"⚠ {others.Count} temporary element(s)";
+                    _statusOrphans.Text = others.Count == 0 ? Tr.T("Control_NoOrphan") : Tr.F("Control_OrphanCount", others.Count);
                     _statusOrphans.ForeColor = others.Count == 0 ? Ui.Muted : Color.FromArgb(180, 30, 30);
 
                     var mine = others.Any(f => f.IsFromThisMachine(Environment.MachineName));
                     if (!interactive && !mine) return;
                     if (interactive && found.Count == 0)
                     {
-                        MessageBox.Show(this, "No temporary element found in this environment.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show(this, Tr.T("Control_NoOrphanFound"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         return;
                     }
 
@@ -1074,13 +1063,13 @@ namespace LPD.XTB
             var service = Service;
             WorkAsync(new WorkAsyncInfo
             {
-                Message = "Removing temporary elements…",
+                Message = Tr.T("Control_RemovingOrphans"),
                 Work = (worker, args) => args.Result = new OrphanFinder(service).Delete(artifacts),
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
                     {
-                        MessageBox.Show(this, "Cleanup failed: " + args.Error.Message, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, Tr.F("Control_CleanupFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
                     var results = (List<DeletedArtifact>)args.Result;
@@ -1101,7 +1090,7 @@ namespace LPD.XTB
             _feed.Update(record);
             if (record.Status != ExecutionStatus.Running && record.Status != ExecutionStatus.Received) _detail.RefreshCompleted(record);
             else _detail.MarkDirty(record);
-            _statusHost.Text = _host.IsRunning ? $"Host PID {_host.ProcessId}" : string.Empty;
+            _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
         }
 
         private void Replay(ExecutionRecord record, ReplayMode mode)
@@ -1109,17 +1098,17 @@ namespace LPD.XTB
             if (record == null) return;
             if (_load?.Success != true)
             {
-                MessageBox.Show(this, "Load the plugin DLL first: the replay runs the current build.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Tr.T("Control_ReplayNeedsDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (_load.PluginTypes.All(t => t.FullName != record.PluginTypeName))
             {
-                MessageBox.Show(this, $"The class {record.PluginTypeName} is not in the loaded DLL.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(this, Tr.F("Control_ClassNotInDll", record.PluginTypeName), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (mode == ReplayMode.CurrentData && _executor == null)
             {
-                MessageBox.Show(this, "Replay on current data needs a connection to the environment.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Tr.T("Control_ReplayNeedsConnection"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -1139,10 +1128,8 @@ namespace LPD.XTB
             var decision = UnrecordedCallDecision.Stop;
             Invoke(new Action(() =>
             {
-                var answer = MessageBox.Show(this,
-                    $"The code makes a call that is not in the capture:\n\n  {call.Summary}\n\n" +
-                    "Yes: execute it for real on the environment\nNo: return an empty response\nCancel: stop the replay (the call throws)",
-                    ToolName + " — faithful replay", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                var answer = MessageBox.Show(this, Tr.F("Control_UnrecordedCall", call.Summary),
+                    Tr.F("Control_FaithfulReplayCaption", ToolName), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 decision = answer == DialogResult.Yes ? UnrecordedCallDecision.ExecuteForReal
                     : answer == DialogResult.No ? UnrecordedCallDecision.EmptyResponse
                     : UnrecordedCallDecision.Stop;
@@ -1152,7 +1139,7 @@ namespace LPD.XTB
 
         private void ImportCapture()
         {
-            using (var dialog = new OpenFileDialog { Filter = "Live Plugin Debugger capture (*.lpdcapture)|*.lpdcapture", Multiselect = true })
+            using (var dialog = new OpenFileDialog { Filter = Tr.T("Control_CaptureFilter"), Multiselect = true })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 foreach (var file in dialog.FileNames)
@@ -1163,7 +1150,7 @@ namespace LPD.XTB
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(this, $"{Path.GetFileName(file)} could not be read: {ex.Message}", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        MessageBox.Show(this, Tr.F("Control_CaptureReadFailed", Path.GetFileName(file), ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
@@ -1184,19 +1171,19 @@ namespace LPD.XTB
                     // Capture illisible ignorée.
                 }
             }
-            if (loaded == 0) MessageBox.Show(this, "No saved capture.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (loaded == 0) MessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ExportCapture(ExecutionRecord record)
         {
             if (record == null) return;
-            if (MessageBox.Show(this, "A capture contains data from the environment (record values, user ids). Share it only where that is acceptable.\n\nExport?",
+            if (MessageBox.Show(this, Tr.T("Control_ExportWarning"),
                     ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
             {
                 return;
             }
 
-            using (var dialog = new SaveFileDialog { Filter = "Live Plugin Debugger capture (*.lpdcapture)|*.lpdcapture", FileName = CaptureStore.FileNameFor(record) })
+            using (var dialog = new SaveFileDialog { Filter = Tr.T("Control_CaptureFilter"), FileName = CaptureStore.FileNameFor(record) })
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 try
@@ -1205,18 +1192,18 @@ namespace LPD.XTB
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, "Export failed: " + ex.Message, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(this, Tr.F("Control_ExportFailed", ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
 
         private void DeleteAllCaptures()
         {
-            if (MessageBox.Show(this, $"Delete all captures in {_captures.Folder}?", ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (MessageBox.Show(this, Tr.F("Control_DeleteAllConfirm", _captures.Folder), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             var count = _captures.DeleteAll();
             _feed.Clear();
             _detail.Show(null);
-            MessageBox.Show(this, $"{count} capture(s) deleted.", ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, Tr.F("Control_CapturesDeleted", count), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void OpenPipelineInspector(ExecutionRecord record)
@@ -1240,7 +1227,7 @@ namespace LPD.XTB
             }
             catch (Exception)
             {
-                if (MessageBox.Show(this, "Event Pipeline Inspector does not seem to be installed. Open the XrmToolBox Tool Library page?",
+                if (MessageBox.Show(this, Tr.T("Control_PipelineInspectorMissing"),
                         ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                 {
                     OpenUrl(ToolLibraryUrl);
@@ -1316,7 +1303,7 @@ namespace LPD.XTB
         {
             if (_session?.IsActive == true && !info.Silent)
             {
-                var answer = MessageBox.Show(this, "A debugging session is active. Closing stops it and removes its temporary elements from the environment.\n\nClose?",
+                var answer = MessageBox.Show(this, Tr.T("Control_CloseConfirm"),
                     ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
                 if (answer != DialogResult.OK)
                 {
