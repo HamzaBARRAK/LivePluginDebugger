@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Settings_CategoryInterface" xml:space="preserve"><value>0. Interface</value></data>
+  <data name="Settings_CategoryTunnel" xml:space="preserve"><value>1. Tunnel</value></data>
+  <data name="Settings_CategorySession" xml:space="preserve"><value>2. Session</value></data>
+  <data name="Settings_CategoryDebugging" xml:space="preserve"><value>3. Débogage</value></data>
+  <data name="Settings_CategoryCaptures" xml:space="preserve"><value>4. Captures</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Langue</value></data>
+  <data name="Settings_LanguageDescription" xml:space="preserve"><value>Langue de l'interface. Auto suit Windows. Prise en compte à la réouverture de l'outil.</value></data>
+  <data name="Settings_TunnelType" xml:space="preserve"><value>Type de tunnel</value></data>
+  <data name="Settings_TunnelTypeDescription" xml:space="preserve"><value>Microsoft dev tunnels (CLI devtunnel), ou une URL HTTPS publique que vous relayez déjà vers le port local.</value></data>
+  <data name="Settings_DevTunnelPath" xml:space="preserve"><value>Chemin de devtunnel.exe</value></data>
+  <data name="Settings_DevTunnelPathDescription" xml:space="preserve"><value>Laisser vide pour le chercher dans le PATH.</value></data>
+  <data name="Settings_ManualPublicUrl" xml:space="preserve"><value>URL publique manuelle</value></data>
+  <data name="Settings_ManualPublicUrlDescription" xml:space="preserve"><value>Utilisée quand le type de tunnel est ManualUrl, par exemple https://my-relay.contoso.com</value></data>
+  <data name="Settings_ListenerPort" xml:space="preserve"><value>Port d'écoute</value></data>
+  <data name="Settings_ListenerPortDescription" xml:space="preserve"><value>Port local sur lequel le webhook est écouté. Un autre port libre est utilisé s'il est occupé (dev tunnels uniquement).</value></data>
+  <data name="Settings_DefaultFidelity" xml:space="preserve"><value>Fidélité par défaut</value></data>
+  <data name="Settings_DefaultFidelityDescription" xml:space="preserve"><value>Confortable : step jumeau asynchrone en PostOperation, sans limite de durée. Fidèle : step jumeau synchrone à la même étape, limite de 60 secondes.</value></data>
+  <data name="Settings_DefaultScope" xml:space="preserve"><value>Périmètre des appels par défaut</value></data>
+  <data name="Settings_ReadOnlyWrites" xml:space="preserve"><value>Écritures en lecture seule</value></data>
+  <data name="Settings_ReadOnlyWritesDescription" xml:space="preserve"><value>Les écritures du plugin local sont journalisées mais pas exécutées, pour ne pas dupliquer les effets du plugin serveur.</value></data>
+  <data name="Settings_ProductionWarning" xml:space="preserve"><value>Avertissement production</value></data>
+  <data name="Settings_ProductionWarningDescription" xml:space="preserve"><value>Demander confirmation avant de démarrer une session sur un environnement de production.</value></data>
+  <data name="Settings_SimulateStage" xml:space="preserve"><value>Simuler l'étape d'origine</value></data>
+  <data name="Settings_SimulateStageDescription" xml:space="preserve"><value>En fidélité confortable, présenter au plugin le Stage et le Mode d'origine (badge « étape simulée »).</value></data>
+  <data name="Settings_SyncRespondImmediately" xml:space="preserve"><value>Fidèle : répondre immédiatement</value></data>
+  <data name="Settings_SyncRespondImmediatelyDescription" xml:space="preserve"><value>Les steps jumeaux synchrones répondent 200 tout de suite et exécutent quand même le plugin : l'opération d'origine n'est jamais retardée, mais l'exécution en est détachée.</value></data>
+  <data name="Settings_ReloadBehavior" xml:space="preserve"><value>Recharger la DLL après une génération</value></data>
+  <data name="Settings_BreakAtStart" xml:space="preserve"><value>Arrêt au début de chaque exécution</value></data>
+  <data name="Settings_BreakAtStartDescription" xml:space="preserve"><value>L'hôte appelle Debugger.Break() juste avant Execute (le débogueur doit être attaché).</value></data>
+  <data name="Settings_LaunchDebugger" xml:space="preserve"><value>Lancer le débogueur</value></data>
+  <data name="Settings_LaunchDebuggerDescription" xml:space="preserve"><value>Debugger.Launch() : choisir l'instance ouverte de Visual Studio à la première exécution. Résiste aux rechargements de la DLL.</value></data>
+  <data name="Settings_ReuseInstance" xml:space="preserve"><value>Réutiliser l'instance du plugin</value></data>
+  <data name="Settings_ReuseInstanceDescription" xml:space="preserve"><value>Réutiliser l'instance du plugin d'une exécution à l'autre, comme le cache du bac à sable (révèle les problèmes d'état partagé).</value></data>
+  <data name="Settings_CaptureFolder" xml:space="preserve"><value>Dossier des captures</value></data>
+  <data name="Settings_CaptureFolderDescription" xml:space="preserve"><value>Laisser vide pour utiliser le dossier des paramètres de l'outil.</value></data>
+  <data name="Settings_CapturePurgeDays" xml:space="preserve"><value>Purger après (jours)</value></data>
+  <data name="Settings_CapturePurgeDaysDescription" xml:space="preserve"><value>Les captures plus anciennes sont supprimées à l'ouverture de l'outil. 0 = jamais.</value></data>
+  <data name="Settings_ApplicationUser" xml:space="preserve"><value>{0} (utilisateur d'application)</value></data>
+  <data name="Session_SelectStep" xml:space="preserve"><value>Sélectionnez au moins un step.</value></data>
+  <data name="Session_StartingListener" xml:space="preserve"><value>Démarrage de l'écoute locale…</value></data>
+  <data name="Session_OpeningTunnel" xml:space="preserve"><value>Ouverture du tunnel…</value></data>
+  <data name="Session_TunnelOpen" xml:space="preserve"><value>Tunnel ouvert : {0} → localhost:{1}</value></data>
+  <data name="Session_TestingTunnel" xml:space="preserve"><value>Test du tunnel de bout en bout…</value></data>
+  <data name="Session_UnreachableSynchronous" xml:space="preserve"><value>L'écoute locale n'est pas joignable par le tunnel ({0}). Les steps jumeaux synchrones feraient échouer les opérations d'origine : session annulée.</value></data>
+  <data name="Session_HealthWarning" xml:space="preserve"><value>Le test de bout en bout par le tunnel a échoué ({0}). Les exécutions risquent de ne pas arriver.</value></data>
+  <data name="Session_HealthTimeout" xml:space="preserve"><value>délai dépassé</value></data>
+  <data name="Session_HealthCheckFailed" xml:space="preserve"><value>échec du test de bout en bout : {0}</value></data>
+  <data name="Session_CreatingWebhook" xml:space="preserve"><value>Création du webhook (service endpoint)…</value></data>
+  <data name="Session_CreatingTwin" xml:space="preserve"><value>Création du step jumeau de {0}…</value></data>
+  <data name="Session_StartFailed" xml:space="preserve"><value>Échec du démarrage : suppression de ce qui a été créé…</value></data>
+  <data name="Session_ClosingTunnel" xml:space="preserve"><value>Fermeture du tunnel…</value></data>
+  <data name="Session_RequestRejected" xml:space="preserve"><value>Requête rejetée (clé absente ou incorrecte) : {0}</value></data>
+  <data name="Session_PortBusy" xml:space="preserve"><value>Port {0} occupé : écoute démarrée sur le port {1}.</value></data>
+  <data name="Session_ManualUrlInvalid" xml:space="preserve"><value>Indiquez une URL publique manuelle valide dans les paramètres.</value></data>
+  <data name="Session_DevTunnelNotFound" xml:space="preserve"><value>CLI devtunnel introuvable. Installez-la : {0}</value></data>
+  <data name="Session_UnreadableContext" xml:space="preserve"><value>Contexte d'exécution reçu illisible : {0}</value></data>
+  <data name="Session_UnknownStep" xml:space="preserve"><value>Exécution reçue pour un step inconnu ({0} {1}) : ignorée.</value></data>
+  <data name="Session_RankNotGuaranteed" xml:space="preserve"><value>Le step jumeau et le step d'origine ont le même rang {0} : le jumeau peut s'exécuter après lui (ordre non garanti).</value></data>
+  <data name="Session_AnsweredImmediately" xml:space="preserve"><value>Réponse immédiate : cette exécution est détachée de l'opération d'origine.</value></data>
+  <data name="Session_AnsweredLate" xml:space="preserve"><value>Réponse après 60 secondes : l'opération d'origine a très probablement échoué (délai du webhook dépassé).</value></data>
+  <data name="Session_TunnelLost" xml:space="preserve"><value>Tunnel perdu : reconnexion…</value></data>
+  <data name="Session_TunnelLostSynchronous" xml:space="preserve"><value>Tunnel perdu : reconnexion… Pendant ce temps, les steps jumeaux synchrones font échouer les opérations d'origine : envisagez de passer en fidélité confortable.</value></data>
+  <data name="Session_TunnelReconnected" xml:space="preserve"><value>Tunnel reconnecté : {0}</value></data>
+  <data name="Session_ReconnectAttemptFailed" xml:space="preserve"><value>Échec de la tentative de reconnexion {0} : {1}</value></data>
+  <data name="Session_ReconnectFailed" xml:space="preserve"><value>Tunnel perdu et reconnexion impossible. Arrêtez la session ou redémarrez-la.</value></data>
+  <data name="Session_RollbackIncomplete" xml:space="preserve"><value>Annulation incomplète : {0} — utilisez le nettoyage.</value></data>
+  <data name="Envelope_ComfortableAfterOperation" xml:space="preserve"><value>Fidélité confortable : contexte reçu après l'opération. La Target et les variables partagées (SharedVariables) peuvent déjà contenir les modifications des plugins Pre, y compris celles de la version serveur de ce plugin.</value></data>
+  <data name="Envelope_Rebuilt" xml:space="preserve"><value>Contexte reçu incomplet (&gt; 256 KB) : Target et images reconstituées en relisant l'enregistrement. La PreImage est approximative (lue après l'opération).</value></data>
+  <data name="Envelope_RebuildFailed" xml:space="preserve"><value>Contexte reçu incomplet (&gt; 256 KB) et échec de la reconstitution : {0}</value></data>
+  <data name="Envelope_NoPrimaryRecord" xml:space="preserve"><value>aucun enregistrement principal à relire.</value></data>
+  <data name="Engine_HostStopped" xml:space="preserve"><value>Le processus hôte s'est arrêté pendant l'exécution (tué, rechargé ou planté) : {0}</value></data>
+  <data name="Engine_FaithfulReplay" xml:space="preserve"><value>Rejeu fidèle : appels au service servis depuis la capture.</value></data>
+  <data name="Engine_CurrentDataReplay" xml:space="preserve"><value>Rejeu sur les données actuelles : appels au service exécutés sur l'environnement.</value></data>
+  <data name="Engine_CurrentDataReplayBlocked" xml:space="preserve"><value>Rejeu sur les données actuelles : appels au service exécutés sur l'environnement (écritures bloquées).</value></data>
+  <data name="Engine_NoRunForCall" xml:space="preserve"><value>Live Plugin Debugger : aucune exécution en cours pour cet appel.</value></data>
+  <data name="Engine_UnrecordedEmpty" xml:space="preserve"><value>Appel non enregistré : réponse vide.</value></data>
+  <data name="Engine_UnrecordedStopped" xml:space="preserve"><value>Appel non enregistré : rejeu arrêté.</value></data>
+  <data name="Engine_UnrecordedStoppedFault" xml:space="preserve"><value>Live Plugin Debugger : rejeu arrêté sur un appel non enregistré ({0}).</value></data>
+  <data name="Engine_UnrecordedExecuted" xml:space="preserve"><value>Appel non enregistré : exécuté réellement.</value></data>
+  <data name="Engine_WriteBlocked" xml:space="preserve"><value>Écritures en lecture seule : appel journalisé, non exécuté.</value></data>
+  <data name="Engine_NoConnection" xml:space="preserve"><value>Live Plugin Debugger : aucune connexion à l'environnement.</value></data>
+  <data name="Executor_SystemContext" xml:space="preserve"><value>Contexte SYSTEM : exécuté sous l'utilisateur connecté.</value></data>
+  <data name="Executor_ImpersonationUnavailable" xml:space="preserve"><value>Emprunt d'identité indisponible pour cette connexion : exécuté sous l'utilisateur connecté.</value></data>
+  <data name="Executor_NoImpersonationPrivilege" xml:space="preserve"><value>Le compte connecté ne peut pas agir au nom d'un autre utilisateur (prvActOnBehalfOfAnotherUser) : exécuté sous l'utilisateur connecté.</value></data>
+</root>

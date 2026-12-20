@@ -29,66 +29,66 @@ namespace LPD.XTB
          TrDescription("Settings_LanguageDescription")]
         public UiLanguage Language { get; set; } = UiLanguage.Auto;
 
-        [Category("1. Tunnel"), DisplayName("Tunnel type"),
-         Description("Microsoft dev tunnels (devtunnel CLI), or a public HTTPS URL you already relay to the local port.")]
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_TunnelType"),
+         TrDescription("Settings_TunnelTypeDescription")]
         public TunnelKind TunnelType { get; set; } = TunnelKind.DevTunnels;
 
-        [Category("1. Tunnel"), DisplayName("devtunnel.exe path"),
-         Description("Leave empty to look in the PATH.")]
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_DevTunnelPath"),
+         TrDescription("Settings_DevTunnelPathDescription")]
         public string DevTunnelPath { get; set; }
 
-        [Category("1. Tunnel"), DisplayName("Manual public URL"),
-         Description("Used when Tunnel type is ManualUrl, e.g. https://my-relay.contoso.com")]
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_ManualPublicUrl"),
+         TrDescription("Settings_ManualPublicUrlDescription")]
         public string ManualPublicUrl { get; set; }
 
-        [Category("1. Tunnel"), DisplayName("Listener port"),
-         Description("Local port of the webhook listener. Another free port is used if it is busy (dev tunnels only).")]
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_ListenerPort"),
+         TrDescription("Settings_ListenerPortDescription")]
         public int ListenerPort { get; set; } = 5055;
 
-        [Category("2. Session"), DisplayName("Default fidelity"),
-         Description("Comfortable: asynchronous twin in PostOperation, no time limit. Faithful: synchronous twin at the same stage, 60 seconds limit.")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultFidelity"),
+         TrDescription("Settings_DefaultFidelityDescription")]
         public FidelityMode DefaultFidelity { get; set; } = FidelityMode.Comfortable;
 
-        [Category("2. Session"), DisplayName("Default caller scope")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultScope")]
         public CallerScopeMode DefaultScope { get; set; } = CallerScopeMode.Mine;
 
-        [Category("2. Session"), DisplayName("Read-only writes"),
-         Description("Writes made by the local plugin are logged but not executed, so the server plugin's effects are not duplicated.")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ReadOnlyWrites"),
+         TrDescription("Settings_ReadOnlyWritesDescription")]
         public bool ReadOnlyWrites { get; set; } = true;
 
-        [Category("2. Session"), DisplayName("Production warning"),
-         Description("Ask for confirmation before starting a session on a production environment.")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ProductionWarning"),
+         TrDescription("Settings_ProductionWarningDescription")]
         public bool ProductionWarning { get; set; } = true;
 
-        [Category("2. Session"), DisplayName("Simulate original stage"),
-         Description("In comfortable mode, present the original Stage and Mode to the plugin (badge \"simulated stage\").")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_SimulateStage"),
+         TrDescription("Settings_SimulateStageDescription")]
         public bool SimulateStage { get; set; } = true;
 
-        [Category("2. Session"), DisplayName("Faithful: respond immediately"),
-         Description("Synchronous twins answer 200 at once and run the plugin anyway: the original operation is never delayed, but the execution is detached from it.")]
+        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_SyncRespondImmediately"),
+         TrDescription("Settings_SyncRespondImmediatelyDescription")]
         public bool SyncRespondImmediately { get; set; }
 
-        [Category("3. Debugging"), DisplayName("Reload DLL after build")]
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_ReloadBehavior")]
         public ReloadBehavior ReloadBehavior { get; set; } = ReloadBehavior.Prompt;
 
-        [Category("3. Debugging"), DisplayName("Break at start of each execution"),
-         Description("The host calls Debugger.Break() just before Execute (debugger must be attached).")]
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_BreakAtStart"),
+         TrDescription("Settings_BreakAtStartDescription")]
         public bool BreakAtStart { get; set; }
 
-        [Category("3. Debugging"), DisplayName("Launch debugger"),
-         Description("Debugger.Launch(): pick the open Visual Studio instance on the first execution. Survives DLL reloads.")]
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_LaunchDebugger"),
+         TrDescription("Settings_LaunchDebuggerDescription")]
         public bool LaunchDebugger { get; set; }
 
-        [Category("3. Debugging"), DisplayName("Reuse plugin instance"),
-         Description("Reuse the plugin instance between executions, like the sandbox cache (reveals shared-state issues).")]
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_ReuseInstance"),
+         TrDescription("Settings_ReuseInstanceDescription")]
         public bool ReuseInstance { get; set; }
 
-        [Category("4. Captures"), DisplayName("Captures folder"),
-         Description("Leave empty for the tool's settings folder.")]
+        [TrCategory("Settings_CategoryCaptures"), TrDisplayName("Settings_CaptureFolder"),
+         TrDescription("Settings_CaptureFolderDescription")]
         public string CaptureFolder { get; set; }
 
-        [Category("4. Captures"), DisplayName("Purge after (days)"),
-         Description("Captures older than this are deleted when the tool opens. 0 = never.")]
+        [TrCategory("Settings_CategoryCaptures"), TrDisplayName("Settings_CapturePurgeDays"),
+         TrDescription("Settings_CapturePurgeDaysDescription")]
         public int CapturePurgeDays { get; set; } = 7;
 
         [Browsable(false)] public bool DataWarningAcknowledged { get; set; }
@@ -174,6 +174,6 @@ namespace LPD.XTB
         public string Name { get; set; }
         public bool IsApplicationUser { get; set; }
 
-        public override string ToString() => IsApplicationUser ? Name + " (application user)" : Name;
+        public override string ToString() => IsApplicationUser ? Tr.F("Settings_ApplicationUser", Name) : Name;
     }
 }
