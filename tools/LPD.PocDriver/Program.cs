@@ -321,10 +321,26 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 {
                     foreach (var type in _service.RetrieveMultiple(Query("plugintype", "pluginassemblyid", assembly.Id)).Entities)
                     {
+                        // Steps registered by hand (Plugin Registration Tool) on the demo classes; their images go with them.
+                        foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "eventhandler", type.Id, columns: "name")).Entities)
+                        {
+                            _service.Delete("sdkmessageprocessingstep", step.Id);
+                            Console.WriteLine("Step deleted: " + step.GetAttributeValue<string>("name"));
+                        }
                         _service.Delete("plugintype", type.Id);
                     }
                     _service.Delete("pluginassembly", assembly.Id);
                     Console.WriteLine("LPD.DemoPlugins assembly deleted.");
+                }
+
+                // Tasks created on the server by ContactPostCreatePlugin (old French subject and current English one).
+                foreach (var subject in new[] { "Appeler le nouveau contact", "Call the new contact" })
+                {
+                    foreach (var task in _service.RetrieveMultiple(Query("task", "subject", subject)).Entities)
+                    {
+                        _service.Delete("task", task.Id);
+                        Console.WriteLine("Task deleted: " + task.Id);
+                    }
                 }
             }
 
