@@ -6,11 +6,11 @@ using LPD.Core.Pipe;
 namespace LPD.PluginHost
 {
     /// <summary>
-    /// PluginHost.exe : processus dédié qui charge la DLL du développeur et exécute le plugin.
-    /// Visual Studio s'y attache ; un plantage ou une boucle infinie ne fait pas tomber XrmToolBox.
+    /// PluginHost.exe: dedicated process that loads the developer's DLL and runs the plugin.
+    /// Visual Studio attaches to it; a crash or an infinite loop does not bring down XrmToolBox.
     ///
-    /// Arguments : --pipe &lt;nom&gt; --parent &lt;pid&gt; [--sdk-dir &lt;dossier XrmToolBox&gt;]
-    /// Variable d'environnement : LPD_LANGUAGE = fr | en (langue de XrmToolBox ; à défaut, celle de Windows).
+    /// Arguments: --pipe &lt;name&gt; --parent &lt;pid&gt; [--sdk-dir &lt;XrmToolBox folder&gt;]
+    /// Environment variable: LPD_LANGUAGE = fr | en (XrmToolBox language; otherwise, the Windows language).
     /// </summary>
     internal static class Program
     {
@@ -28,16 +28,16 @@ namespace LPD.PluginHost
                 return 2;
             }
 
-            // Le résolveur doit être en place avant le premier usage d'un type du SDK Dataverse.
+            // The resolver must be in place before any Dataverse SDK type is first used.
             HostAssemblyResolver.Install(options.SdkDirectory);
             ApplyLanguage();
             return RunHost(options);
         }
 
-        /// <summary>Langue de XrmToolBox, transmise par PluginHostClient (variable d'environnement LPD_LANGUAGE = fr | en).</summary>
+        /// <summary>XrmToolBox language, passed by PluginHostClient (environment variable LPD_LANGUAGE = fr | en).</summary>
         /// <remarks>
-        /// Les messages .NET (exceptions, « à … dans … ligne ») suivent aussi cette langue : culture d'interface seulement,
-        /// la mise en forme des nombres et des dates reste celle de Windows.
+        /// .NET messages (exceptions, "at … in … line") follow this language too: UI culture only,
+        /// number and date formatting stays that of Windows.
         /// </remarks>
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static void ApplyLanguage()

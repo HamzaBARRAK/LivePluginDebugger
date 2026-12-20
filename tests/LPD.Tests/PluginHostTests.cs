@@ -13,7 +13,7 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Bout en bout local : XrmToolBox (simulé) ↔ pipe ↔ PluginHost.exe ↔ plugins de démonstration.</summary>
+    /// <summary>Local end to end: XrmToolBox (simulated) ↔ pipe ↔ PluginHost.exe ↔ demo plugins.</summary>
     public class PluginHostTests : IAsyncLifetime
     {
         private static readonly string BaseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -84,7 +84,7 @@ namespace LPD.Tests
         [Fact]
         public async Task Replay_is_saved_as_capture()
         {
-            // POC du 19/12/2026 : un rejeu réussi dans XrmToolBox n'a laissé aucun fichier .lpdcapture.
+            // POC of 2026-12-19: a successful replay in XrmToolBox left no .lpdcapture file.
             var folder = Path.Combine(Path.GetTempPath(), "lpd-replay-" + Guid.NewGuid().ToString("N"));
             var store = new LPD.Core.Capture.CaptureStore(folder);
             using (var engine = new LPD.XTB.Session.ExecutionEngine(_host, store))
@@ -111,7 +111,7 @@ namespace LPD.Tests
         [Fact]
         public async Task Infinite_loop_is_stopped_by_restarting_the_host()
         {
-            // Spécification, section 20.4 : l'hôte est tué, l'appelant reste stable et un nouvel hôte fonctionne.
+            // Specification, section 20.4: the host is killed, the caller stays stable and a new host works.
             var looping = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir);
             await looping.StartAsync();
             await looping.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
@@ -135,9 +135,9 @@ namespace LPD.Tests
         [Fact]
         public async Task Kill_terminates_the_host_immediately()
         {
-            // Spécification, section 20.4 : l'outil peut tuer l'hôte (plugin emballé) indépendamment de tout arrêt propre.
+            // Specification, section 20.4: the tool can kill the host (runaway plugin) regardless of any clean shutdown.
             var host = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir);
-            host.Kill(); // sans effet avant le démarrage
+            host.Kill(); // no effect before startup
 
             var exited = false;
             host.Exited += (s, e) => exited = true;
@@ -163,7 +163,7 @@ namespace LPD.Tests
             await Task.Delay(300);
             Assert.False(exited);
 
-            // Un nouvel hôte démarre normalement après Kill.
+            // A new host starts normally after Kill.
             await host.StartAsync();
             await host.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
             Assert.True(host.IsRunning);
@@ -174,7 +174,7 @@ namespace LPD.Tests
         [Fact]
         public async Task Host_messages_follow_the_tool_language()
         {
-            // L'hôte reçoit la langue de XrmToolBox (variable LPD_LANGUAGE) au démarrage.
+            // The host receives the XrmToolBox language (LPD_LANGUAGE variable) at startup.
             async Task<string> UnknownClassMessage(UiLanguage language)
             {
                 using (var host = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir))
@@ -217,7 +217,7 @@ namespace LPD.Tests
         [Fact]
         public async Task Large_context_runs()
         {
-            // POC du 19/12/2026 : Dataverse a envoyé 606 Ko (Target et ParentContext avec un texte de 300 000 caractères).
+            // POC of 2026-12-19: Dataverse sent 606 KB (Target and ParentContext with a 300,000-character text).
             var context = ContextSerializer.Deserialize(File.ReadAllText(Path.Combine(BaseDir, "Samples", "real-update-account-comfortable.json")));
             var big = new string('x', 300000);
             ((Entity)context.InputParameters["Target"])["new_lpdtextelong"] = big;
@@ -242,8 +242,8 @@ namespace LPD.Tests
 
             Assert.True(result.Success, result.StackTrace);
             var after = ContextSerializer.Deserialize(result.ContextAfterJson);
-            Assert.StartsWith("Nom modifié", ((Entity)after.InputParameters["Target"]).GetAttributeValue<string>("description"));
-            Assert.Contains(_traces, t => t.Text.Contains("Description renseignée"));
+            Assert.StartsWith("Name changed", ((Entity)after.InputParameters["Target"]).GetAttributeValue<string>("description"));
+            Assert.Contains(_traces, t => t.Text.Contains("Description set from the name"));
         }
 
         [Fact]
@@ -264,7 +264,7 @@ namespace LPD.Tests
             Assert.True(result.Success, result.StackTrace);
             Assert.Equal(3, _calls.Count(c => c.RequestName == "Retrieve"));
             Assert.Single(_calls, c => c.RequestName == "RetrieveMultiple");
-            Assert.Contains(_traces, t => t.Text == "Contacts liés : 1");
+            Assert.Contains(_traces, t => t.Text == "Related contacts: 1");
         }
 
         [Fact]
@@ -273,18 +273,18 @@ namespace LPD.Tests
             var result = await Run("ContactPostCreatePlugin");
 
             Assert.True(result.Success, result.StackTrace);
-            var trace = _traces.Single(t => t.Text.StartsWith("Tâche créée"));
+            var trace = _traces.Single(t => t.Text.StartsWith("Task created"));
             Assert.True(RequestClassifier.IsFakeId(Guid.Parse(trace.Text.Split(':')[1].Trim())));
         }
 
         [Fact]
         public async Task Configurations_reach_the_constructor()
         {
-            var result = await Run("ConfigurationPlugin", unsecure: "clair", secure: "secret");
+            var result = await Run("ConfigurationPlugin", unsecure: "plain", secure: "secret");
 
             Assert.True(result.Success, result.StackTrace);
-            Assert.Contains(_traces, t => t.Text == "Configuration non sécurisée : clair");
-            Assert.Contains(_traces, t => t.Text == "Configuration sécurisée : 6 caractères");
+            Assert.Contains(_traces, t => t.Text == "Unsecure configuration: plain");
+            Assert.Contains(_traces, t => t.Text == "Secure configuration: 6 characters");
         }
 
         [Fact]

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Règles imposées par XrmToolBox au code de l'outil.</summary>
+    /// <summary>Rules XrmToolBox imposes on the tool's code.</summary>
     public class XrmToolBoxRulesTests
     {
         private static string SourceFolder()
@@ -20,7 +20,7 @@ namespace LPD.Tests
         [Fact]
         public void ExecuteMethod_is_never_given_a_lambda()
         {
-            // Sans connexion, XrmToolBox lève « The Action of an Execute Method must not be a lambda » (recette du 20/12/2026).
+            // Without a connection, XrmToolBox throws "The Action of an Execute Method must not be a lambda" (acceptance test of 2026-12-20).
             var lambda = new Regex(@"ExecuteMethod\s*\(\s*(\(|delegate\b|\w+\s*=>)", RegexOptions.Compiled);
             var offenders = Directory.GetFiles(SourceFolder(), "*.cs", SearchOption.AllDirectories)
                 .Where(f => !f.Contains(@"\obj\"))

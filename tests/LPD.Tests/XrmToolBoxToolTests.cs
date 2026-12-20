@@ -9,7 +9,7 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Fumée : l'outil s'expose à XrmToolBox (MEF) et son écran se construit sans connexion.</summary>
+    /// <summary>Smoke test: the tool is exposed to XrmToolBox (MEF) and its screen builds without a connection.</summary>
     public class XrmToolBoxToolTests
     {
         [Fact]

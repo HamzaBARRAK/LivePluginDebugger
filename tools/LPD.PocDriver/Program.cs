@@ -10,50 +10,50 @@ using Microsoft.Xrm.Tooling.Connector;
 namespace LPD.PocDriver
 {
     /// <summary>
-    /// Pilote de la preuve de concept : déclenche, depuis la ligne de commande, les opérations qu'une session du
-    /// Live Plugin Debugger doit intercepter (scénarios de test de bout en bout). À n'utiliser que sur un environnement
-    /// de développement : il crée des colonnes, des enregistrements, des steps et une Custom API de test.
-    /// Les plugins de démonstration (samples/LPD.DemoPlugins) doivent être enregistrés au préalable.
+    /// Proof-of-concept driver: triggers, from the command line, the operations a Live Plugin Debugger session
+    /// must intercept (end-to-end test scenarios). Use only on a development environment: it creates test
+    /// columns, records, steps and a Custom API.
+    /// The demo plugins (samples/LPD.DemoPlugins) must be registered beforehand.
     /// </summary>
     internal static class Program
     {
-        private const string Usage = @"Usage : LPD.PocDriver <url de l'environnement> <commande>
+        private const string Usage = @"Usage: LPD.PocDriver <environment url> <command>
 
-  setup         Colonnes de test sur account (texte long, décimal) et compte de test « LPD POC »
-  update-name   Update du compte de test : nom seul
-  update-big    Update : nom + texte de 300 000 caractères (contexte d'environ 600 Ko)
-  update-max    Update : nom + texte de 1 048 576 caractères (environ 2 Mo)
-  update-crash  Update : nom contenant « CRASH » (AccountPreUpdatePlugin lève une NullReferenceException)
-  update-types  Update : nom + entier, double, décimal, montant, booléen, choix, date
-  register      Step Delete account (SharedVariablesPlugin, PreOperation, PreImage) et Custom API
-                <préfixe>_LpdEcho avec un step CustomApiPlugin (PostOperation) ;
-                step Update account InfiniteLoopPlugin (PostOperation) si la classe est enregistrée
-  delete        Crée un compte temporaire puis le supprime
+  setup         Test columns on account (long text, decimal) and the ""LPD POC"" test account
+  update-name   Update of the test account: name only
+  update-big    Update: name + 300,000-character text (context of about 600 KB)
+  update-max    Update: name + 1,048,576-character text (about 2 MB)
+  update-crash  Update: name containing ""CRASH"" (AccountPreUpdatePlugin throws a NullReferenceException)
+  update-types  Update: name + integer, double, decimal, money, boolean, choice, date
+  register      Delete account step (SharedVariablesPlugin, PreOperation, PreImage) and Custom API
+                <prefix>_LpdEcho with a CustomApiPlugin step (PostOperation);
+                Update account InfiniteLoopPlugin step (PostOperation) if the class is registered
+  delete        Creates a temporary account, then deletes it
   update-assembly <dll>
-                Met à jour l'assembly enregistrée et crée les types de plugin manquants
-  burst <n>     Envoie n Update du compte de test (lots de 100)
-  soak <heures> Un Update par minute et relevé mémoire / handles de XrmToolBox et de l'hôte (CSV)
-  call-api      Appelle la Custom API <préfixe>_LpdEcho
-  create-flow   Cloud flow « LPD POC flow » (créé désactivé) : à la création d'un contact nommé « LPD POC »,
-                renomme le compte de test. À activer dans Power Automate (connexion Dataverse à choisir)
-  flow-trigger [utilisateur]
-                Crée le contact « LPD POC » qui déclenche le flow, au nom de l'utilisateur si précisé
-                (nom complet, domaine ou e-mail ; emprunt d'identité)
-  remove-flow   Supprime le flow, sa référence de connexion et les contacts déclencheurs
-  check-privileges <nom ou domaine>
-                Privilèges de session manquants pour un utilisateur (PrivilegeChecker de l'outil)
-  inspect       Références de connexion, utilisateurs actifs et leurs rôles
-  cleanup       Supprime tout ce que setup, register et create-flow ont créé
-  list-temp     Liste les webhooks et steps [DEBUG-TMP] laissés dans l'environnement
+                Updates the registered assembly and creates the missing plugin types
+  burst <n>     Sends n Updates of the test account (batches of 100)
+  soak <hours>  One Update per minute, recording XrmToolBox and host memory / handles (CSV)
+  call-api      Calls the <prefix>_LpdEcho Custom API
+  create-flow   ""LPD POC flow"" cloud flow (created turned off): when a contact named ""LPD POC"" is created,
+                renames the test account. Turn it on in Power Automate (pick the Dataverse connection)
+  flow-trigger [user]
+                Creates the ""LPD POC"" contact that triggers the flow, on behalf of the user if given
+                (full name, domain or email; impersonation)
+  remove-flow   Deletes the flow, its connection reference and the trigger contacts
+  check-privileges <name or domain>
+                Missing session privileges for a user (the tool's PrivilegeChecker)
+  inspect       Connection references, active users and their roles
+  cleanup       Deletes everything setup, register and create-flow created
+  list-temp     Lists the [DEBUG-TMP] webhooks and steps left in the environment
   register-demo <dll>
-                Environnement neuf : enregistre LPD.DemoPlugins et le step « LPD POC: Update account »
-  remove-demo   Supprime les steps « LPD POC: » et l'assembly LPD.DemoPlugins
-  app-user <application id> <rôle>
-                Utilisateur d'application (deuxième développeur) avec ce seul rôle, créé s'il manque
+                Fresh environment: registers LPD.DemoPlugins and the ""LPD POC: Update account"" step
+  remove-demo   Deletes the ""LPD POC:"" steps and the LPD.DemoPlugins assembly
+  app-user <application id> <role>
+                Application user (second developer) with this single role, created if missing
   remove-app-user <application id>
-                Retire ses rôles et le désactive
+                Removes its roles and disables it
 
-Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPPDATA%\LPD.PocDriver.";
+Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.PocDriver.";
 
         private const string TestAccountName = "LPD POC";
         private const string StepPrefix = "LPD POC: ";
@@ -110,7 +110,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Échec : " + ex.Message);
+                Console.WriteLine("Failed: " + ex.Message);
                 return 1;
             }
         }
@@ -120,14 +120,14 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
             var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LPD.PocDriver");
             Directory.CreateDirectory(folder);
 
-            // Application cliente et URI de redirection publiés par Microsoft pour les exemples du SDK.
+            // Client application and redirect URI published by Microsoft for the SDK samples.
             var connection = $"AuthType=OAuth;Url={url};AppId=51f81489-12ee-4a9e-aaae-a2591f45987d;" +
                              "RedirectUri=app://58145B91-0C36-4500-8554-080854F2AC97;LoginPrompt=Auto;" +
                              $"TokenCacheStorePath={Path.Combine(folder, "token.cache")}";
             var service = new CrmServiceClient(connection);
-            if (!service.IsReady) throw new InvalidOperationException("connexion impossible : " + service.LastCrmError);
+            if (!service.IsReady) throw new InvalidOperationException("unable to connect: " + service.LastCrmError);
 
-            Console.WriteLine($"Connecté à {service.ConnectedOrgFriendlyName} : {service.OAuthUserId}");
+            Console.WriteLine($"Connected to {service.ConnectedOrgFriendlyName}: {service.OAuthUserId}");
             return service;
         }
 
@@ -145,14 +145,14 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
 
             public void Setup()
             {
-                Console.WriteLine("Colonne texte long : " + EnsureColumn(LongTextSuffix, "LpdTexteLong", "Texte long LPD",
+                Console.WriteLine("Long text column: " + EnsureColumn(LongTextSuffix, "LpdTexteLong", "LPD long text",
                     new MemoAttributeMetadata { Format = StringFormat.TextArea, MaxLength = 1048576 }));
-                Console.WriteLine("Colonne décimale : " + EnsureColumn(DecimalSuffix, "LpdDecimal", "Décimal LPD",
+                Console.WriteLine("Decimal column: " + EnsureColumn(DecimalSuffix, "LpdDecimal", "LPD decimal",
                     new DecimalAttributeMetadata { Precision = 2, MinValue = -1000000m, MaxValue = 1000000m }));
-                Console.WriteLine("Compte de test : " + TestAccountId());
+                Console.WriteLine("Test account: " + TestAccountId());
             }
 
-            /// <summary>Update du compte de test ; au nom de <paramref name="user"/> si précisé (emprunt d'identité, comme une intégration).</summary>
+            /// <summary>Update of the test account; on behalf of <paramref name="user"/> if given (impersonation, like an integration).</summary>
             public void Update(int? textLength, string user = null)
             {
                 var account = TestAccount("update " + (textLength?.ToString() ?? "name"));
@@ -166,21 +166,21 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 {
                     _service.CallerId = Guid.Empty;
                 }
-                Console.WriteLine($"Update envoyé : {account["name"]}" + (user != null ? " au nom de " + user : ""));
+                Console.WriteLine($"Update sent: {account["name"]}" + (user != null ? " on behalf of " + user : ""));
             }
 
-            /// <summary>Nom contenant « CRASH » : AccountPreUpdatePlugin lève une NullReferenceException (dans l'hôte local seulement si le serveur a l'ancienne version).</summary>
+            /// <summary>Name containing "CRASH": AccountPreUpdatePlugin throws a NullReferenceException (in the local host only if the server has the old version).</summary>
             public void UpdateCrash()
             {
                 var account = TestAccount("CRASH");
                 try
                 {
                     _service.Update(account);
-                    Console.WriteLine($"Update envoyé : {account["name"]}");
+                    Console.WriteLine($"Update sent: {account["name"]}");
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Update refusé par le serveur (plugin à jour sur le serveur) : {ex.Message}");
+                    Console.WriteLine($"Update rejected by the server (plugin up to date on the server): {ex.Message}");
                 }
             }
 
@@ -197,12 +197,12 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 account["industrycode"] = new OptionSetValue(FirstOption("account", "industrycode"));
                 account["lastusedincampaign"] = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
                 _service.Update(account);
-                Console.WriteLine($"Update envoyé : {account["name"]}");
+                Console.WriteLine($"Update sent: {account["name"]}");
             }
 
             public void Register()
             {
-                // Delete account, PreOperation synchrone, avec PreImage.
+                // Delete account, synchronous PreOperation, with a PreImage.
                 var deleteStep = EnsureStep(StepPrefix + "Delete account", "LPD.DemoPlugins.SharedVariablesPlugin", "Delete", "account", 20);
                 if (!_service.RetrieveMultiple(Query("sdkmessageprocessingstepimage", "sdkmessageprocessingstepid", deleteStep)).Entities.Any())
                 {
@@ -216,9 +216,9 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["attributes"] = "name"
                     });
                 }
-                Console.WriteLine("Step Delete account : " + deleteStep);
+                Console.WriteLine("Delete account step: " + deleteStep);
 
-                // Custom API globale, entrée Input et sortie Output (chaînes), steps autorisés (synchrones et asynchrones).
+                // Global Custom API, Input request parameter and Output response property (strings), steps allowed (synchronous and asynchronous).
                 var api = ApiName;
                 if (!_service.RetrieveMultiple(Query("customapi", "uniquename", api)).Entities.Any())
                 {
@@ -227,7 +227,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["uniquename"] = api,
                         ["name"] = api,
                         ["displayname"] = "LPD Echo",
-                        ["description"] = "Custom API de test du Live Plugin Debugger",
+                        ["description"] = "Live Plugin Debugger test Custom API",
                         ["bindingtype"] = new OptionSetValue(0),
                         ["isfunction"] = false,
                         ["allowedcustomprocessingsteptype"] = new OptionSetValue(2)
@@ -238,7 +238,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["uniquename"] = "Input",
                         ["name"] = api + ".Input",
                         ["displayname"] = "Input",
-                        ["description"] = "Texte renvoyé dans Output",
+                        ["description"] = "Text echoed back in Output",
                         ["type"] = new OptionSetValue(10),
                         ["isoptional"] = true
                     });
@@ -248,30 +248,30 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["uniquename"] = "Output",
                         ["name"] = api + ".Output",
                         ["displayname"] = "Output",
-                        ["description"] = "Réponse du plugin",
+                        ["description"] = "Plugin response",
                         ["type"] = new OptionSetValue(10)
                     });
                 }
-                Console.WriteLine("Custom API : " + api);
-                Console.WriteLine("Step Custom API : " + EnsureStep(StepPrefix + api, "LPD.DemoPlugins.CustomApiPlugin", api, null, 40));
+                Console.WriteLine("Custom API: " + api);
+                Console.WriteLine("Custom API step: " + EnsureStep(StepPrefix + api, "LPD.DemoPlugins.CustomApiPlugin", api, null, 40));
 
-                // Lectures répétées et ColumnSet(true) : onglets Appels et Frise.
-                Console.WriteLine("Step lectures : " + EnsureStep(StepPrefix + "Update account retrieve loop", "LPD.DemoPlugins.RetrieveLoopPlugin", "Update", "account", 40));
+                // Repeated retrieves and ColumnSet(true): Calls and Timeline tabs.
+                Console.WriteLine("Retrieve step: " + EnsureStep(StepPrefix + "Update account retrieve loop", "LPD.DemoPlugins.RetrieveLoopPlugin", "Update", "account", 40));
 
-                // Boucle sans fin dans l'hôte local (§ 20.4) ; seulement si l'assembly enregistrée contient la classe.
+                // Infinite loop in the local host (section 20.4); only if the registered assembly contains the class.
                 if (_service.RetrieveMultiple(Query("plugintype", "typename", "LPD.DemoPlugins.InfiniteLoopPlugin")).Entities.Any())
                 {
-                    Console.WriteLine("Step boucle : " + EnsureStep(StepPrefix + "Update account loop", "LPD.DemoPlugins.InfiniteLoopPlugin", "Update", "account", 40));
+                    Console.WriteLine("Loop step: " + EnsureStep(StepPrefix + "Update account loop", "LPD.DemoPlugins.InfiniteLoopPlugin", "Update", "account", 40));
                 }
                 else
                 {
-                    Console.WriteLine("InfiniteLoopPlugin absent de l'assembly enregistrée : lancer « update-assembly » puis « register ».");
+                    Console.WriteLine("InfiniteLoopPlugin is missing from the registered assembly: run \"update-assembly\", then \"register\".");
                 }
             }
 
             /// <summary>
-            /// Environnement neuf : enregistre l'assembly de démo (sandbox, base de données) et le step
-            /// « LPD POC: Update account » (AccountPreUpdatePlugin, PreOperation, PreImage name), comme le Plugin Registration Tool.
+            /// Fresh environment: registers the demo assembly (sandbox, database) and the
+            /// "LPD POC: Update account" step (AccountPreUpdatePlugin, PreOperation, PreImage name), like the Plugin Registration Tool.
             /// </summary>
             public void RegisterDemo(string path)
             {
@@ -287,9 +287,9 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["culture"] = "neutral",
                         ["publickeytoken"] = BitConverter.ToString(name.GetPublicKeyToken()).Replace("-", "").ToLowerInvariant(),
                         ["isolationmode"] = new OptionSetValue(2), // sandbox
-                        ["sourcetype"] = new OptionSetValue(0)     // base de données
+                        ["sourcetype"] = new OptionSetValue(0)     // database
                     });
-                    Console.WriteLine($"Assembly {name.Name} {name.Version} enregistrée.");
+                    Console.WriteLine($"Assembly {name.Name} {name.Version} registered.");
                 }
                 UpdateAssembly(file);
 
@@ -306,16 +306,16 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["attributes"] = "name"
                     });
                 }
-                Console.WriteLine("Step Update account : " + step);
+                Console.WriteLine("Update account step: " + step);
             }
 
-            /// <summary>Supprime les steps « LPD POC: », les types de plugin et l'assembly LPD.DemoPlugins.</summary>
+            /// <summary>Deletes the "LPD POC:" steps, the plugin types and the LPD.DemoPlugins assembly.</summary>
             public void RemoveDemo()
             {
                 foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("sdkmessageprocessingstep", step.Id);
-                    Console.WriteLine("Step supprimé : " + step.Id);
+                    Console.WriteLine("Step deleted: " + step.Id);
                 }
                 foreach (var assembly in _service.RetrieveMultiple(Query("pluginassembly", "name", "LPD.DemoPlugins")).Entities)
                 {
@@ -324,13 +324,13 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         _service.Delete("plugintype", type.Id);
                     }
                     _service.Delete("pluginassembly", assembly.Id);
-                    Console.WriteLine("Assembly LPD.DemoPlugins supprimée.");
+                    Console.WriteLine("LPD.DemoPlugins assembly deleted.");
                 }
             }
 
             /// <summary>
-            /// Utilisateur d'application (deuxième développeur sans licence) : créé s'il manque, rôles remplacés par
-            /// <paramref name="roleName"/> (« System Administrator », « Basic User »…, nom affiché dans l'environnement).
+            /// Application user (second developer without a license): created if missing, roles replaced by
+            /// <paramref name="roleName"/> ("System Administrator", "Basic User", etc., the name shown in the environment).
             /// </summary>
             public void AppUser(Guid applicationId, string roleName)
             {
@@ -345,7 +345,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     ["firstname"] = "LPD POC",
                     ["lastname"] = "App user"
                 });
-                Console.WriteLine((user == null ? "Utilisateur d'application créé : " : "Utilisateur d'application : ") + userId);
+                Console.WriteLine((user == null ? "Application user created: " : "Application user: ") + userId);
 
                 var current = new QueryExpression("role") { ColumnSet = new ColumnSet("name") };
                 current.AddLink("systemuserroles", "roleid", "roleid").LinkCriteria.AddCondition("systemuserid", ConditionOperator.Equal, userId);
@@ -359,13 +359,13 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 var roleQuery = Query("role", "name", roleName);
                 roleQuery.Criteria.AddCondition("businessunitid", ConditionOperator.Equal, root.Id);
                 var role = _service.RetrieveMultiple(roleQuery).Entities.SingleOrDefault()
-                           ?? throw new InvalidOperationException("rôle introuvable : " + roleName);
+                           ?? throw new InvalidOperationException("role not found: " + roleName);
                 _service.Associate("systemuser", userId, new Relationship("systemuserroles_association"),
                     new EntityReferenceCollection { role.ToEntityReference() });
-                Console.WriteLine("Rôle : " + roleName);
+                Console.WriteLine("Role: " + roleName);
             }
 
-            /// <summary>Retire les rôles de l'utilisateur d'application et le désactive (un utilisateur ne se supprime pas).</summary>
+            /// <summary>Removes the application user's roles and disables it (users cannot be deleted).</summary>
             public void RemoveAppUser(Guid applicationId)
             {
                 foreach (var user in _service.RetrieveMultiple(Query("systemuser", "applicationid", applicationId)).Entities)
@@ -379,27 +379,27 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                             new EntityReferenceCollection(current.Select(r => r.ToEntityReference()).ToList()));
                     }
                     _service.Update(new Entity("systemuser", user.Id) { ["isdisabled"] = true });
-                    Console.WriteLine("Utilisateur d'application désactivé, sans rôle : " + user.Id);
+                    Console.WriteLine("Application user disabled, with no roles: " + user.Id);
                 }
             }
 
             /// <summary>
-            /// Met à jour le contenu de l'assembly enregistrée (même nom, même clé) et crée les types de plugin
-            /// qui manquent, comme le Plugin Registration Tool.
+            /// Updates the content of the registered assembly (same name, same key) and creates the missing
+            /// plugin types, like the Plugin Registration Tool.
             /// </summary>
             public void UpdateAssembly(string path)
             {
                 var file = Path.GetFullPath(path);
                 var name = System.Reflection.AssemblyName.GetAssemblyName(file);
                 var registered = _service.RetrieveMultiple(Query("pluginassembly", "name", name.Name)).Entities.SingleOrDefault()
-                                 ?? throw new InvalidOperationException($"assembly {name.Name} non enregistrée : l'enregistrer d'abord avec le Plugin Registration Tool.");
+                                 ?? throw new InvalidOperationException($"assembly {name.Name} is not registered: register it first with the Plugin Registration Tool.");
 
                 _service.Update(new Entity("pluginassembly", registered.Id)
                 {
                     ["content"] = Convert.ToBase64String(File.ReadAllBytes(file)),
                     ["version"] = name.Version.ToString()
                 });
-                Console.WriteLine($"Assembly {name.Name} {name.Version} mise à jour.");
+                Console.WriteLine($"Assembly {name.Name} {name.Version} updated.");
 
                 var types = System.Reflection.Assembly.LoadFrom(file).GetTypes()
                     .Where(t => t.IsClass && !t.IsAbstract && typeof(IPlugin).IsAssignableFrom(t));
@@ -413,13 +413,13 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["name"] = type.FullName,
                         ["friendlyname"] = Guid.NewGuid().ToString()
                     });
-                    Console.WriteLine("Type de plugin créé : " + type.FullName);
+                    Console.WriteLine("Plugin type created: " + type.FullName);
                 }
             }
 
             /// <summary>
-            /// Session longue (spécification, section 20.4) : un Update par minute pendant <paramref name="hours"/> heures,
-            /// et relevé des ressources de XrmToolBox et de l'hôte dans un fichier CSV.
+            /// Long session (specification, section 20.4): one Update per minute for <paramref name="hours"/> hours,
+            /// recording XrmToolBox and host resource usage in a CSV file.
             /// </summary>
             public void Soak(double hours)
             {
@@ -428,7 +428,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 var captures = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                     "MscrmTools", "XrmToolBox", "Settings", "LivePluginDebugger", "Captures");
                 File.WriteAllText(csv, "time;xtb_ws_mb;xtb_private_mb;xtb_handles;xtb_threads;host_ws_mb;host_private_mb;host_handles;captures;devtunnel;update" + Environment.NewLine);
-                Console.WriteLine("Relevés : " + csv);
+                Console.WriteLine("Measurements: " + csv);
 
                 var end = DateTime.Now.AddHours(hours);
                 for (var turn = 1; DateTime.Now < end; turn++)
@@ -441,7 +441,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     }
                     catch (Exception ex)
                     {
-                        update = "échec : " + ex.Message.Replace(';', ',').Replace(Environment.NewLine, " ");
+                        update = "failed: " + ex.Message.Replace(';', ',').Replace(Environment.NewLine, " ");
                     }
 
                     var xtb = Sample("XrmToolBox");
@@ -470,7 +470,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 }
             }
 
-            /// <summary>Envoie <paramref name="count"/> Update du compte de test, par lots (ExecuteMultiple).</summary>
+            /// <summary>Sends <paramref name="count"/> Updates of the test account, in batches (ExecuteMultiple).</summary>
             public void Burst(int count)
             {
                 var id = TestAccountId();
@@ -487,24 +487,24 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         batch.Requests.Add(new UpdateRequest { Target = new Entity("account", id) { ["name"] = $"{TestAccountName} burst {done + 1}/{count}" } });
                     }
                     var response = (ExecuteMultipleResponse)_service.Execute(batch);
-                    if (response.IsFaulted) throw new InvalidOperationException("lot en échec : " + response.Responses.First(r => r.Fault != null).Fault.Message);
+                    if (response.IsFaulted) throw new InvalidOperationException("batch failed: " + response.Responses.First(r => r.Fault != null).Fault.Message);
                     Console.WriteLine($"{done}/{count}");
                 }
-                Console.WriteLine($"{count} Update envoyés en {(DateTime.Now - started).TotalSeconds:N0} s.");
+                Console.WriteLine($"{count} Updates sent in {(DateTime.Now - started).TotalSeconds:N0} s.");
             }
 
             public void CreateAndDelete()
             {
                 var id = _service.Create(new Entity("account") { ["name"] = $"{TestAccountName} delete {DateTime.Now:HH:mm:ss}" });
                 _service.Delete("account", id);
-                Console.WriteLine("Compte créé puis supprimé : " + id);
+                Console.WriteLine("Account created, then deleted: " + id);
             }
 
             public void CallApi()
             {
-                var request = new OrganizationRequest(ApiName) { ["Input"] = $"Bonjour {DateTime.Now:HH:mm:ss}" };
+                var request = new OrganizationRequest(ApiName) { ["Input"] = $"Hello {DateTime.Now:HH:mm:ss}" };
                 var response = _service.Execute(request);
-                Console.WriteLine("Réponse : " + (response.Results.TryGetValue("Output", out var output) ? output : "(pas de Output)"));
+                Console.WriteLine("Response: " + (response.Results.TryGetValue("Output", out var output) ? output : "(no Output)"));
             }
 
             public void CreateFlow()
@@ -519,32 +519,32 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         ["connectorid"] = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
                     });
                 }
-                Console.WriteLine("Référence de connexion : " + referenceName);
+                Console.WriteLine("Connection reference: " + referenceName);
 
                 var existing = _service.RetrieveMultiple(FlowQuery()).Entities.FirstOrDefault();
                 if (existing != null)
                 {
-                    Console.WriteLine("Flow déjà présent : " + existing.Id);
+                    Console.WriteLine("Flow already exists: " + existing.Id);
                     return;
                 }
 
                 var id = _service.Create(new Entity("workflow")
                 {
                     ["name"] = FlowName,
-                    ["category"] = new OptionSetValue(5),     // flow moderne (cloud flow)
-                    ["type"] = new OptionSetValue(1),         // définition
+                    ["category"] = new OptionSetValue(5),     // modern flow (cloud flow)
+                    ["type"] = new OptionSetValue(1),         // definition
                     ["primaryentity"] = "none",
-                    ["description"] = "Flow de test du Live Plugin Debugger (scénario cloud flow).",
+                    ["description"] = "Live Plugin Debugger test flow (cloud flow scenario).",
                     ["clientdata"] = FlowDefinition(referenceName, TestAccountId())
                 });
-                Console.WriteLine($"Flow créé (désactivé) : {id}");
-                Console.WriteLine("À activer : Power Automate > Solutions > Solution par défaut > Flux de cloud > « " + FlowName +
-                                  " » > Modifier, choisir la connexion Dataverse, Enregistrer, puis Activer.");
+                Console.WriteLine($"Flow created (turned off): {id}");
+                Console.WriteLine("To turn it on: Power Automate > Solutions > Default Solution > Cloud flows > \"" + FlowName +
+                                  "\" > Edit, pick the Dataverse connection, Save, then Turn on.");
             }
 
             /// <summary>
-            /// Crée le contact déclencheur, au nom de <paramref name="user"/> si précisé (emprunt d'identité, CallerId) :
-            /// avec « Exécuter en tant que : utilisateur qui modifie », le flow agit alors dans le contexte de cet utilisateur.
+            /// Creates the trigger contact, on behalf of <paramref name="user"/> if given (impersonation, CallerId):
+            /// with "Run as: Modifying user", the flow then runs in that user's context.
             /// </summary>
             public void TriggerFlow(string user = null)
             {
@@ -552,12 +552,12 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 {
                     var found = FindUser(user);
                     _service.CallerId = found.Id;
-                    Console.WriteLine($"Au nom de {found.GetAttributeValue<string>("fullname")} ({found.Id})");
+                    Console.WriteLine($"On behalf of {found.GetAttributeValue<string>("fullname")} ({found.Id})");
                 }
                 try
                 {
                     var id = _service.Create(new Entity("contact") { ["firstname"] = DateTime.Now.ToString("HH:mm:ss"), ["lastname"] = TestAccountName });
-                    Console.WriteLine("Contact créé : " + id);
+                    Console.WriteLine("Contact created: " + id);
                 }
                 finally
                 {
@@ -565,7 +565,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 }
             }
 
-            /// <summary>État du flow, réglages du déclencheur et dernières exécutions (table flowrun, si l'environnement l'a).</summary>
+            /// <summary>Flow state, trigger settings and latest runs (flowrun table, if the environment has it).</summary>
             public void FlowInfo()
             {
                 var query = FlowQuery();
@@ -574,7 +574,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 foreach (var flow in _service.RetrieveMultiple(query).Entities)
                 {
                     flowId = flow.Id;
-                    Console.WriteLine($"Flow {flow.Id} statecode={flow.GetAttributeValue<OptionSetValue>("statecode")?.Value} modifié le {flow.GetAttributeValue<DateTime>("modifiedon"):u}");
+                    Console.WriteLine($"Flow {flow.Id} statecode={flow.GetAttributeValue<OptionSetValue>("statecode")?.Value} modified on {flow.GetAttributeValue<DateTime>("modifiedon"):u}");
                     var data = flow.GetAttributeValue<string>("clientdata") ?? string.Empty;
                     foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(data, "\"subscriptionRequest/[^\"]+\"\\s*:\\s*[^,}]+|\"connectionReferenceLogicalName\"\\s*:\\s*\"[^\"]+\"|\"runtimeSource\"\\s*:\\s*\"[^\"]+\""))
                     {
@@ -595,13 +595,13 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine("  flowrun illisible : " + ex.Message);
+                    Console.WriteLine("  flowrun unreadable: " + ex.Message);
                 }
             }
 
             /// <summary>
-            /// Supprime une référence de connexion créée aujourd'hui (par le concepteur Power Automate pour le flow de test),
-            /// seulement si aucun flow ne la cite encore.
+            /// Deletes a connection reference created today (by the Power Automate designer for the test flow),
+            /// only if no flow still references it.
             /// </summary>
             public void RemoveReference(string logicalName)
             {
@@ -610,15 +610,15 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 {
                     var created = reference.GetAttributeValue<DateTime>("createdon").ToLocalTime();
                     var users = _service.RetrieveMultiple(Query("workflow", "clientdata", "%" + logicalName + "%", ConditionOperator.Like, "name")).Entities;
-                    Console.WriteLine($"{logicalName} créée le {created:g}, citée par {users.Count} flow(s)" +
-                                      (users.Count > 0 ? " : " + string.Join(", ", users.Select(w => w.GetAttributeValue<string>("name"))) : ""));
+                    Console.WriteLine($"{logicalName} created on {created:g}, referenced by {users.Count} flow(s)" +
+                                      (users.Count > 0 ? ": " + string.Join(", ", users.Select(w => w.GetAttributeValue<string>("name"))) : ""));
                     if (created.Date != DateTime.Today || users.Count > 0)
                     {
-                        Console.WriteLine("Non supprimée.");
+                        Console.WriteLine("Not deleted.");
                         continue;
                     }
                     _service.Delete("connectionreference", reference.Id);
-                    Console.WriteLine("Référence de connexion supprimée : " + reference.Id);
+                    Console.WriteLine("Connection reference deleted: " + reference.Id);
                 }
             }
 
@@ -636,19 +636,19 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 var found = _service.RetrieveMultiple(query).Entities;
                 if (found.Count > 1)
                 {
-                    throw new InvalidOperationException("plusieurs utilisateurs : " + string.Join(", ",
+                    throw new InvalidOperationException("several matching users: " + string.Join(", ",
                         found.Select(u => $"{u.GetAttributeValue<string>("fullname")} <{u.GetAttributeValue<string>("domainname")}>")));
                 }
-                return found.FirstOrDefault() ?? throw new InvalidOperationException("utilisateur introuvable : " + user);
+                return found.FirstOrDefault() ?? throw new InvalidOperationException("user not found: " + user);
             }
 
             public void CheckPrivileges(string user)
             {
                 var found = FindUser(user);
                 var missing = LPD.Core.Registration.PrivilegeChecker.FindMissing(_service, found.Id);
-                Console.WriteLine($"{found.GetAttributeValue<string>("fullname")} : " + (missing == null
-                    ? "vérification impossible"
-                    : missing.Count == 0 ? "tous les privilèges de session" : "manquent " + string.Join(", ", missing)));
+                Console.WriteLine($"{found.GetAttributeValue<string>("fullname")}: " + (missing == null
+                    ? "unable to check"
+                    : missing.Count == 0 ? "all session privileges" : "missing " + string.Join(", ", missing)));
             }
 
             private static QueryExpression FlowQuery()
@@ -659,8 +659,8 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
             }
 
             /// <summary>
-            /// Déclencheur Dataverse « ligne ajoutée » sur contact (filtré sur le nom « LPD POC »), action « mettre à jour
-            /// une ligne » sur le compte de test. Format clientdata d'un cloud flow de solution.
+            /// Dataverse "row added" trigger on contact (filtered on the name "LPD POC"), "update a row" action
+            /// on the test account. Clientdata format of a solution cloud flow.
             /// </summary>
             private static string FlowDefinition(string referenceName, Guid accountId)
             {
@@ -717,14 +717,14 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
 }";
             }
 
-            /// <summary>Références de connexion Dataverse, utilisateurs et leurs rôles : préparation des scénarios.</summary>
+            /// <summary>Dataverse connection references, users and their roles: scenario preparation.</summary>
             public void Inspect()
             {
                 var references = new QueryExpression("connectionreference") { ColumnSet = new ColumnSet("connectionreferencelogicalname", "connectorid", "connectionid") };
                 foreach (var reference in _service.RetrieveMultiple(references).Entities)
                 {
                     Console.WriteLine($"connectionreference {reference.GetAttributeValue<string>("connectionreferencelogicalname")} " +
-                                      $"{reference.GetAttributeValue<string>("connectorid")} connection={reference.GetAttributeValue<string>("connectionid") ?? "(aucune)"}");
+                                      $"{reference.GetAttributeValue<string>("connectorid")} connection={reference.GetAttributeValue<string>("connectionid") ?? "(none)"}");
                 }
 
                 var users = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname", "domainname", "isdisabled", "accessmode", "applicationid") };
@@ -752,7 +752,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         count++;
                     }
                 }
-                Console.WriteLine(count == 0 ? "Aucun élément [DEBUG-TMP]." : $"{count} élément(s) [DEBUG-TMP].");
+                Console.WriteLine(count == 0 ? "No [DEBUG-TMP] items." : $"{count} [DEBUG-TMP] item(s).");
             }
 
             public void Cleanup()
@@ -761,12 +761,12 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("sdkmessageprocessingstep", step.Id);
-                    Console.WriteLine("Step supprimé : " + step.Id);
+                    Console.WriteLine("Step deleted: " + step.Id);
                 }
                 CleanupRest();
             }
 
-            /// <summary>Flow, référence de connexion et contacts déclencheurs.</summary>
+            /// <summary>Flow, connection reference and trigger contacts.</summary>
             public void RemoveFlow()
             {
                 foreach (var flow in _service.RetrieveMultiple(FlowQuery()).Entities)
@@ -776,17 +776,17 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                         _service.Update(new Entity("workflow", flow.Id) { ["statecode"] = new OptionSetValue(0), ["statuscode"] = new OptionSetValue(1) });
                     }
                     _service.Delete("workflow", flow.Id);
-                    Console.WriteLine("Flow supprimé : " + flow.Id);
+                    Console.WriteLine("Flow deleted: " + flow.Id);
                 }
                 foreach (var reference in _service.RetrieveMultiple(Query("connectionreference", "connectionreferencelogicalname", "%" + FlowReferenceSuffix, ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("connectionreference", reference.Id);
-                    Console.WriteLine("Référence de connexion supprimée : " + reference.Id);
+                    Console.WriteLine("Connection reference deleted: " + reference.Id);
                 }
                 foreach (var contact in _service.RetrieveMultiple(Query("contact", "lastname", TestAccountName)).Entities)
                 {
                     _service.Delete("contact", contact.Id);
-                    Console.WriteLine("Contact supprimé : " + contact.Id);
+                    Console.WriteLine("Contact deleted: " + contact.Id);
                 }
             }
 
@@ -795,19 +795,19 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 foreach (var api in _service.RetrieveMultiple(Query("customapi", "uniquename", ApiName)).Entities)
                 {
                     _service.Delete("customapi", api.Id);
-                    Console.WriteLine("Custom API supprimée : " + ApiName);
+                    Console.WriteLine("Custom API deleted: " + ApiName);
                 }
                 foreach (var account in _service.RetrieveMultiple(Query("account", "name", TestAccountName + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("account", account.Id);
-                    Console.WriteLine("Compte supprimé : " + account.Id);
+                    Console.WriteLine("Account deleted: " + account.Id);
                 }
                 foreach (var suffix in new[] { LongTextSuffix, DecimalSuffix })
                 {
                     var column = FindColumn(suffix);
                     if (column == null) continue;
                     _service.Execute(new DeleteAttributeRequest { EntityLogicalName = "account", LogicalName = column });
-                    Console.WriteLine("Colonne supprimée : " + column);
+                    Console.WriteLine("Column deleted: " + column);
                 }
             }
 
@@ -828,7 +828,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 if (existing != null) return existing.Id;
 
                 var pluginType = _service.RetrieveMultiple(Query("plugintype", "typename", pluginTypeName)).Entities.FirstOrDefault()
-                                 ?? throw new InvalidOperationException($"{pluginTypeName} introuvable : enregistrer d'abord LPD.DemoPlugins.");
+                                 ?? throw new InvalidOperationException($"{pluginTypeName} not found: register LPD.DemoPlugins first.");
                 var message = _service.RetrieveMultiple(Query("sdkmessage", "name", messageName)).Entities.Single();
 
                 var step = new Entity("sdkmessageprocessingstep")
@@ -864,7 +864,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
             }
 
             private string RequireColumn(string suffix) =>
-                FindColumn(suffix) ?? throw new InvalidOperationException("colonnes de test absentes : lancer d'abord « setup ».");
+                FindColumn(suffix) ?? throw new InvalidOperationException("test columns missing: run \"setup\" first.");
 
             private string FindColumn(string suffix) =>
                 Attributes("account").Select(a => a.LogicalName).FirstOrDefault(n => n.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
@@ -896,7 +896,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 var text = new System.Text.StringBuilder(length + 100);
                 for (var line = 1; text.Length < length; line++)
                 {
-                    text.Append($"Ligne {line:D6} - texte de remplissage du Live Plugin Debugger. ");
+                    text.Append($"Line {line:D6} - Live Plugin Debugger filler text. ");
                 }
                 return text.ToString(0, length);
             }

@@ -13,7 +13,7 @@ namespace LPD.Tests
 {
     public class TunnelHealthMonitorTests
     {
-        /// <summary>Sonde scriptée : null = succès, sinon raison de l'échec.</summary>
+        /// <summary>Scripted probe: null = success, otherwise the failure reason.</summary>
         private sealed class ScriptedProbe
         {
             private readonly Queue<string> _results = new Queue<string>();

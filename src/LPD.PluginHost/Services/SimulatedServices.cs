@@ -9,7 +9,7 @@ using Microsoft.Xrm.Sdk.PluginTelemetry;
 
 namespace LPD.PluginHost.Services
 {
-    /// <summary>IServiceEndpointNotificationService simulé : l'appel est journalisé, pas exécuté.</summary>
+    /// <summary>Simulated IServiceEndpointNotificationService: the call is logged, not executed.</summary>
     internal sealed class SimulatedNotificationService : IServiceEndpointNotificationService
     {
         private readonly TracingRelay _tracing;
@@ -27,7 +27,7 @@ namespace LPD.PluginHost.Services
         }
     }
 
-    /// <summary>ILogger (télémétrie des plugins) simulé : relais vers le journal de l'outil.</summary>
+    /// <summary>Simulated ILogger (plugin telemetry): relayed to the tool's log.</summary>
     internal sealed class RelayLogger : ILogger
     {
         private readonly TracingRelay _tracing;

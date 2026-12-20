@@ -6,7 +6,7 @@ using Microsoft.Xrm.Sdk.PluginTelemetry;
 
 namespace LPD.PluginHost.Services
 {
-    /// <summary>IServiceProvider passé à IPlugin.Execute (spécification, section 9.3).</summary>
+    /// <summary>IServiceProvider passed to IPlugin.Execute (specification, section 9.3).</summary>
     internal sealed class LocalServiceProvider : IServiceProvider
     {
         private readonly LocalExecutionContext _context;

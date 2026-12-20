@@ -19,10 +19,10 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Réponses simulées des écritures bloquées en lecture seule (spécification, section 9.4).</summary>
+    /// <summary>Simulated responses for writes blocked in read-only mode (specification, section 9.4).</summary>
     public class FakeResponseTests
     {
-        /// <summary>La réponse passe par le relais : sérialisée puis désérialisée, comme vers PluginHost.</summary>
+        /// <summary>The response goes through the relay: serialized then deserialized, as on the way to PluginHost.</summary>
         private static OrganizationResponse ThroughPipe(OrganizationRequest request) =>
             XrmSerializer.DeserializeResponse(XrmSerializer.SerializeResponse(RequestClassifier.FakeResponse(request)));
 
@@ -49,12 +49,12 @@ namespace LPD.Tests
         [Fact]
         public void Custom_api_gets_an_empty_generic_response()
         {
-            var request = new OrganizationRequest("new_LpdEcho") { ["Input"] = "Bonjour" };
+            var request = new OrganizationRequest("new_LpdEcho") { ["Input"] = "Hello" };
             var response = RequestClassifier.FakeResponse(request);
 
             Assert.Equal(typeof(OrganizationResponse), response.GetType());
             Assert.Equal("new_LpdEcho", response.ResponseName);
-            Assert.Empty(response.Results); // sorties absentes : documenté, pas d'exception à la simulation
+            Assert.Empty(response.Results); // outputs missing: documented, the simulation does not throw
             Assert.Equal("new_LpdEcho", ThroughPipe(request).ResponseName);
         }
 
@@ -115,7 +115,7 @@ namespace LPD.Tests
         [Fact]
         public void Execute_multiple_without_return_responses_has_an_empty_collection()
         {
-            // Comme Dataverse : sans ReturnResponses, seules les erreurs figureraient dans Responses.
+            // As in Dataverse: without ReturnResponses, only errors would appear in Responses.
             var response = (ExecuteMultipleResponse)RequestClassifier.FakeResponse(Batch(false));
 
             Assert.False(response.IsFaulted);
@@ -162,7 +162,7 @@ namespace LPD.Tests
         [Fact]
         public void Request_deserialized_from_the_pipe_is_simulated_too()
         {
-            // Côté XrmToolBox, la requête arrive générique (OrganizationRequest) : seul son nom compte.
+            // On the XrmToolBox side, the request arrives as a generic OrganizationRequest: only its name matters.
             var request = XrmSerializer.DeserializeRequest(XrmSerializer.SerializeRequest(Batch(true)));
             var response = (ExecuteMultipleResponse)RequestClassifier.FakeResponse(request);
 
@@ -254,7 +254,7 @@ namespace LPD.Tests
         }
     }
 
-    /// <summary>Service qui enregistre les créations et suppressions ; la première création peut échouer.</summary>
+    /// <summary>Service that records creations and deletions; the first creation can fail.</summary>
     internal sealed class RecordingService : IOrganizationService
     {
         public readonly List<Entity> Created = new List<Entity>();
@@ -302,7 +302,7 @@ namespace LPD.Tests
         [Fact]
         public void Real_context_keeps_its_parent_context()
         {
-            // Reçu le 19/12/2026 : le jumeau asynchrone porte le contexte parent de l'opération principale (stage 30).
+            // Received on 2026-12-19: the asynchronous twin carries the parent context of the main operation (stage 30).
             var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
             var parent = context.ParentContext;
 
@@ -346,7 +346,7 @@ namespace LPD.Tests
         }
     }
 
-    /// <summary>Registre de session : reprise après plantage (spécification, sections 8.4 et 20.1).</summary>
+    /// <summary>Session registry: recovery after a crash (specification, sections 8.4 and 20.1).</summary>
     public class SessionCrashRecoveryTests
     {
         private static int DeadProcess(out long startTicks)
@@ -381,7 +381,7 @@ namespace LPD.Tests
                 entry.TwinSteps.Add(new TwinStepEntry { Id = Guid.NewGuid(), OriginalStepId = Guid.NewGuid() });
                 new SessionRegistry(folder).Save(entry);
 
-                // Plantage : XrmToolBox redémarre, nouveau registre sur le même dossier.
+                // Crash: XrmToolBox restarts, new registry on the same folder.
                 var loaded = new SessionRegistry(folder).LoadForOrganization("https://contoso-dev.crm4.dynamics.com").Single();
 
                 Assert.False(loaded.IsOwnerAlive());
@@ -392,7 +392,7 @@ namespace LPD.Tests
                 Assert.Equal(entry.TwinSteps[0].Images, loaded.TwinSteps[0].Images);
                 Assert.Empty(loaded.TwinSteps[1].Images);
 
-                // Nettoyage de la session récupérée : images, puis steps, puis endpoint ; un élément déjà absent n'est pas une erreur.
+                // Cleanup of the recovered session: images, then steps, then endpoint; an item already gone is not an error.
                 var service = new RecordingService { Missing = { entry.TwinSteps[1].Id } };
                 var results = new StepRegistrar(service).DeleteSessionArtifacts(loaded);
 
@@ -415,7 +415,7 @@ namespace LPD.Tests
         [Fact]
         public void Entry_saved_before_creation_survives_a_crash_while_starting()
         {
-            // Le registre est écrit avant chaque création : une session plantée au démarrage garde ses identifiants.
+            // The registry is written before each creation: a session that crashed while starting keeps its identifiers.
             var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", Guid.NewGuid().ToString("N"));
             try
             {
@@ -446,7 +446,7 @@ namespace LPD.Tests
             {
                 var registry = new SessionRegistry(folder);
                 registry.Save(new SessionRegistryEntry { SessionId = Guid.NewGuid(), OrganizationUrl = "https://contoso-dev.crm4.dynamics.com" });
-                File.WriteAllText(Path.Combine(folder, "broken.json"), "{ tronqué");
+                File.WriteAllText(Path.Combine(folder, "broken.json"), "{ truncated");
 
                 Assert.Single(registry.LoadAll());
             }
@@ -457,7 +457,7 @@ namespace LPD.Tests
         }
     }
 
-    /// <summary>Rejeu fidèle : appel non enregistré (spécification, section 10.2).</summary>
+    /// <summary>Faithful replay: unrecorded call (specification, section 10.2).</summary>
     public class UnrecordedCallTests
     {
         private static readonly Guid RunId = Guid.NewGuid();
@@ -478,16 +478,16 @@ namespace LPD.Tests
             var retrieve = new RetrieveRequest { Target = new EntityReference("account", Guid.NewGuid()), ColumnSet = new ColumnSet("name") };
             var matcher = new ReplayMatcher(new[] { Recorded(1, retrieve, new RetrieveResponse()) });
 
-            Assert.Null(matcher.Match("Create", Xml(new CreateRequest { Target = new Entity("task") }))); // appel ajouté au code
+            Assert.Null(matcher.Match("Create", Xml(new CreateRequest { Target = new Entity("task") }))); // call added to the code
             Assert.NotNull(matcher.Match("Retrieve", Xml(retrieve)));
-            Assert.Null(matcher.Match("Retrieve", Xml(retrieve))); // appelé plus souvent qu'à l'enregistrement
+            Assert.Null(matcher.Match("Retrieve", Xml(retrieve))); // called more often than during recording
             Assert.Equal(0, matcher.Remaining);
             Assert.Null(new ReplayMatcher(null).Match("Retrieve", "x"));
         }
 
         /// <summary>
-        /// Moteur d'exécution XTB sans PluginHost : une exécution de rejeu en cours est simulée,
-        /// puis les appels arrivent par le gestionnaire du client de l'hôte, comme depuis le pipe.
+        /// XTB execution engine without PluginHost: a replay run in progress is simulated,
+        /// then calls arrive through the host client's handler, as if from the pipe.
         /// </summary>
         private sealed class Harness : IDisposable
         {
@@ -529,7 +529,7 @@ namespace LPD.Tests
         private static RecordedCall RecordedRetrieveCall()
         {
             var response = new RetrieveResponse();
-            response.Results["Entity"] = new Entity("account", RecordedRetrieve.Target.Id) { ["name"] = "Enregistré" };
+            response.Results["Entity"] = new Entity("account", RecordedRetrieve.Target.Id) { ["name"] = "Recorded" };
             return Recorded(1, RecordedRetrieve, response);
         }
 
@@ -541,7 +541,7 @@ namespace LPD.Tests
                 var result = harness.Call(RecordedRetrieve);
 
                 var entity = (Entity)XrmSerializer.DeserializeResponse(result.ResponseXml).Results["Entity"];
-                Assert.Equal("Enregistré", entity.GetAttributeValue<string>("name"));
+                Assert.Equal("Recorded", entity.GetAttributeValue<string>("name"));
                 Assert.Equal(0, harness.Asked);
                 Assert.True(harness.Record.Calls.Single().Replayed);
             }
@@ -581,8 +581,8 @@ namespace LPD.Tests
         [Fact]
         public void Unrecorded_call_can_be_executed_for_real()
         {
-            // « Exécuter réellement » passe par le chemin normal : écriture bloquée en lecture seule (réponse simulée),
-            // lecture sans connexion en erreur propre. L'exécution sur Dataverse elle-même n'est pas testée ici.
+            // "Execute for real" takes the normal path: a write is blocked in read-only mode (simulated response),
+            // a read without a connection fails cleanly. Execution against Dataverse itself is not tested here.
             using (var harness = new Harness(LPD.XTB.Session.UnrecordedCallDecision.ExecuteForReal))
             {
                 var write = XrmSerializer.DeserializeResponse(harness.Call(new CreateRequest { Target = new Entity("task") }).ResponseXml);

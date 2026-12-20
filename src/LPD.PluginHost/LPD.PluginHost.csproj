@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <!-- Cible des plugins Dataverse -->
+    <!-- Dataverse plugin target framework -->
     <TargetFramework>net462</TargetFramework>
     <RootNamespace>LPD.PluginHost</RootNamespace>
     <AssemblyName>LPD.PluginHost</AssemblyName>

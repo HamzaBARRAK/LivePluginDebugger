@@ -9,7 +9,7 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Spécification, section 12.2 : le PDB doit correspondre à la DLL par identité (GUID et âge), pas seulement par date.</summary>
+    /// <summary>Specification, section 12.2: the PDB must match the DLL by identity (GUID and age), not just by date.</summary>
     public class PdbIdentityTests : IDisposable
     {
         private static readonly string BaseDir = AppDomain.CurrentDomain.BaseDirectory;
@@ -139,7 +139,7 @@ namespace LPD.Tests
             AssertSingleText("Host_PdbDateMismatch", result);
         }
 
-        /// <summary>Un seul avertissement, celui de la clé (dans l'une ou l'autre langue : d'autres tests changent la langue en parallèle).</summary>
+        /// <summary>A single warning, the one for the key (in either language: other tests change the language in parallel).</summary>
         private static void AssertSingleText(string key, LoadResult result)
         {
             var warning = Assert.Single(result.Warnings);
@@ -153,7 +153,7 @@ namespace LPD.Tests
             return path;
         }
 
-        /// <summary>PDB portable minimal : racine des métadonnées « BSJB » et un seul flux #Pdb (identifiant = GUID + horodatage).</summary>
+        /// <summary>Minimal portable PDB: "BSJB" metadata root and a single #Pdb stream (identifier = GUID + timestamp).</summary>
         private static byte[] PortablePdb(Guid guid, uint stamp)
         {
             using (var stream = new MemoryStream())
@@ -166,10 +166,10 @@ namespace LPD.Tests
                 writer.Write(0u);
                 writer.Write(version.Length);
                 writer.Write(version);
-                writer.Write((ushort)0); // indicateurs
-                writer.Write((ushort)1); // un flux
-                writer.Write(48);        // position du flux #Pdb
-                writer.Write(32);        // taille
+                writer.Write((ushort)0); // flags
+                writer.Write((ushort)1); // one stream
+                writer.Write(48);        // offset of the #Pdb stream
+                writer.Write(32);        // size
                 writer.Write(Encoding.ASCII.GetBytes("#Pdb\0\0\0\0"));
                 writer.Write(guid.ToByteArray());
                 writer.Write(stamp);

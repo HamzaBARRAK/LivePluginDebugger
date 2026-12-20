@@ -10,8 +10,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.PluginHost
 {
     /// <summary>
-    /// Chargement de la DLL sans la verrouiller : copie du dossier de sortie (DLL, PDB, dépendances)
-    /// dans un dossier temporaire, puis chargement par réflexion.
+    /// Loads the DLL without locking it: copies the output folder (DLL, PDB, dependencies)
+    /// to a temporary folder, then loads it through reflection.
     /// </summary>
     internal sealed class PluginAssemblyLoader
     {
@@ -96,7 +96,7 @@ namespace LPD.PluginHost
                 return;
             }
 
-            // Spécification, section 12.2 : identité DLL / PDB (GUID et âge) ; les dates ne servent que si elle est illisible.
+            // Specification, section 12.2: DLL / PDB identity (GUID and age); timestamps are used only if it is unreadable.
             switch (PdbIdentity.Compare(assemblyPath, pdb))
             {
                 case PdbMatch.Match:
@@ -142,7 +142,7 @@ namespace LPD.PluginHost
                 }
                 catch (Exception)
                 {
-                    // Dossier encore utilisé : il sera supprimé plus tard.
+                    // Folder still in use: it will be deleted later.
                 }
             }
         }

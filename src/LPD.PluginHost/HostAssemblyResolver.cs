@@ -7,8 +7,8 @@ using System.Reflection;
 namespace LPD.PluginHost
 {
     /// <summary>
-    /// Résolution des dépendances : assemblies déjà chargées (une seule copie du SDK Dataverse),
-    /// dossier de l'hôte, dossier de XrmToolBox (SDK), dossier de la DLL du développeur (shadow copy).
+    /// Dependency resolution: already loaded assemblies (a single copy of the Dataverse SDK),
+    /// host folder, XrmToolBox folder (SDK), developer DLL folder (shadow copy).
     /// </summary>
     internal static class HostAssemblyResolver
     {
@@ -36,7 +36,7 @@ namespace LPD.PluginHost
             var requested = new AssemblyName(args.Name);
             if (requested.Name.EndsWith(".resources", StringComparison.OrdinalIgnoreCase)) return null;
 
-            // Une DLL compilée contre une autre version du SDK reçoit la copie déjà chargée.
+            // A DLL compiled against another SDK version gets the copy that is already loaded.
             var loaded = AppDomain.CurrentDomain.GetAssemblies()
                 .FirstOrDefault(a => string.Equals(a.GetName().Name, requested.Name, StringComparison.OrdinalIgnoreCase));
             if (loaded != null) return loaded;

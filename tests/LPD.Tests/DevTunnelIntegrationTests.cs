@@ -11,7 +11,7 @@ using Xunit;
 namespace LPD.Tests
 {
     /// <summary>
-    /// Vrai tunnel Microsoft dev tunnels (réseau, CLI connectée). Exécuté seulement avec LPD_TUNNEL_TESTS=1.
+    /// Real Microsoft dev tunnels tunnel (network, signed-in CLI). Runs only with LPD_TUNNEL_TESTS=1.
     /// </summary>
     public class DevTunnelIntegrationTests
     {
@@ -28,12 +28,12 @@ namespace LPD.Tests
             DevTunnelProvider.Registry = registry;
             try
             {
-                // Hôte « planté » : tué sans pouvoir supprimer son tunnel.
+                // "Crashed" host: killed before it can delete its tunnel.
                 string orphan;
                 using (var host = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(executable, "host -p 5097 --allow-anonymous --labels lpd")
                        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true }))
                 {
-                    // devtunnel n'écrit plus rien après « Ready » : ne pas relire une fois l'identifiant trouvé.
+                    // devtunnel writes nothing after "Ready": stop reading once the identifier is found.
                     orphan = null;
                     while (orphan == null)
                     {
@@ -97,7 +97,7 @@ namespace LPD.Tests
                 var publicBase = await tunnel.OpenAsync(endpoint.Port, CancellationToken.None);
                 Assert.EndsWith("devtunnels.ms", publicBase.Host);
 
-                // Le relais peut mettre quelques secondes à être prêt.
+                // The relay can take a few seconds to be ready.
                 HttpResponseMessage health = null;
                 for (var i = 0; i < 10; i++)
                 {

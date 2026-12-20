@@ -14,8 +14,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.PluginHost
 {
     /// <summary>
-    /// Boucle principale de l'hôte : connexion au pipe de XrmToolBox, puis exécution séquentielle
-    /// des commandes (chargement, exécution) sur le thread principal.
+    /// Host main loop: connects to the XrmToolBox pipe, then runs commands (load, run)
+    /// sequentially on the main thread.
     /// </summary>
     internal sealed class HostProgram
     {
@@ -100,7 +100,7 @@ namespace LPD.PluginHost
             }
             catch (InvalidOperationException)
             {
-                // Arrêt en cours.
+                // Shutting down.
             }
         }
 
@@ -112,7 +112,7 @@ namespace LPD.PluginHost
             }
             catch (Exception)
             {
-                // Canal fermé.
+                // Channel closed.
             }
         }
 
@@ -166,7 +166,7 @@ namespace LPD.PluginHost
                 {
                     if (Debugger.IsAttached)
                     {
-                        // Arrêt juste avant Execute : F11 pour entrer dans le plugin.
+                        // Break right before Execute: press F11 to step into the plugin.
                         Debugger.Break();
                     }
                     else
@@ -213,7 +213,7 @@ namespace LPD.PluginHost
             return result;
         }
 
-        /// <summary>L'hôte s'arrête si XrmToolBox disparaît.</summary>
+        /// <summary>The host exits if XrmToolBox goes away.</summary>
         private void WatchParent()
         {
             if (_options.ParentProcessId <= 0) return;
@@ -226,7 +226,7 @@ namespace LPD.PluginHost
                 }
                 catch (ArgumentException)
                 {
-                    // Parent déjà arrêté.
+                    // Parent already exited.
                 }
                 Environment.Exit(0);
             })

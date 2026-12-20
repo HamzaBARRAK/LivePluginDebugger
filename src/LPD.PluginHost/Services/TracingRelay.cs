@@ -6,7 +6,7 @@ using Microsoft.Xrm.Sdk;
 
 namespace LPD.PluginHost.Services
 {
-    /// <summary>ITracingService relayé en direct vers l'interface de l'outil.</summary>
+    /// <summary>ITracingService relayed live to the tool's UI.</summary>
     internal sealed class TracingRelay : ITracingService
     {
         private readonly PipeChannel _channel;
@@ -46,7 +46,7 @@ namespace LPD.PluginHost.Services
             }
             catch (Exception)
             {
-                // Le traçage ne doit jamais faire échouer le plugin.
+                // Tracing must never make the plugin fail.
             }
         }
     }

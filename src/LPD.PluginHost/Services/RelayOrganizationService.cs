@@ -9,8 +9,8 @@ using Microsoft.Xrm.Sdk.Query;
 namespace LPD.PluginHost.Services
 {
     /// <summary>
-    /// IOrganizationService du plugin : chaque appel devient une OrganizationRequest relayée par le pipe
-    /// vers XrmToolBox, qui l'exécute (ou la bloque, ou la rejoue) avec sa connexion.
+    /// The plugin's IOrganizationService: each call becomes an OrganizationRequest relayed through the pipe
+    /// to XrmToolBox, which executes it (or blocks it, or replays it) with its connection.
     /// </summary>
     internal sealed class RelayOrganizationService : IOrganizationService
     {
@@ -76,8 +76,8 @@ namespace LPD.PluginHost.Services
         }
 
         /// <summary>
-        /// Recrée la réponse typée attendue par le code (CreateResponse, RetrieveResponse, réponse early-bound…) :
-        /// même nom que la requête, suffixe Response, même assembly.
+        /// Rebuilds the typed response the code expects (CreateResponse, RetrieveResponse, early-bound response…):
+        /// same name as the request, Response suffix, same assembly.
         /// </summary>
         internal static OrganizationResponse ToTyped(OrganizationRequest request, OrganizationResponse generic)
         {
@@ -108,7 +108,7 @@ namespace LPD.PluginHost.Services
             _runId = runId;
         }
 
-        /// <summary>userId null = SYSTEM : exécuté sous le compte connecté dans XrmToolBox.</summary>
+        /// <summary>Null userId = SYSTEM: runs under the account connected in XrmToolBox.</summary>
         public IOrganizationService CreateOrganizationService(Guid? userId) => new RelayOrganizationService(_channel, _runId, userId);
     }
 }

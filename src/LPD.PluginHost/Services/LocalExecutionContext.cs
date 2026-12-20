@@ -4,8 +4,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.PluginHost.Services
 {
     /// <summary>
-    /// Enveloppe du RemoteExecutionContext reçu : expose aussi IPluginExecutionContext2 à 7
-    /// (le contexte désérialisé n'implémente que IPluginExecutionContext).
+    /// Wrapper around the received RemoteExecutionContext: also exposes IPluginExecutionContext2 to 7
+    /// (the deserialized context only implements IPluginExecutionContext).
     /// </summary>
     internal sealed class LocalExecutionContext : IPluginExecutionContext7
     {

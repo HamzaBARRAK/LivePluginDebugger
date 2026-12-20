@@ -9,12 +9,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.CrmSdk.XrmTooling.CoreAssembly" Version="9.1.1.65" />
-    <!-- Unifie les versions de System.Text.Json tirées par les dépendances (MSB3277, NU1605) -->
+    <!-- Unifies the System.Text.Json versions pulled in by dependencies (MSB3277, NU1605) -->
     <PackageReference Include="System.Text.Json" Version="8.0.5" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- PrivilegeChecker de l'outil, appelé tel quel -->
+    <!-- The tool's PrivilegeChecker, called as is -->
     <ProjectReference Include="..\..\src\LPD.Core\LPD.Core.csproj" />
   </ItemGroup>
 

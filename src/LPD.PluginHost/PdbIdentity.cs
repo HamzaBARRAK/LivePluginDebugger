@@ -4,52 +4,52 @@ using System.Text;
 
 namespace LPD.PluginHost
 {
-    /// <summary>Résultat de la comparaison DLL / PDB.</summary>
+    /// <summary>Result of the DLL / PDB comparison.</summary>
     internal enum PdbMatch
     {
-        /// <summary>Identité illisible (format inconnu, fichier tronqué…) : on se rabat sur les dates.</summary>
+        /// <summary>Unreadable identity (unknown format, truncated file…): fall back to timestamps.</summary>
         Unknown,
         Match,
         Mismatch
     }
 
-    /// <summary>Identité de débogage inscrite dans la DLL (entrée CodeView « RSDS » du répertoire de débogage).</summary>
+    /// <summary>Debug identity recorded in the DLL ("RSDS" CodeView entry of the debug directory).</summary>
     internal sealed class DllDebugIdentity
     {
         public Guid Guid { get; set; }
         public int Age { get; set; }
 
-        /// <summary>TimeDateStamp de l'entrée CodeView : pour un PDB portable, les 4 derniers octets de son identifiant.</summary>
+        /// <summary>TimeDateStamp of the CodeView entry: for a portable PDB, the last 4 bytes of its id.</summary>
         public uint Stamp { get; set; }
     }
 
-    /// <summary>Identité lue dans le PDB.</summary>
+    /// <summary>Identity read from the PDB.</summary>
     internal sealed class PdbFileIdentity
     {
         public bool IsPortable { get; set; }
         public Guid Guid { get; set; }
 
-        /// <summary>PDB Windows : âge du flux d'informations.</summary>
+        /// <summary>Windows PDB: age of the info stream.</summary>
         public int Age { get; set; }
 
-        /// <summary>PDB portable : horodatage de l'identifiant (#Pdb).</summary>
+        /// <summary>Portable PDB: timestamp of the id (#Pdb).</summary>
         public uint Stamp { get; set; }
     }
 
     /// <summary>
-    /// Vérifie que le PDB a été produit avec la DLL (spécification, section 12.2 : ILMerge, ILRepack, recompilation),
-    /// par identité et non par date. Lecture manuelle des formats : net462 n'a pas System.Reflection.Metadata.
-    /// - DLL : en-têtes PE, répertoire de débogage, entrée CodeView « RSDS » (GUID + âge).
-    /// - PDB portable (« BSJB ») : flux #Pdb, 20 premiers octets = GUID + horodatage.
-    /// - PDB Windows (MSF 7.00) : flux 1 (informations) = version, signature, âge, GUID.
-    /// Toute erreur de lecture donne <see cref="PdbMatch.Unknown"/>.
+    /// Checks that the PDB was produced with the DLL (specification, section 12.2: ILMerge, ILRepack, recompilation),
+    /// by identity rather than by date. Formats are parsed manually: net462 has no System.Reflection.Metadata.
+    /// - DLL: PE headers, debug directory, "RSDS" CodeView entry (GUID + age).
+    /// - Portable PDB ("BSJB"): #Pdb stream, first 20 bytes = GUID + timestamp.
+    /// - Windows PDB (MSF 7.00): stream 1 (info) = version, signature, age, GUID.
+    /// Any read error yields <see cref="PdbMatch.Unknown"/>.
     /// </summary>
     internal static class PdbIdentity
     {
         private const int MaxFileBytes = 512 * 1024 * 1024;
         private const int ImageDebugTypeCodeView = 2;
-        private const uint RsdsSignature = 0x53445352; // « RSDS »
-        private const uint BsjbSignature = 0x424A5342; // « BSJB »
+        private const uint RsdsSignature = 0x53445352; // "RSDS"
+        private const uint BsjbSignature = 0x424A5342; // "BSJB"
         private static readonly byte[] MsfMagic = Encoding.ASCII.GetBytes("Microsoft C/C++ MSF 7.00\r\n\u001ADS\0\0\0");
 
         public static PdbMatch Compare(string dllPath, string pdbPath)
@@ -63,7 +63,7 @@ namespace LPD.PluginHost
             if (dll == null || pdb == null) return PdbMatch.Unknown;
             if (dll.Guid != pdb.Guid) return PdbMatch.Mismatch;
 
-            // PDB Windows : l'âge du PDB peut dépasser celui de l'image (édition incrémentale), jamais l'inverse.
+            // Windows PDB: the PDB age may exceed the image age (incremental linking), never the reverse.
             if (pdb.IsPortable) return dll.Stamp == pdb.Stamp ? PdbMatch.Match : PdbMatch.Mismatch;
             return pdb.Age >= dll.Age ? PdbMatch.Match : PdbMatch.Mismatch;
         }
@@ -77,7 +77,7 @@ namespace LPD.PluginHost
                 if (data == null || data.Length < 0x40 || data[0] != 'M' || data[1] != 'Z') return false;
 
                 var pe = ReadInt32(data, 0x3C);
-                if (!InRange(data, pe, 24) || ReadUInt32(data, pe) != 0x00004550) return false; // « PE\0\0 »
+                if (!InRange(data, pe, 24) || ReadUInt32(data, pe) != 0x00004550) return false; // "PE\0\0"
 
                 var coff = pe + 4;
                 int sectionCount = ReadUInt16(data, coff + 2);
@@ -107,7 +107,7 @@ namespace LPD.PluginHost
                 var debugOffset = RvaToOffset(data, sections, sectionCount, debugRva);
                 if (debugOffset < 0 || !InRange(data, debugOffset, debugSize)) return false;
 
-                // Entrées IMAGE_DEBUG_DIRECTORY de 28 octets ; la première entrée CodeView « RSDS » fait foi.
+                // 28-byte IMAGE_DEBUG_DIRECTORY entries; the first "RSDS" CodeView entry is authoritative.
                 for (var entry = debugOffset; entry + 28 <= debugOffset + debugSize; entry += 28)
                 {
                     if (ReadInt32(data, entry + 12) != ImageDebugTypeCodeView) continue;
@@ -151,7 +151,7 @@ namespace LPD.PluginHost
             }
         }
 
-        /// <summary>PDB portable : racine des métadonnées ECMA-335, puis recherche du flux #Pdb.</summary>
+        /// <summary>Portable PDB: ECMA-335 metadata root, then lookup of the #Pdb stream.</summary>
         private static bool TryReadPortable(byte[] data, out PdbFileIdentity identity)
         {
             identity = null;
@@ -176,7 +176,7 @@ namespace LPD.PluginHost
                 while (position < data.Length && data[position] != 0 && position - nameStart < 32) position++;
                 if (position >= data.Length || data[position] != 0) return false;
                 var name = Encoding.ASCII.GetString(data, nameStart, position - nameStart);
-                position = nameStart + ((position - nameStart + 1 + 3) & ~3); // nom terminé par 0, aligné sur 4
+                position = nameStart + ((position - nameStart + 1 + 3) & ~3); // null-terminated name, 4-byte aligned
 
                 if (name != "#Pdb") continue;
                 if (size < 20 || !InRange(data, offset, 20)) return false;
@@ -193,8 +193,8 @@ namespace LPD.PluginHost
         }
 
         /// <summary>
-        /// PDB Windows (MSF 7.00) : en-tête (taille de bloc, taille du répertoire, bloc de la carte du répertoire),
-        /// répertoire des flux (nombre, tailles, blocs), puis flux 1 = informations du PDB.
+        /// Windows PDB (MSF 7.00): header (block size, directory size, directory block map block),
+        /// stream directory (count, sizes, blocks), then stream 1 = PDB info.
         /// </summary>
         private static bool TryReadMsf(byte[] data, out PdbFileIdentity identity)
         {
@@ -207,7 +207,7 @@ namespace LPD.PluginHost
             var blockMapBlock = ReadInt32(data, 52);
             if (directoryBytes < 8) return false;
 
-            // Le répertoire est réparti sur plusieurs blocs, listés dans le bloc de la carte.
+            // The directory spans several blocks, listed in the block map block.
             var directoryBlockCount = (directoryBytes + blockSize - 1) / blockSize;
             var blockMap = BlockOffset(data, blockMapBlock, blockSize);
             if (blockMap < 0 || directoryBlockCount * 4 > blockSize) return false;
@@ -223,7 +223,7 @@ namespace LPD.PluginHost
             var streamCount = ReadInt32(directory, 0);
             if (streamCount < 2 || !InRange(directory, 4, streamCount * 4)) return false;
 
-            // Blocs du flux 0 à sauter avant ceux du flux 1 (taille 0xFFFFFFFF = flux absent).
+            // Stream 0 blocks to skip before those of stream 1 (size 0xFFFFFFFF = stream absent).
             var stream0Size = ReadUInt32(directory, 4);
             var stream1Size = ReadUInt32(directory, 8);
             if (stream1Size == uint.MaxValue || stream1Size < 28) return false;
@@ -234,7 +234,7 @@ namespace LPD.PluginHost
             var info = BlockOffset(data, ReadInt32(directory, firstBlockEntry), blockSize);
             if (info < 0) return false;
 
-            // Version (4), signature (4), âge (4), GUID (16).
+            // Version (4), signature (4), age (4), GUID (16).
             identity = new PdbFileIdentity
             {
                 IsPortable = false,

@@ -6,8 +6,8 @@ using Microsoft.Xrm.Sdk;
 namespace LPD.PluginHost
 {
     /// <summary>
-    /// Instanciation de la classe du plugin : (unsecure, secure), sinon (unsecure), sinon constructeur par défaut.
-    /// Option « réutiliser l'instance » pour reproduire le cache du sandbox.
+    /// Instantiates the plugin class: (unsecure, secure), else (unsecure), else the default constructor.
+    /// "Reuse instance" option to reproduce the sandbox instance cache.
     /// </summary>
     internal sealed class PluginActivator
     {
@@ -39,7 +39,7 @@ namespace LPD.PluginHost
             }
             catch (TargetInvocationException ex) when (ex.InnerException != null)
             {
-                // Exception levée par le constructeur du plugin : on la remonte telle quelle.
+                // Exception thrown by the plugin constructor: rethrow it as is.
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException).Throw();
                 throw;
             }

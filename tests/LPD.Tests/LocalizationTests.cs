@@ -7,7 +7,7 @@ using Xunit;
 
 namespace LPD.Tests
 {
-    /// <summary>Textes de l'interface (spécification, section 13.2) : chaque clé existe en anglais et en français.</summary>
+    /// <summary>User interface texts (specification, section 13.2): every key exists in English and in French.</summary>
     public class LocalizationTests
     {
         private static readonly Regex KeyUse = new Regex(@"\bTr(?:\.T|\.F|DisplayName|Description|Category)\(\s*""([^""]+)""", RegexOptions.Compiled);
@@ -76,7 +76,7 @@ namespace LPD.Tests
                 var converter = new TrEnumConverter(typeof(LPD.Core.Model.CallerScopeMode));
                 Assert.Equal("Mes appels", converter.ConvertToString(LPD.Core.Model.CallerScopeMode.Mine));
                 Assert.Equal(LPD.Core.Model.CallerScopeMode.All, converter.ConvertFromString("Tous les appels"));
-                Assert.Equal(LPD.Core.Model.CallerScopeMode.Users, converter.ConvertFromString("Users")); // nom brut encore accepté
+                Assert.Equal(LPD.Core.Model.CallerScopeMode.Users, converter.ConvertFromString("Users")); // raw name still accepted
             }
             finally
             {

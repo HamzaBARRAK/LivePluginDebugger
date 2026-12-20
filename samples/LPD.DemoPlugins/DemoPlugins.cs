@@ -5,8 +5,8 @@ using Microsoft.Xrm.Sdk.Query;
 namespace LPD.DemoPlugins
 {
     /// <summary>
-    /// Plugins de démonstration couvrant les scénarios de test de la spécification (section 20.2).
-    /// À enregistrer dans un environnement de développement avec le Plugin Registration Tool.
+    /// Demo plugins covering the test scenarios of the specification (section 20.2).
+    /// Register them in a development environment with the Plugin Registration Tool.
     /// </summary>
     public abstract class PluginBase : IPlugin
     {
@@ -17,7 +17,7 @@ namespace LPD.DemoPlugins
             var factory = (IOrganizationServiceFactory)serviceProvider.GetService(typeof(IOrganizationServiceFactory));
             var service = factory.CreateOrganizationService(context.UserId);
 
-            tracing.Trace("{0} : {1} {2} (stage {3}, depth {4})", GetType().Name, context.MessageName, context.PrimaryEntityName, context.Stage, context.Depth);
+            tracing.Trace("{0}: {1} {2} (stage {3}, depth {4})", GetType().Name, context.MessageName, context.PrimaryEntityName, context.Stage, context.Depth);
             Run(context, service, tracing);
         }
 
@@ -27,7 +27,7 @@ namespace LPD.DemoPlugins
             context.InputParameters.TryGetValue("Target", out var target) ? target as Entity : null;
     }
 
-    /// <summary>Update account, PreOperation : modifie la Target.</summary>
+    /// <summary>Update account, PreOperation: modifies the Target.</summary>
     public sealed class AccountPreUpdatePlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
@@ -39,20 +39,20 @@ namespace LPD.DemoPlugins
             {
                 var name = target.GetAttributeValue<string>("name") ?? string.Empty;
                 if (name.IndexOf("CRASH", StringComparison.OrdinalIgnoreCase) >= 0) ThrowUnexpected(context);
-                target["description"] = $"Nom modifié le {DateTime.UtcNow:u} : {name}";
-                tracing.Trace("Description renseignée à partir du nom « {0} ».", name);
+                target["description"] = $"Name changed on {DateTime.UtcNow:u}: {name}";
+                tracing.Trace("Description set from the name \"{0}\".", name);
             }
         }
 
-        /// <summary>Erreur technique (non métier) volontaire, pour la pile d'appels de l'outil (section 9.5).</summary>
+        /// <summary>Deliberate technical (non-business) error, to exercise the tool's call stack (section 9.5).</summary>
         private static void ThrowUnexpected(IPluginExecutionContext context)
         {
-            Entity missing = context.PostEntityImages.Contains("absente") ? context.PostEntityImages["absente"] : null;
+            Entity missing = context.PostEntityImages.Contains("missing") ? context.PostEntityImages["missing"] : null;
             missing.Attributes.Clear();
         }
     }
 
-    /// <summary>Exception métier : bloque l'opération quand le nom contient « BLOCK ».</summary>
+    /// <summary>Business exception: blocks the operation when the name contains "BLOCK".</summary>
     public sealed class BusinessRulePlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
@@ -60,27 +60,27 @@ namespace LPD.DemoPlugins
             var name = Target(context)?.GetAttributeValue<string>("name");
             if (name != null && name.IndexOf("BLOCK", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                throw new InvalidPluginExecutionException("Le nom ne peut pas contenir « BLOCK ».");
+                throw new InvalidPluginExecutionException("The name cannot contain \"BLOCK\".");
             }
         }
     }
 
-    /// <summary>Create contact, PostOperation : crée une tâche liée.</summary>
+    /// <summary>Create contact, PostOperation: creates a related task.</summary>
     public sealed class ContactPostCreatePlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
         {
             var task = new Entity("task")
             {
-                ["subject"] = "Appeler le nouveau contact",
+                ["subject"] = "Call the new contact",
                 ["regardingobjectid"] = new EntityReference("contact", context.PrimaryEntityId)
             };
             var id = service.Create(task);
-            tracing.Trace("Tâche créée : {0}", id);
+            tracing.Trace("Task created: {0}", id);
         }
     }
 
-    /// <summary>Retrieve dans une boucle, avec toutes les colonnes : signalé par la frise.</summary>
+    /// <summary>Retrieve in a loop, with all columns: flagged by the timeline.</summary>
     public sealed class RetrieveLoopPlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
@@ -88,16 +88,16 @@ namespace LPD.DemoPlugins
             for (var i = 0; i < 3; i++)
             {
                 var record = service.Retrieve(context.PrimaryEntityName, context.PrimaryEntityId, new ColumnSet(true));
-                tracing.Trace("Lecture {0} : {1} colonnes", i + 1, record.Attributes.Count);
+                tracing.Trace("Read {0}: {1} columns", i + 1, record.Attributes.Count);
             }
 
             var query = new QueryExpression("contact") { ColumnSet = new ColumnSet("fullname"), TopCount = 5 };
             query.Criteria.AddCondition("parentcustomerid", ConditionOperator.Equal, context.PrimaryEntityId);
-            tracing.Trace("Contacts liés : {0}", service.RetrieveMultiple(query).Entities.Count);
+            tracing.Trace("Related contacts: {0}", service.RetrieveMultiple(query).Entities.Count);
         }
     }
 
-    /// <summary>Variables partagées : lit la valeur posée par un step précédent, en pose une nouvelle.</summary>
+    /// <summary>Shared variables: reads the value set by a previous step and sets a new one.</summary>
     public sealed class SharedVariablesPlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
@@ -105,23 +105,23 @@ namespace LPD.DemoPlugins
             var source = context.SharedVariables.Contains("lpd.demo") ? context : context.ParentContext;
             if (source != null && source.SharedVariables.TryGetValue("lpd.demo", out var value))
             {
-                tracing.Trace("Variable partagée reçue : {0}", value);
+                tracing.Trace("Shared variable received: {0}", value);
             }
-            context.SharedVariables["lpd.demo"] = $"posée par {GetType().Name} à {DateTime.UtcNow:O}";
+            context.SharedVariables["lpd.demo"] = $"set by {GetType().Name} at {DateTime.UtcNow:O}";
         }
     }
 
-    /// <summary>Custom API : paramètres d'entrée et de sortie.</summary>
+    /// <summary>Custom API: input and output parameters.</summary>
     public sealed class CustomApiPlugin : PluginBase
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
         {
             var input = context.InputParameters.Contains("Input") ? context.InputParameters["Input"] as string : null;
-            context.OutputParameters["Output"] = $"Reçu : {input ?? "(rien)"}";
+            context.OutputParameters["Output"] = $"Received: {input ?? "(nothing)"}";
         }
     }
 
-    /// <summary>Configurations non sécurisée et sécurisée.</summary>
+    /// <summary>Unsecure and secure configurations.</summary>
     public sealed class ConfigurationPlugin : PluginBase
     {
         private readonly string _unsecure;
@@ -135,14 +135,14 @@ namespace LPD.DemoPlugins
 
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
         {
-            tracing.Trace("Configuration non sécurisée : {0}", _unsecure ?? "(vide)");
-            tracing.Trace("Configuration sécurisée : {0}", string.IsNullOrEmpty(_secure) ? "(vide)" : $"{_secure.Length} caractères");
+            tracing.Trace("Unsecure configuration: {0}", _unsecure ?? "(empty)");
+            tracing.Trace("Secure configuration: {0}", string.IsNullOrEmpty(_secure) ? "(empty)" : $"{_secure.Length} characters");
         }
     }
 
     /// <summary>
-    /// Boucle sans fin (spécification, section 20.4), seulement dans l'hôte local du Live Plugin Debugger :
-    /// sur le serveur, la même classe s'exécute aussi et ne doit pas bloquer l'opération.
+    /// Infinite loop (specification, section 20.4), only in the Live Plugin Debugger local host:
+    /// the same class also runs on the server and must not block the operation there.
     /// </summary>
     public sealed class InfiniteLoopPlugin : PluginBase
     {
@@ -150,11 +150,11 @@ namespace LPD.DemoPlugins
         {
             if (!RunsInLocalHost())
             {
-                tracing.Trace("Hors de l'hôte local : pas de boucle.");
+                tracing.Trace("Outside the local host: no loop.");
                 return;
             }
 
-            tracing.Trace("Boucle sans fin : arrêter avec ⟳ Reload.");
+            tracing.Trace("Infinite loop: stop it with ⟳ Reload.");
             var turns = 0L;
             while (true) turns++;
         }
@@ -167,7 +167,7 @@ namespace LPD.DemoPlugins
             }
             catch (Exception)
             {
-                return false; // sandbox : accès aux processus refusé
+                return false; // sandbox: access to processes denied
             }
         }
     }

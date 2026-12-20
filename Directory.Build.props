@@ -10,7 +10,7 @@
     <Copyright>Copyright © 2026 Hamza BARRAK</Copyright>
     <Deterministic>true</Deterministic>
     <DebugType>full</DebugType>
-    <!-- Version du SDK Dataverse alignée sur la dépendance de XrmToolBoxPackage -->
+    <!-- Dataverse SDK version aligned with the XrmToolBoxPackage dependency -->
     <CrmSdkVersion>9.0.2.59</CrmSdkVersion>
     <XrmToolBoxVersion>1.2026.9.78</XrmToolBoxVersion>
   </PropertyGroup>

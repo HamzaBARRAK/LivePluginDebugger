@@ -141,7 +141,7 @@ namespace LPD.Tests
         [Fact]
         public void Deserializes_real_update_from_comfortable_twin()
         {
-            // Reçu le 19/12/2026 : jumeau asynchrone PostOperation d'un step Update account PreOperation avec PreImage.
+            // Received on 2026-12-19: asynchronous PostOperation twin of an Update account PreOperation step with a PreImage.
             var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
 
             Assert.Equal("Update", context.MessageName);
@@ -156,8 +156,8 @@ namespace LPD.Tests
         [Fact]
         public void Deserializes_real_update_from_faithful_twin()
         {
-            // Reçu le 19/12/2026 : jumeau synchrone PreOperation au même rang (1) que l'original, passé après lui :
-            // la Target contient déjà la description posée par la version serveur du plugin.
+            // Received on 2026-12-19: synchronous PreOperation twin at the same rank (1) as the original, run after it:
+            // the Target already holds the description set by the server version of the plugin (captured data, hence French).
             var context = ContextSerializer.Deserialize(Sample("real-update-account-faithful.json"));
 
             Assert.Equal(20, context.Stage);
@@ -171,7 +171,7 @@ namespace LPD.Tests
         [Fact]
         public void Faithful_twin_at_rank_zero_runs_before_original()
         {
-            // Reçu le 19/12/2026 : jumeau au rang 0, original au rang 1 : la Target n'a pas encore la description du plugin serveur.
+            // Received on 2026-12-19: twin at rank 0, original at rank 1: the Target does not have the server plugin's description yet.
             var context = ContextSerializer.Deserialize(Sample("real-update-account-faithful-rank0.json"));
 
             var target = (Entity)context.InputParameters["Target"];
@@ -183,7 +183,7 @@ namespace LPD.Tests
         [Fact]
         public void Deserializes_real_delete_from_comfortable_twin()
         {
-            // Reçu le 19/12/2026 : Delete account PreOperation avec PreImage ; la variable partagée du plugin serveur est déjà là.
+            // Received on 2026-12-19: Delete account PreOperation with a PreImage; the server plugin's shared variable is already there.
             var context = ContextSerializer.Deserialize(Sample("real-delete-account-comfortable.json"));
 
             Assert.Equal("Delete", context.MessageName);
@@ -196,7 +196,7 @@ namespace LPD.Tests
         [Fact]
         public void Deserializes_real_custom_api_from_comfortable_twin()
         {
-            // Reçu le 19/12/2026 : Custom API globale ; OutputParameters vide dans le jumeau asynchrone.
+            // Received on 2026-12-19: global Custom API; OutputParameters empty in the asynchronous twin.
             var context = ContextSerializer.Deserialize(Sample("real-customapi-comfortable.json"));
 
             Assert.Equal("new_LpdEcho", context.MessageName);
@@ -239,8 +239,8 @@ namespace LPD.Tests
         [Fact]
         public void Oversize_context_is_rebuilt_by_reading_the_record()
         {
-            // Jamais déclenché par Dataverse pendant la POC (2,1 Mo reçus en entier) : contexte tronqué simulé comme le décrit
-            // la documentation (Target, images et contexte parent retirés, en-tête x-ms-dynamics-msg-size-exceeded).
+            // Never triggered by Dataverse during the POC (2.1 MB received in full): truncated context simulated as described
+            // in the documentation (Target, images and parent context removed, x-ms-dynamics-msg-size-exceeded header).
             var context = ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json"));
             context.InputParameters.Remove("Target");
             context.PreEntityImages.Clear();
@@ -253,7 +253,7 @@ namespace LPD.Tests
                 Images = { new StepImageDefinition { EntityAlias = "PreImage", ImageType = (int)ImageType.PreImage, Attributes = "name,description" } }
             };
             var twin = new LPD.XTB.Session.ActiveTwin { Original = original, Plan = TwinStepCalculator.Compute(original, FidelityMode.Comfortable) };
-            var service = new RecordReader(new Entity("account", context.PrimaryEntityId) { ["name"] = "Relu", ["description"] = "Relue" });
+            var service = new RecordReader(new Entity("account", context.PrimaryEntityId) { ["name"] = "Reread", ["description"] = "Reread description" });
             var record = new ExecutionRecord();
             var headers = new System.Collections.Generic.Dictionary<string, string> { [DataverseConstants.HeaderSizeExceeded] = "true" };
 
@@ -261,14 +261,14 @@ namespace LPD.Tests
 
             var target = (Entity)context.InputParameters["Target"];
             Assert.Equal(new[] { "name" }, service.Columns[0]);
-            Assert.Equal("Relu", target.GetAttributeValue<string>("name"));
-            Assert.Equal("Relue", context.PreEntityImages["PreImage"].GetAttributeValue<string>("description"));
+            Assert.Equal("Reread", target.GetAttributeValue<string>("name"));
+            Assert.Equal("Reread description",context.PreEntityImages["PreImage"].GetAttributeValue<string>("description"));
             Assert.True(record.Oversize);
             Assert.True(record.Rebuilt);
             Assert.Contains(record.Warnings, w => w.Contains("> 256 KB"));
         }
 
-        /// <summary>Service qui répond aux Retrieve avec les colonnes demandées d'un enregistrement fixe.</summary>
+        /// <summary>Service that answers Retrieve calls with the requested columns of a fixed record.</summary>
         private sealed class RecordReader : IOrganizationService
         {
             private readonly Entity _record;
@@ -310,7 +310,7 @@ namespace LPD.Tests
         [Fact]
         public void Numbers_take_their_column_type()
         {
-            // Reçu le 19/12/2026 : address1_longitude = 2.0 (double) arrive en « 2 », donc en int sans les métadonnées.
+            // Received on 2026-12-19: address1_longitude = 2.0 (double) arrives as "2", hence as an int without the metadata.
             var context = ContextSerializer.Deserialize(Sample("real-update-account-types.json"), AccountTypes);
             var target = (Entity)context.InputParameters["Target"];
 
@@ -337,7 +337,7 @@ namespace LPD.Tests
         [Fact]
         public void Internal_format_keeps_number_types()
         {
-            // Le contexte passe à PluginHost au format interne : un double entier ne doit pas redevenir int.
+            // The context reaches PluginHost in the internal format: a whole-number double must not turn back into an int.
             var context = ContextSerializer.Deserialize(Sample("real-update-account-types.json"), AccountTypes);
             var copy = (Entity)ContextSerializer.Clone(context).InputParameters["Target"];
 
@@ -351,7 +351,7 @@ namespace LPD.Tests
         [Fact]
         public void Typed_values_survive_round_trip()
         {
-            // Le contexte repasse en JSON vers PluginHost : les types restaurés doivent tenir après un aller-retour.
+            // The context is serialized again for PluginHost: restored types must survive a round trip.
             var copy = ContextSerializer.Clone(ContextSerializer.Deserialize(Sample("real-update-account-comfortable.json")));
 
             var target = (Entity)copy.InputParameters["Target"];
@@ -364,12 +364,12 @@ namespace LPD.Tests
         public void Round_trip_preserves_target()
         {
             var original = ContextSerializer.Deserialize(Sample("update-account-async.json"));
-            ((Entity)original.InputParameters["Target"])["description"] = "modifié";
+            ((Entity)original.InputParameters["Target"])["description"] = "modified";
 
             var copy = ContextSerializer.Deserialize(ContextSerializer.Serialize(original));
 
             var target = (Entity)copy.InputParameters["Target"];
-            Assert.Equal("modifié", target.GetAttributeValue<string>("description"));
+            Assert.Equal("modified", target.GetAttributeValue<string>("description"));
             Assert.Equal(1500.50m, target.GetAttributeValue<Money>("revenue").Value);
         }
     }
@@ -534,7 +534,7 @@ namespace LPD.Tests
         [Fact]
         public void Session_of_a_running_process_is_not_an_orphan()
         {
-            // POC du 20/12/2026 : une deuxième instance de XrmToolBox proposait de supprimer la session active de la première.
+            // POC of 2026-12-20: a second XrmToolBox instance offered to delete the first one's active session.
             var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", Guid.NewGuid().ToString("N"));
             try
             {
@@ -546,9 +546,9 @@ namespace LPD.Tests
                 var loaded = registry.LoadAll().Single();
                 Assert.True(loaded.IsOwnerAlive());
 
-                loaded.ProcessStartTicks++; // PID réutilisé par un autre processus
+                loaded.ProcessStartTicks++; // PID reused by another process
                 Assert.False(loaded.IsOwnerAlive());
-                Assert.False(new SessionRegistryEntry().IsOwnerAlive()); // entrée d'une version précédente
+                Assert.False(new SessionRegistryEntry().IsOwnerAlive()); // entry from a previous version
             }
             finally
             {
@@ -582,7 +582,7 @@ namespace LPD.Tests
                     Headers = { ["x-ms-dynamics-organization"] = "contoso" }
                 };
                 record.Calls.Add(new RecordedCall { Sequence = 1, RequestName = "Retrieve", RequestXml = "<x/>" });
-                record.Traces.Add(new TraceEntry { Text = "bonjour", OffsetMs = 3.5 });
+                record.Traces.Add(new TraceEntry { Text = "hello", OffsetMs = 3.5 });
 
                 var path = store.Save(record);
                 Assert.EndsWith(CaptureStore.Extension, path);
@@ -591,7 +591,7 @@ namespace LPD.Tests
                 Assert.Equal(record.Id, copy.Id);
                 Assert.Equal("contoso", copy.Headers["x-ms-dynamics-organization"]);
                 Assert.Equal("Retrieve", copy.Calls.Single().RequestName);
-                Assert.Equal("bonjour", copy.Traces.Single().Text);
+                Assert.Equal("hello", copy.Traces.Single().Text);
                 Assert.Single(store.List());
 
                 Assert.Equal(1, store.DeleteAll());
