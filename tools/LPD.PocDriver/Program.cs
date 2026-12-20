@@ -11,7 +11,7 @@ namespace LPD.PocDriver
 {
     /// <summary>
     /// Pilote de la preuve de concept : déclenche, depuis la ligne de commande, les opérations qu'une session du
-    /// Live Plugin Debugger doit intercepter (STATUS.md, « Prochaine étape »). À n'utiliser que sur un environnement
+    /// Live Plugin Debugger doit intercepter (scénarios de test de bout en bout). À n'utiliser que sur un environnement
     /// de développement : il crée des colonnes, des enregistrements, des steps et une Custom API de test.
     /// Les plugins de démonstration (samples/LPD.DemoPlugins) doivent être enregistrés au préalable.
     /// </summary>
