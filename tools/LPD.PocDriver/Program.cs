@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using Microsoft.Xrm.Sdk;
@@ -77,7 +77,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 switch (args[1].ToLowerInvariant())
                 {
                     case "setup": driver.Setup(); break;
-                    case "update-name": driver.Update(null); break;
+                    case "update-name": driver.Update(null, args.Length == 3 ? args[2] : null); break;
                     case "update-big": driver.Update(300000); break;
                     case "update-max": driver.Update(1048576); break;
                     case "update-types": driver.UpdateTypes(); break;
@@ -92,6 +92,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "inspect": driver.Inspect(); break;
                     case "create-flow": driver.CreateFlow(); break;
                     case "remove-flow": driver.RemoveFlow(); break;
+                    case "flow-info": driver.FlowInfo(); break;
                     case "flow-trigger": driver.TriggerFlow(args.Length == 3 ? args[2] : null); break;
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
@@ -148,12 +149,21 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 Console.WriteLine("Compte de test : " + TestAccountId());
             }
 
-            public void Update(int? textLength)
+            /// <summary>Update du compte de test ; au nom de <paramref name="user"/> si précisé (emprunt d'identité, comme une intégration).</summary>
+            public void Update(int? textLength, string user = null)
             {
                 var account = TestAccount("update " + (textLength?.ToString() ?? "name"));
                 if (textLength.HasValue) account[RequireColumn(LongTextSuffix)] = FillerText(textLength.Value);
-                _service.Update(account);
-                Console.WriteLine($"Update envoyé : {account["name"]}");
+                if (user != null) _service.CallerId = FindUser(user).Id;
+                try
+                {
+                    _service.Update(account);
+                }
+                finally
+                {
+                    _service.CallerId = Guid.Empty;
+                }
+                Console.WriteLine($"Update envoyé : {account["name"]}" + (user != null ? " au nom de " + user : ""));
             }
 
             public void UpdateTypes()
@@ -531,6 +541,40 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 finally
                 {
                     _service.CallerId = Guid.Empty;
+                }
+            }
+
+            /// <summary>État du flow, réglages du déclencheur et dernières exécutions (table flowrun, si l'environnement l'a).</summary>
+            public void FlowInfo()
+            {
+                var query = FlowQuery();
+                query.ColumnSet = new ColumnSet("statecode", "clientdata", "modifiedon");
+                var flowId = Guid.Empty;
+                foreach (var flow in _service.RetrieveMultiple(query).Entities)
+                {
+                    flowId = flow.Id;
+                    Console.WriteLine($"Flow {flow.Id} statecode={flow.GetAttributeValue<OptionSetValue>("statecode")?.Value} modifié le {flow.GetAttributeValue<DateTime>("modifiedon"):u}");
+                    var data = flow.GetAttributeValue<string>("clientdata") ?? string.Empty;
+                    foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(data, "\"subscriptionRequest/[^\"]+\"\\s*:\\s*[^,}]+|\"connectionReferenceLogicalName\"\\s*:\\s*\"[^\"]+\"|\"runtimeSource\"\\s*:\\s*\"[^\"]+\""))
+                    {
+                        Console.WriteLine("  " + m.Value);
+                    }
+                }
+
+                try
+                {
+                    var runs = new QueryExpression("flowrun") { ColumnSet = new ColumnSet(true), TopCount = 10 };
+                    runs.Criteria.AddCondition("workflow", ConditionOperator.Equal, flowId);
+                    runs.AddOrder("createdon", OrderType.Descending);
+                    foreach (var run in _service.RetrieveMultiple(runs).Entities)
+                    {
+                        Console.WriteLine($"  run {run.GetAttributeValue<DateTime?>("starttime"):HH:mm:ss} {run.GetAttributeValue<string>("status")} " +
+                                          $"{run.GetAttributeValue<string>("triggertype")} {run.GetAttributeValue<EntityReference>("workflow")?.Name}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("  flowrun illisible : " + ex.Message);
                 }
             }
 

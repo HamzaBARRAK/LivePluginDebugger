@@ -64,6 +64,11 @@ In comfortable mode, the plugin is shown the original `Stage` and `Mode` by defa
 The filter applies to `InitiatingUserId`. Out-of-scope executions get an immediate `200` without running any code, so other
 users are not blocked. Change the scope at any time without restarting the session.
 
+**Cloud flows**: Dataverse attributes a flow's actions to the **owner of the flow's Dataverse connection**, even when the trigger
+is set to *Run as: Modifying user*. To catch a flow, select the connection's account (or its application user for a service
+principal connection), not the user who triggered the flow. Integrations that impersonate a user (`CallerId`) are attributed to
+the impersonated user.
+
 ## Local execution
 
 - **Read-only writes** (on by default): `Create`, `Update`, `Delete`… made by your local code are logged with their full
