@@ -99,10 +99,10 @@ namespace LPD.XTB.Views
         private bool _confirming;
 
         public CleanupDialog(IEnumerable<OrphanArtifact> artifacts, string machine, Guid? activeSessionId, ICollection<Guid> runningSessionIds)
-            : base(Tr.T("Dialog_Cleanup_Title"), new Size(960, 440))
+            : base(Tr.T("Dialog_Cleanup_Title"), new Size(1160, 440))
         {
             _machine = machine;
-            _list = Ui.DetailsList((Tr.T("Dialog_Col_Type"), 140), (Tr.T("Dialog_Col_Name"), 300), (Tr.T("Dialog_Col_Machine"), 110), (Tr.T("Dialog_Col_User"), 170),
+            _list = Ui.DetailsList((Tr.T("Dialog_Col_Type"), 175), (Tr.T("Dialog_Col_Name"), 330), (Tr.T("Dialog_Col_Machine"), 120), (Tr.T("Dialog_Col_User"), 180),
                 (Tr.T("Dialog_Col_Started"), 130), (Tr.T("Dialog_Col_Status"), 210));
             _list.CheckBoxes = true;
 
