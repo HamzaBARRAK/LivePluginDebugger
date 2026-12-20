@@ -36,6 +36,8 @@ namespace LPD.XTB.Views
             BackColor = Color.White;
             Dock = DockStyle.Top;
             ResizeRedraw = true;
+            // Hauteur de départ non nulle : la hauteur réelle est calculée au premier dessin, qui n'a pas lieu à 0 px.
+            Height = RowHeight * 4 + Pad * 2;
         }
 
         public ExecutionRecord Record
