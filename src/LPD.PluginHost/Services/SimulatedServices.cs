@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.PluginTelemetry;
@@ -21,7 +22,7 @@ namespace LPD.PluginHost.Services
         public string Execute(EntityReference serviceEndpoint, IExecutionContext context)
         {
             _tracing.Send(TraceEntry.KindNotification,
-                $"Notification to {serviceEndpoint?.LogicalName} {serviceEndpoint?.Id} ({serviceEndpoint?.Name}): simulated, not sent.");
+                Tr.F("Host_NotificationSimulated", serviceEndpoint?.LogicalName, serviceEndpoint?.Id, serviceEndpoint?.Name));
             return string.Empty;
         }
     }

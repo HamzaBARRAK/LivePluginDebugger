@@ -85,7 +85,7 @@ namespace LPD.Listener
                 }
                 catch (Exception ex)
                 {
-                    Log?.Invoke("Erreur d'acceptation : " + ex.Message);
+                    Log?.Invoke("Accept error: " + ex.Message);
                     continue;
                 }
 
@@ -116,7 +116,7 @@ namespace LPD.Listener
                         }
                         catch (Exception ex)
                         {
-                            Log?.Invoke("Erreur du gestionnaire : " + ex);
+                            Log?.Invoke("Handler error: " + ex);
                             response = HttpResponseData.Status(500, "Internal error");
                         }
 
@@ -134,7 +134,7 @@ namespace LPD.Listener
                 }
                 catch (Exception ex)
                 {
-                    Log?.Invoke("Erreur de connexion : " + ex.Message);
+                    Log?.Invoke("Connection error: " + ex.Message);
                 }
             }
         }
@@ -145,7 +145,7 @@ namespace LPD.Listener
             if (string.IsNullOrEmpty(requestLine)) return null;
 
             var parts = requestLine.Split(' ');
-            if (parts.Length < 3) throw new InvalidDataException("Ligne de requête invalide.");
+            if (parts.Length < 3) throw new InvalidDataException("Invalid request line.");
 
             var request = new HttpRequestData { Method = parts[0], RemoteEndPoint = remote };
             var target = parts[1];
@@ -161,7 +161,7 @@ namespace LPD.Listener
                 if (line.Length == 0) break;
 
                 headerBytes += line.Length;
-                if (headerBytes > MaxHeaderBytes) throw new InvalidDataException("En-têtes trop volumineux.");
+                if (headerBytes > MaxHeaderBytes) throw new InvalidDataException("Headers too large.");
 
                 var colon = line.IndexOf(':');
                 if (colon <= 0) continue;
@@ -181,7 +181,7 @@ namespace LPD.Listener
             }
             else if (long.TryParse(request.Header("Content-Length"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var length) && length > 0)
             {
-                if (length > MaxBodyBytes) throw new InvalidDataException("Corps trop volumineux.");
+                if (length > MaxBodyBytes) throw new InvalidDataException("Body too large.");
                 request.Body = await reader.ReadBytesAsync((int)length).ConfigureAwait(false);
             }
 
@@ -208,7 +208,7 @@ namespace LPD.Listener
                         return body.ToArray();
                     }
 
-                    if (body.Length + size > MaxBodyBytes) throw new InvalidDataException("Corps trop volumineux.");
+                    if (body.Length + size > MaxBodyBytes) throw new InvalidDataException("Body too large.");
                     var chunk = await reader.ReadBytesAsync(size).ConfigureAwait(false);
                     body.Write(chunk, 0, chunk.Length);
                     await reader.ReadLineAsync(IdleTimeout).ConfigureAwait(false);
@@ -299,7 +299,7 @@ namespace LPD.Listener
                             return Encoding.ASCII.GetString(line.ToArray());
                         }
                         line.Add(b);
-                        if (line.Count > MaxHeaderBytes) throw new InvalidDataException("Ligne trop longue.");
+                        if (line.Count > MaxHeaderBytes) throw new InvalidDataException("Line too long.");
                     }
                 }
             }

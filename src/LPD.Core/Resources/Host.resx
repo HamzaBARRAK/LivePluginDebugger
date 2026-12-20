@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Host_FileNotFound" xml:space="preserve"><value>File not found: {0}</value></data>
+  <data name="Host_CopyFailed" xml:space="preserve"><value>Could not copy {0}: {1}</value></data>
+  <data name="Host_ReleaseBuild" xml:space="preserve"><value>DLL built in Release (optimizations on): variables and breakpoints are unreliable. Build in Debug.</value></data>
+  <data name="Host_NoPdb" xml:space="preserve"><value>No PDB next to the DLL: breakpoints will not be hit.</value></data>
+  <data name="Host_PdbDateMismatch" xml:space="preserve"><value>The PDB date does not match the DLL (merged with ILMerge / ILRepack?): make sure the PDB was produced with this DLL.</value></data>
+  <data name="Host_PdbMismatch" xml:space="preserve"><value>PDB does not match the DLL (merged with ILMerge / ILRepack or rebuilt without its PDB?): breakpoints will not bind. Copy the PDB produced with this DLL.</value></data>
+  <data name="Host_TypesNotLoaded" xml:space="preserve"><value>Some types could not be loaded: {0}</value></data>
+  <data name="Host_TypesNotLoadedNoDetail" xml:space="preserve"><value>Some types could not be loaded.</value></data>
+  <data name="Host_NoDllLoaded" xml:space="preserve"><value>No DLL loaded.</value></data>
+  <data name="Host_ClassNotFound" xml:space="preserve"><value>Class not found in the DLL: {0}.</value></data>
+  <data name="Host_UnreadableContext" xml:space="preserve"><value>Unreadable execution context: {0}</value></data>
+  <data name="Host_BreakAtStartNoDebugger" xml:space="preserve"><value>"Break at start of each execution" is on but no debugger is attached.</value></data>
+  <data name="Host_ContextNotSerialized" xml:space="preserve"><value>Context after execution could not be serialized: {0}</value></data>
+  <data name="Host_ServiceNotSimulated" xml:space="preserve"><value>Service not simulated: {0} (null returned).</value></data>
+  <data name="Host_NotificationSimulated" xml:space="preserve"><value>Notification to {0} {1} ({2}): simulated, not sent.</value></data>
+  <data name="Host_NoServiceCallHandler" xml:space="preserve"><value>No handler for the plugin's service calls.</value></data>
+</root>

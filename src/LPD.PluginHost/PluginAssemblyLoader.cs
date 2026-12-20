@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using LPD.Core.Localization;
 using LPD.Core.Pipe;
 using Microsoft.Xrm.Sdk;
 
@@ -26,7 +27,7 @@ namespace LPD.PluginHost
             var result = new LoadResult();
             if (!File.Exists(assemblyPath))
             {
-                result.Error = $"File not found: {assemblyPath}";
+                result.Error = Tr.F("Host_FileNotFound", assemblyPath);
                 return result;
             }
 
@@ -45,7 +46,7 @@ namespace LPD.PluginHost
                 }
                 catch (IOException ex)
                 {
-                    result.Warnings.Add($"Could not copy {Path.GetFileName(file)}: {ex.Message}");
+                    result.Warnings.Add(Tr.F("Host_CopyFailed", Path.GetFileName(file), ex.Message));
                 }
             }
 
@@ -63,7 +64,7 @@ namespace LPD.PluginHost
             result.IsDebugBuild = debuggable != null && debuggable.IsJITOptimizerDisabled;
             if (!result.IsDebugBuild)
             {
-                result.Warnings.Add("DLL built in Release (optimizations on): variables and breakpoints are unreliable. Build in Debug.");
+                result.Warnings.Add(Tr.T("Host_ReleaseBuild"));
             }
 
             CheckPdb(assemblyPath, result);
@@ -85,21 +86,30 @@ namespace LPD.PluginHost
             return result;
         }
 
-        private static void CheckPdb(string assemblyPath, LoadResult result)
+        internal static void CheckPdb(string assemblyPath, LoadResult result)
         {
             var pdb = Path.ChangeExtension(assemblyPath, ".pdb");
             result.HasPdb = File.Exists(pdb);
             if (!result.HasPdb)
             {
-                result.Warnings.Add("No PDB next to the DLL: breakpoints will not be hit.");
+                result.Warnings.Add(Tr.T("Host_NoPdb"));
                 return;
+            }
+
+            // Spécification, section 12.2 : identité DLL / PDB (GUID et âge) ; les dates ne servent que si elle est illisible.
+            switch (PdbIdentity.Compare(assemblyPath, pdb))
+            {
+                case PdbMatch.Match:
+                    return;
+                case PdbMatch.Mismatch:
+                    result.Warnings.Add(Tr.T("Host_PdbMismatch"));
+                    return;
             }
 
             var gap = (File.GetLastWriteTimeUtc(assemblyPath) - File.GetLastWriteTimeUtc(pdb)).Duration();
             if (gap > TimeSpan.FromMinutes(2))
             {
-                result.Warnings.Add("The PDB date does not match the DLL (merged with ILMerge / ILRepack?): " +
-                                    "make sure the PDB was produced with this DLL.");
+                result.Warnings.Add(Tr.T("Host_PdbDateMismatch"));
             }
         }
 
@@ -112,7 +122,7 @@ namespace LPD.PluginHost
             catch (ReflectionTypeLoadException ex)
             {
                 var first = ex.LoaderExceptions.FirstOrDefault(e => e != null);
-                result.Warnings.Add("Some types could not be loaded" + (first != null ? ": " + first.Message : "."));
+                result.Warnings.Add(first != null ? Tr.F("Host_TypesNotLoaded", first.Message) : Tr.T("Host_TypesNotLoadedNoDetail"));
                 return ex.Types.Where(t => t != null).ToArray();
             }
         }

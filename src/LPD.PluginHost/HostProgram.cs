@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Reflection;
 using System.Threading;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Pipe;
 using LPD.Core.Serialization;
@@ -38,7 +39,7 @@ namespace LPD.PluginHost
             }
             catch (TimeoutException)
             {
-                Console.Error.WriteLine("XrmToolBox ne répond pas sur le pipe " + _options.PipeName);
+                Console.Error.WriteLine("XrmToolBox is not answering on pipe " + _options.PipeName);
                 return 3;
             }
 
@@ -132,10 +133,10 @@ namespace LPD.PluginHost
         {
             var result = new RunResult { RunId = request.RunId };
 
-            if (_loader.Assembly == null) return HostFailure(result, "No DLL loaded.");
+            if (_loader.Assembly == null) return HostFailure(result, Tr.T("Host_NoDllLoaded"));
 
             var type = _loader.Assembly.GetType(request.TypeName, false);
-            if (type == null) return HostFailure(result, $"Class not found in the DLL: {request.TypeName}.");
+            if (type == null) return HostFailure(result, Tr.F("Host_ClassNotFound", request.TypeName));
 
             RemoteExecutionContext remote;
             try
@@ -144,7 +145,7 @@ namespace LPD.PluginHost
             }
             catch (Exception ex)
             {
-                return HostFailure(result, "Unreadable execution context: " + ex.Message);
+                return HostFailure(result, Tr.F("Host_UnreadableContext", ex.Message));
             }
 
             var tracing = new TracingRelay(_channel, request.RunId);
@@ -170,7 +171,7 @@ namespace LPD.PluginHost
                     }
                     else
                     {
-                        tracing.Send(TraceEntry.KindSystem, "\"Break at start\" is on but no debugger is attached.");
+                        tracing.Send(TraceEntry.KindSystem, Tr.T("Host_BreakAtStartNoDebugger"));
                     }
                 }
 
@@ -198,7 +199,7 @@ namespace LPD.PluginHost
             }
             catch (Exception ex)
             {
-                tracing.Send(TraceEntry.KindSystem, "Context after execution could not be serialized: " + ex.Message);
+                tracing.Send(TraceEntry.KindSystem, Tr.F("Host_ContextNotSerialized", ex.Message));
             }
 
             return result;

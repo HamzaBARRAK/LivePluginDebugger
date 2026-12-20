@@ -1,4 +1,5 @@
 ﻿using System;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Sdk.PluginTelemetry;
@@ -33,7 +34,7 @@ namespace LPD.PluginHost.Services
             if (serviceType == typeof(IServiceEndpointNotificationService)) return _notifications;
             if (serviceType == typeof(ILogger)) return _logger;
 
-            _tracing.Send(TraceEntry.KindSystem, $"Service not simulated: {serviceType.FullName} (null returned).");
+            _tracing.Send(TraceEntry.KindSystem, Tr.F("Host_ServiceNotSimulated", serviceType.FullName));
             return null;
         }
     }

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Host_FileNotFound" xml:space="preserve"><value>Fichier introuvable : {0}</value></data>
+  <data name="Host_CopyFailed" xml:space="preserve"><value>Impossible de copier {0} : {1}</value></data>
+  <data name="Host_ReleaseBuild" xml:space="preserve"><value>DLL compilée en Release (optimisations actives) : variables et points d'arrêt peu fiables. Compilez en Debug.</value></data>
+  <data name="Host_NoPdb" xml:space="preserve"><value>Aucun PDB à côté de la DLL : les points d'arrêt ne seront pas atteints.</value></data>
+  <data name="Host_PdbDateMismatch" xml:space="preserve"><value>La date du PDB ne correspond pas à la DLL (fusion ILMerge / ILRepack ?) : vérifiez que le PDB a été produit avec cette DLL.</value></data>
+  <data name="Host_PdbMismatch" xml:space="preserve"><value>Le PDB ne correspond pas à la DLL (fusion ILMerge / ILRepack ou recompilation sans son PDB ?) : les points d'arrêt ne seront pas liés. Copiez le PDB produit avec cette DLL.</value></data>
+  <data name="Host_TypesNotLoaded" xml:space="preserve"><value>Certains types n'ont pas pu être chargés : {0}</value></data>
+  <data name="Host_TypesNotLoadedNoDetail" xml:space="preserve"><value>Certains types n'ont pas pu être chargés.</value></data>
+  <data name="Host_NoDllLoaded" xml:space="preserve"><value>Aucune DLL chargée.</value></data>
+  <data name="Host_ClassNotFound" xml:space="preserve"><value>Classe introuvable dans la DLL : {0}.</value></data>
+  <data name="Host_UnreadableContext" xml:space="preserve"><value>Contexte d'exécution illisible : {0}</value></data>
+  <data name="Host_BreakAtStartNoDebugger" xml:space="preserve"><value>« Arrêt au début de chaque exécution » est activé mais aucun débogueur n'est attaché.</value></data>
+  <data name="Host_ContextNotSerialized" xml:space="preserve"><value>Le contexte après exécution n'a pas pu être sérialisé : {0}</value></data>
+  <data name="Host_ServiceNotSimulated" xml:space="preserve"><value>Service non simulé : {0} (null renvoyé).</value></data>
+  <data name="Host_NotificationSimulated" xml:space="preserve"><value>Notification vers {0} {1} ({2}) : simulée, non envoyée.</value></data>
+  <data name="Host_NoServiceCallHandler" xml:space="preserve"><value>Aucun gestionnaire pour les appels de service du plugin.</value></data>
+</root>

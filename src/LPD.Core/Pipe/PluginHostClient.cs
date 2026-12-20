@@ -15,6 +15,9 @@ namespace LPD.Core.Pipe
     /// </summary>
     public sealed class PluginHostClient : IDisposable
     {
+        /// <summary>Variable d'environnement transmettant à l'hôte la langue de XrmToolBox (fr | en).</summary>
+        public const string LanguageVariable = "LPD_LANGUAGE";
+
         private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(20);
 
         private readonly string _hostPath;
@@ -81,9 +84,13 @@ namespace LPD.Core.Pipe
                 },
                 EnableRaisingEvents = true
             };
+            // Messages de l'hôte (avertissements de chargement, traces système) dans la langue de l'outil.
+            process.StartInfo.EnvironmentVariables[LanguageVariable] = Tr.IsFrench ? "fr" : "en";
             process.Exited += (s, e) =>
             {
-                if (!_stopping) Exited?.Invoke(this, EventArgs.Empty);
+                // Hôte arrêté ou tué à la demande (Stop, Kill), éventuellement déjà remplacé : pas d'événement.
+                var current = _process;
+                if (!_stopping && (current == null || ReferenceEquals(current, process))) Exited?.Invoke(this, EventArgs.Empty);
             };
 
             try
@@ -151,7 +158,7 @@ namespace LPD.Core.Pipe
                         ServiceCallResult result;
                         try
                         {
-                            var handler = ServiceCallHandler ?? throw new InvalidOperationException("No service call handler.");
+                            var handler = ServiceCallHandler ?? throw new InvalidOperationException(Tr.T("Host_NoServiceCallHandler"));
                             result = handler(Json.Deserialize<ServiceCallMessage>(message.Body));
                         }
                         catch (Exception ex)
@@ -209,6 +216,43 @@ namespace LPD.Core.Pipe
             {
                 process.Dispose();
             }
+        }
+
+        /// <summary>
+        /// Tue l'hôte immédiatement, sans message d'arrêt ni délai de grâce (spécification, section 20.4 :
+        /// plugin emballé, boucle infinie, hôte figé). Les requêtes en cours échouent ; <see cref="Exited"/> n'est pas levé ;
+        /// un nouvel appel à <see cref="StartAsync"/> relance un hôte. Sans effet si l'hôte n'est pas lancé.
+        /// </summary>
+        public void Kill()
+        {
+            _stopping = true;
+
+            var process = _process;
+            _process = null;
+            ProcessId = 0;
+            if (process != null)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill();
+                        process.WaitForExit(5000);
+                    }
+                }
+                catch (Exception)
+                {
+                    // Déjà arrêté.
+                }
+                finally
+                {
+                    process.Dispose();
+                }
+            }
+
+            var channel = _channel;
+            _channel = null;
+            channel?.Dispose();
         }
 
         public void Dispose() => Stop();

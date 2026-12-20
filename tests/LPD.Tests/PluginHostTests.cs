@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using LPD.Core.Localization;
 using LPD.Core.Pipe;
 using LPD.Core.Serialization;
 using LPD.Core.Service;
@@ -129,6 +130,88 @@ namespace LPD.Tests
 
             var result = await Run("AccountPreUpdatePlugin");
             Assert.True(result.Success, result.StackTrace);
+        }
+
+        [Fact]
+        public async Task Kill_terminates_the_host_immediately()
+        {
+            // Spécification, section 20.4 : l'outil peut tuer l'hôte (plugin emballé) indépendamment de tout arrêt propre.
+            var host = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir);
+            host.Kill(); // sans effet avant le démarrage
+
+            var exited = false;
+            host.Exited += (s, e) => exited = true;
+            await host.StartAsync();
+            await host.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
+            var process = System.Diagnostics.Process.GetProcessById(host.ProcessId);
+
+            var run = host.RunAsync(new RunRequest
+            {
+                RunId = Guid.NewGuid(),
+                TypeName = "LPD.DemoPlugins.InfiniteLoopPlugin",
+                ContextJson = File.ReadAllText(Path.Combine(BaseDir, "Samples", "update-account-async.json"))
+            });
+            Assert.NotSame(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(2))));
+
+            host.Kill();
+
+            Assert.True(process.HasExited);
+            Assert.False(host.IsRunning);
+            Assert.Equal(0, host.ProcessId);
+            Assert.Same(run, await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(5))));
+            Assert.True(run.IsFaulted);
+            await Task.Delay(300);
+            Assert.False(exited);
+
+            // Un nouvel hôte démarre normalement après Kill.
+            await host.StartAsync();
+            await host.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
+            Assert.True(host.IsRunning);
+            host.Dispose();
+            process.Dispose();
+        }
+
+        [Fact]
+        public async Task Host_messages_follow_the_tool_language()
+        {
+            // L'hôte reçoit la langue de XrmToolBox (variable LPD_LANGUAGE) au démarrage.
+            async Task<string> UnknownClassMessage(UiLanguage language)
+            {
+                using (var host = new PluginHostClient(Path.Combine(BaseDir, "LPD.PluginHost.exe"), BaseDir))
+                {
+                    try
+                    {
+                        Tr.SetLanguage(language);
+                        await host.StartAsync();
+                    }
+                    finally
+                    {
+                        Tr.SetLanguage(UiLanguage.Auto);
+                    }
+                    await host.LoadAsync(Path.Combine(BaseDir, "LPD.DemoPlugins.dll"));
+                    var result = await host.RunAsync(new RunRequest
+                    {
+                        RunId = Guid.NewGuid(),
+                        TypeName = "LPD.DemoPlugins.DoesNotExist",
+                        ContextJson = File.ReadAllText(Path.Combine(BaseDir, "Samples", "update-account-async.json"))
+                    });
+                    Assert.True(result.HostError);
+                    return result.Message;
+                }
+            }
+
+            Assert.Equal("Class not found in the DLL: LPD.DemoPlugins.DoesNotExist.", await UnknownClassMessage(UiLanguage.English));
+            Assert.Equal("Classe introuvable dans la DLL : LPD.DemoPlugins.DoesNotExist.", await UnknownClassMessage(UiLanguage.French));
+        }
+
+        [Theory]
+        [InlineData("fr", UiLanguage.French)]
+        [InlineData("EN", UiLanguage.English)]
+        [InlineData(null, UiLanguage.Auto)]
+        [InlineData("de", UiLanguage.Auto)]
+        public void Host_language_variable_is_parsed(string value, UiLanguage expected)
+        {
+            Assert.Equal(expected, LPD.PluginHost.Program.ParseLanguage(value));
         }
 
         [Fact]
