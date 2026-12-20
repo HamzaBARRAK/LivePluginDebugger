@@ -530,7 +530,7 @@ namespace LPD.XTB
                     else if (Service == null)
                     {
                         // Charger une DLL ne demande pas de connexion : les steps seront cherchés à la connexion.
-                        ShowBanner(Tr.T("Control_ConnectToDiscoverSteps"), BannerKind.Info, Tr.T("Control_Connect"), () => ExecuteMethod(() => { }));
+                        ShowBanner(Tr.T("Control_ConnectToDiscoverSteps"), BannerKind.Info, Tr.T("Control_Connect"), RequestConnection);
                     }
                     else
                     {
@@ -836,20 +836,30 @@ namespace LPD.XTB
             UpdateState();
         }
 
-        private void PickUsers()
+        // ExecuteMethod : XrmToolBox refuse les lambdas (il rappelle la méthode par son nom après la connexion).
+        private void PickUsers() => ExecuteMethod(PickUsersCore);
+
+        private void PickUsersCore()
         {
-            ExecuteMethod(() =>
+            var current = _settings.UsersFor(_environment?.OrganizationUrl ?? string.Empty);
+            using (var dialog = new UserPickerDialog(Service, current, _environment?.UserId ?? Guid.Empty, _environment?.UserName))
             {
-                var current = _settings.UsersFor(_environment?.OrganizationUrl ?? string.Empty);
-                using (var dialog = new UserPickerDialog(Service, current, _environment?.UserId ?? Guid.Empty, _environment?.UserName))
-                {
-                    if (dialog.ShowDialog(this) != DialogResult.OK) return;
-                    _settings.SetUsers(_environment?.OrganizationUrl ?? string.Empty, dialog.SelectedUsers);
-                    TrySaveSettings();
-                    ApplyScope();
-                }
-            });
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                _settings.SetUsers(_environment?.OrganizationUrl ?? string.Empty, dialog.SelectedUsers);
+                TrySaveSettings();
+                ApplyScope();
+            }
         }
+
+        /// <summary>Ouvre la fenêtre de connexion de XrmToolBox ; la suite se fait dans UpdateConnection.</summary>
+        private void RequestConnection() => ExecuteMethod(AfterConnection);
+
+        private void AfterConnection()
+        {
+            // Rien : UpdateConnection lit l'environnement et cherche les steps de la DLL chargée.
+        }
+
+        private void FindOrphansInteractive() => FindOrphans(true);
 
         private void StartSession() => ExecuteMethod(StartSessionCore);
 
@@ -1204,7 +1214,7 @@ namespace LPD.XTB
         {
             if (Service == null)
             {
-                if (interactive) ExecuteMethod(() => FindOrphans(true));
+                if (interactive) ExecuteMethod(FindOrphansInteractive);
                 return;
             }
 
@@ -1362,7 +1372,7 @@ namespace LPD.XTB
             if (mode == ReplayMode.CurrentData && Service == null)
             {
                 // Règle XrmToolBox : une action qui demande une connexion ouvre la fenêtre de connexion.
-                ExecuteMethod(() => { });
+                RequestConnection();
                 return;
             }
             if (mode == ReplayMode.CurrentData && _executor == null)
