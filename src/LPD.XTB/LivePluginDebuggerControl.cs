@@ -211,11 +211,19 @@ namespace LPD.XTB
             var main = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 340, FixedPanel = FixedPanel.Panel1 };
             main.Panel1.Controls.Add(_configuration);
             main.Panel2.Controls.Add(right);
-            Load += (s, e) =>
+            // Proportions posées une fois la vraie taille connue (au chargement, l'onglet n'a pas encore sa largeur) :
+            // configuration 360 px environ, détail assez large pour ses onglets, flux entre les deux.
+            var laidOut = false;
+            void ApplyInitialLayout()
             {
-                main.SplitterDistance = Math.Min(360, Math.Max(250, Width / 4));
-                right.SplitterDistance = Math.Max(300, (right.Width - right.SplitterWidth) * 45 / 100);
-            };
+                if (laidOut || Width < 900) return;
+                laidOut = true;
+                main.SplitterDistance = Math.Min(380, Math.Max(320, Width / 4));
+                var available = right.Width - right.SplitterWidth;
+                right.SplitterDistance = Math.Max(320, available - Math.Max(560, available * 45 / 100));
+            }
+            Load += (s, e) => ApplyInitialLayout();
+            Resize += (s, e) => ApplyInitialLayout();
 
             var status = new StatusStrip();
             _statusSession = new ToolStripStatusLabel { Spring = false };

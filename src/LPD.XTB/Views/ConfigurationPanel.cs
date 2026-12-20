@@ -119,6 +119,19 @@ namespace LPD.XTB.Views
             Controls.Add(_warnings);
 
             SetStepControlsEnabled(false);
+
+            // Les notes passent à la ligne à la largeur du panneau (sinon elles sont coupées).
+            Resize += (s, e) => WrapNotes();
+            WrapNotes();
+        }
+
+        private void WrapNotes()
+        {
+            var width = Math.Max(120, ClientSize.Width - Padding.Horizontal - 24);
+            foreach (var label in new[] { _stepDetails, _fidelityNote, _scopeNote })
+            {
+                label.MaximumSize = new Size(width, 0);
+            }
         }
 
         public event EventHandler SelectionChanged;
