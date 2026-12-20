@@ -60,12 +60,17 @@ namespace LPD.Core.Registration
             {
                 step["filteringattributes"] = original.FilteringAttributes;
             }
+            if (original.ImpersonatingUserId.HasValue && original.ImpersonatingUserId.Value != Guid.Empty)
+            {
+                // « Exécuter dans le contexte de l'utilisateur » : même UserId que le step d'origine (spécification, section 6).
+                step["impersonatinguserid"] = new EntityReference("systemuser", original.ImpersonatingUserId.Value);
+            }
 
             try
             {
                 _service.Create(step);
             }
-            catch (FaultException<OrganizationServiceFault>) when (plan.Rank == 0)
+            catch (FaultException<OrganizationServiceFault> ex) when (plan.Rank == 0 && IsRankFault(ex))
             {
                 // Rang 0 refusé : rang 1, l'ordre avec le step d'origine n'est plus garanti.
                 plan.Rank = 1;
@@ -145,6 +150,25 @@ namespace LPD.Core.Registration
 
         public static string BuildHeaderAuthValue(string headerName, string value) =>
             $"<settings><setting name=\"{SecurityElement.Escape(headerName)}\" value=\"{SecurityElement.Escape(value)}\" /></settings>";
+
+        /// <summary>
+        /// Vrai si le refus porte sur le rang : pas de code d'erreur dédié connu, on s'en tient au message
+        /// (ou à celui d'une erreur imbriquée). Toute autre erreur (droits, filtre, utilisateur…) est relancée telle quelle.
+        /// </summary>
+        public static bool IsRankFault(FaultException<OrganizationServiceFault> exception)
+        {
+            if (exception == null) return false;
+            if (MentionsRank(exception.Message)) return true;
+
+            for (var fault = exception.Detail; fault != null; fault = fault.InnerFault)
+            {
+                if (MentionsRank(fault.Message)) return true;
+            }
+            return false;
+        }
+
+        private static bool MentionsRank(string message) =>
+            !string.IsNullOrEmpty(message) && message.IndexOf("rank", StringComparison.OrdinalIgnoreCase) >= 0;
 
         public static bool IsNotFound(OrganizationServiceFault fault) =>
             fault != null && (fault.ErrorCode == DataverseConstants.ErrorObjectDoesNotExist ||

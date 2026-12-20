@@ -1,7 +1,10 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using LPD.Core.Localization;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
 using Microsoft.Xrm.Sdk.Query;
 
 namespace LPD.Core.Service
@@ -85,28 +88,111 @@ namespace LPD.Core.Service
         }
 
         /// <summary>
-        /// Réponse simulée pour une écriture bloquée. Create renvoie un identifiant fictif reconnaissable.
+        /// Réponse simulée pour une écriture bloquée (spécification, section 9.4) : complète, pour que les accesseurs
+        /// typés du plugin (CreateResponse.id, ExecuteMultipleResponse.Responses…) ne lèvent pas d'exception.
+        /// Create renvoie un identifiant fictif reconnaissable ; ExecuteMultiple et ExecuteTransaction simulent
+        /// chaque requête imbriquée. Messages du SDK : classe de réponse typée (UpdateResponse, SetStateResponse…).
+        /// Message inconnu ou Custom API : OrganizationResponse au nom de la requête, sans aucun paramètre de sortie
+        /// (le plugin qui lit une sortie par response["Nom"] obtiendra une erreur de clé absente).
         /// </summary>
         public static OrganizationResponse FakeResponse(OrganizationRequest request)
         {
-            var response = new OrganizationResponse { ResponseName = request.RequestName };
+            if (request == null) throw new ArgumentNullException(nameof(request));
+
+            var parameters = request.Parameters;
+            var response = NewResponse(request.RequestName);
             switch (request.RequestName)
             {
                 case "Create":
                     response.Results["id"] = NewFakeId();
                     break;
+                case "CreateMultiple":
+                    response.Results["Ids"] = Targets(request).Select(_ => NewFakeId()).ToArray();
+                    break;
                 case "Upsert":
-                    var target = Get<Entity>(request.Parameters, "Target");
+                    var target = Get<Entity>(parameters, "Target");
                     response.Results["RecordCreated"] = false;
-                    response.Results["Target"] = target != null
-                        ? new EntityReference(target.LogicalName, target.Id == Guid.Empty ? NewFakeId() : target.Id)
-                        : null;
+                    response.Results["Target"] = target != null ? FakeUpsertTarget(target) : null;
+                    break;
+                case "UpsertMultiple":
+                    response.Results["Results"] = Targets(request)
+                        .Select(t => new UpsertResponse { ResponseName = "Upsert", Results = { ["RecordCreated"] = false, ["Target"] = FakeUpsertTarget(t) } })
+                        .ToArray();
                     break;
                 case "ExecuteMultiple":
                     response.Results["IsFaulted"] = false;
+                    response.Results["Responses"] = FakeExecuteMultipleItems(request);
+                    break;
+                case "ExecuteTransaction":
+                    var responses = new OrganizationResponseCollection();
+                    var returnResponses = !(parameters.TryGetValue("ReturnResponses", out var flag) && flag is bool value && !value);
+                    if (returnResponses)
+                    {
+                        foreach (var nested in NestedRequests(request)) responses.Add(FakeResponse(nested));
+                    }
+                    response.Results["Responses"] = responses;
                     break;
             }
             return response;
+        }
+
+        /// <summary>
+        /// Comme Dataverse : sans erreur, ExecuteMultiple ne renvoie un élément par requête (index et réponse)
+        /// que si Settings.ReturnResponses est vrai ; sinon la collection est vide (seules les erreurs y figureraient).
+        /// </summary>
+        private static ExecuteMultipleResponseItemCollection FakeExecuteMultipleItems(OrganizationRequest request)
+        {
+            var items = new ExecuteMultipleResponseItemCollection();
+            var settings = Get<ExecuteMultipleSettings>(request.Parameters, "Settings");
+            if (settings == null || !settings.ReturnResponses) return items;
+
+            var index = 0;
+            foreach (var nested in NestedRequests(request))
+            {
+                items.Add(new ExecuteMultipleResponseItem { RequestIndex = index++, Response = FakeResponse(nested) });
+            }
+            return items;
+        }
+
+        private static IEnumerable<OrganizationRequest> NestedRequests(OrganizationRequest request) =>
+            (Get<OrganizationRequestCollection>(request.Parameters, "Requests") ?? new OrganizationRequestCollection())
+            .Where(r => r != null);
+
+        private static IEnumerable<Entity> Targets(OrganizationRequest request) =>
+            Get<EntityCollection>(request.Parameters, "Targets")?.Entities.Where(e => e != null) ?? Enumerable.Empty<Entity>();
+
+        private static EntityReference FakeUpsertTarget(Entity target) =>
+            new EntityReference(target.LogicalName, target.Id == Guid.Empty ? NewFakeId() : target.Id);
+
+        /// <summary>
+        /// Classe de réponse typée du SDK pour ce message (Microsoft.Xrm.Sdk.Messages puis Microsoft.Crm.Sdk.Messages),
+        /// sinon OrganizationResponse générique (Custom API, message inconnu).
+        /// </summary>
+        private static OrganizationResponse NewResponse(string requestName)
+        {
+            var type = string.IsNullOrEmpty(requestName) ? null : ResponseTypes.GetOrAdd(requestName, FindResponseType);
+            var response = type != null ? (OrganizationResponse)Activator.CreateInstance(type) : new OrganizationResponse();
+            response.ResponseName = requestName;
+            return response;
+        }
+
+        private static readonly ConcurrentDictionary<string, Type> ResponseTypes = new ConcurrentDictionary<string, Type>(StringComparer.Ordinal);
+
+        private static Type FindResponseType(string requestName)
+        {
+            foreach (var candidate in new[]
+            {
+                typeof(CreateResponse).Assembly.GetType("Microsoft.Xrm.Sdk.Messages." + requestName + "Response", false),
+                typeof(Microsoft.Crm.Sdk.Messages.SetStateResponse).Assembly.GetType("Microsoft.Crm.Sdk.Messages." + requestName + "Response", false)
+            })
+            {
+                if (candidate != null && !candidate.IsAbstract && typeof(OrganizationResponse).IsAssignableFrom(candidate) &&
+                    candidate.GetConstructor(Type.EmptyTypes) != null)
+                {
+                    return candidate;
+                }
+            }
+            return null;
         }
 
         /// <summary>Identifiants fictifs : préfixe « deb0 » pour les reconnaître dans les traces.</summary>
