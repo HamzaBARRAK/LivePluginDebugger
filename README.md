@@ -1,5 +1,7 @@
 # Live Plugin Debugger
 
+<img src="docs/icon.png" alt="" width="96" align="right" />
+
 **XrmToolBox tool for Microsoft Dataverse / Dynamics 365 CE.** Debug a plugin step by step in Visual Studio, live, while the
 operation happens in the environment, whatever triggered it: a user, a cloud flow, an integration, an import.
 
@@ -95,10 +97,13 @@ the traces and the result.
 
 - **Observation, not replacement**: the server plugin keeps running. Changes your local code makes to the Target do not go back
   to Dataverse, because a webhook only returns success or failure.
-- **60 seconds** for synchronous (faithful) twins.
-- **256 KB**: above this size Dataverse strips the context. The tool rebuilds the Target and the images by re-reading the record,
-  so the PreImage is approximate.
-- **Comfortable mode**: for a Pre plugin, the context is the one from after the operation.
+- **60 seconds** for synchronous (faithful) twins: past ~60 s on a breakpoint, the original operation fails with
+  `0x80050202` ("The webhook service endpoint is not configured correctly or is not available").
+- **256 KB**: Dataverse documents that larger contexts are stripped. In our tests asynchronous webhooks delivered 2.1 MB
+  contexts in full; if a context does arrive stripped, the tool rebuilds the Target and the images by re-reading the record,
+  so the PreImage is approximate, and says so.
+- **Comfortable mode**: for a Pre plugin, the context is the one from after the operation. Shared variables already contain the
+  values set by the server plugins, and a Custom API's `OutputParameters` arrive empty (use Faithful to see them).
 - **Sandbox**: your machine does not apply sandbox restrictions such as network access and time limits.
 - **Corporate networks** may block dev tunnels. As an alternative, set *Tunnel type = ManualUrl* with your own HTTPS relay to
   the listener port.
@@ -110,7 +115,19 @@ the traces and the result.
 Every temporary element is written to a local registry (`%AppData%\MscrmTools\XrmToolBox\Settings\LivePluginDebugger\Sessions`)
 **before** it is created. All of them are named `[DEBUG-TMP] …` and tagged with the session, machine and user. When the tool
 opens, leftovers from this machine are offered for deletion. **Clean up** lists every leftover. Elements from another machine or
-user are deleted only if you check them explicitly.
+user are deleted only if you check them explicitly, and elements of a session still running in another XrmToolBox on the same
+machine are never offered.
+
+The `devtunnel` process is tied to XrmToolBox (it ends even if XrmToolBox is killed), and each tunnel is deleted from your
+dev tunnels account when the session stops, or at the next start if XrmToolBox crashed.
+
+Several developers, or several XrmToolBox instances, can debug the same step at the same time: each session has its own
+tunnel, webhook and twin steps, and with *My calls only* each one sees only its own executions.
+
+## Language
+
+The interface is in English, or in French when Windows is in French. Change it in **Settings › Interface › Language**; it takes
+effect when the tool is reopened.
 
 ## VS Code
 
@@ -148,6 +165,11 @@ Plugins\LivePluginDebugger\LPD.Core.dll, LPD.Listener.dll, LPD.PluginHost.exe(.c
 | `LPD.Tests` | net48 | xUnit tests, including end-to-end runs through the host |
 | `LPD.DemoPlugins` | net462 | Demo plugins for manual testing |
 
+## Contributing
+
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
-MIT
+[MIT](LICENSE) © Hamza BARRAK
