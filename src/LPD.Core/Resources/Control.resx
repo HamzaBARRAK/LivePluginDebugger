@@ -92,8 +92,20 @@ System Administrator has them; System Customizer may not (service endpoints, ste
   <data name="Control_DevTunnelNotFound" xml:space="preserve"><value>The devtunnel CLI was not found (PATH or settings). Install it: {0}</value></data>
   <data name="Control_DevTunnelLogin" xml:space="preserve"><value>The devtunnel CLI needs a signed-in account (Microsoft or GitHub) once on this machine.
 
-Open the sign-in now? Start the session again afterwards.</value></data>
+Sign in now? A sign-in page opens in your browser; the session starts as soon as you are signed in.</value></data>
   <data name="Control_OpenInstallPage" xml:space="preserve"><value>Open the installation page?</value></data>
+  <data name="Control_DevTunnelDownloadAsk" xml:space="preserve"><value>Live Plugin Debugger uses Microsoft dev tunnels to receive executions from Dataverse, and the devtunnel CLI is not installed on this machine.
+
+Yes: download it now from Microsoft (about 25 MB, no administrator rights needed) into
+{0}
+
+No: open the installation page instead.</value></data>
+  <data name="Control_DevTunnelDownloading" xml:space="preserve"><value>Downloading the devtunnel CLI from Microsoft…</value></data>
+  <data name="Control_DevTunnelDownloadFailed" xml:space="preserve"><value>The devtunnel CLI could not be downloaded: {0}
+
+Open the installation page ({1})?</value></data>
+  <data name="Control_DevTunnelWaitingLogin" xml:space="preserve"><value>Waiting for the dev tunnels sign-in in your browser…</value></data>
+  <data name="Control_DevTunnelLoginTimeout" xml:space="preserve"><value>The dev tunnels sign-in did not complete. Click Start again when you are signed in.</value></data>
   <data name="Control_StartFailed" xml:space="preserve"><value>The session could not start:
 
 {0}

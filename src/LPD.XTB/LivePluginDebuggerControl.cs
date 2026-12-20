@@ -878,20 +878,79 @@ namespace LPD.XTB
                     if (MessageBox.Show(this, Tr.T("Control_DevTunnelLogin"),
                             ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     {
-                        new DevTunnelProvider(login.Executable).StartLogin();
+                        WaitForDevTunnelLogin(login.Executable);
                     }
                     break;
                 case FileNotFoundException notFound when notFound.Message.Contains("devtunnel"):
-                    if (MessageBox.Show(this, notFound.Message + "\n\n" + Tr.T("Control_OpenInstallPage"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
-                    {
-                        OpenUrl(DevTunnelProvider.InstallUrl);
-                    }
+                    var answer = MessageBox.Show(this, Tr.F("Control_DevTunnelDownloadAsk", DevTunnelProvider.DownloadedPath),
+                        ToolName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                    if (answer == DialogResult.Yes) DownloadDevTunnel();
+                    else if (answer == DialogResult.No) OpenUrl(DevTunnelProvider.InstallUrl);
                     break;
                 default:
                     MessageBox.Show(this, Tr.F("Control_StartFailed", error.Message),
                         ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     break;
             }
+        }
+
+        /// <summary>Premier usage sans CLI : téléchargement de la CLI officielle (signée Microsoft), puis reprise du démarrage.</summary>
+        private void DownloadDevTunnel()
+        {
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = Tr.T("Control_DevTunnelDownloading"),
+                Work = (worker, args) => args.Result = DevTunnelProvider.Download(),
+                PostWorkCallBack = args =>
+                {
+                    if (args.Error != null)
+                    {
+                        if (MessageBox.Show(this, Tr.F("Control_DevTunnelDownloadFailed", args.Error.Message, DevTunnelProvider.InstallUrl),
+                                ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                        {
+                            OpenUrl(DevTunnelProvider.InstallUrl);
+                        }
+                        return;
+                    }
+                    LogInfo("devtunnel downloaded: " + args.Result);
+                    StartSession(); // la connexion du compte est demandée à la suite si besoin
+                }
+            });
+        }
+
+        /// <summary>
+        /// Connexion unique de la CLI : la fenêtre de connexion s'ouvre dans le navigateur, l'outil attend qu'elle aboutisse
+        /// (5 minutes au plus) puis reprend le démarrage de la session.
+        /// </summary>
+        private void WaitForDevTunnelLogin(string executable)
+        {
+            var provider = new DevTunnelProvider(executable);
+            provider.StartLogin();
+
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = Tr.T("Control_DevTunnelWaitingLogin"),
+                IsCancelable = true,
+                Work = (worker, args) =>
+                {
+                    var until = DateTime.UtcNow.AddMinutes(5);
+                    while (DateTime.UtcNow < until && !worker.CancellationPending)
+                    {
+                        if (provider.IsLoggedInAsync(CancellationToken.None).GetAwaiter().GetResult())
+                        {
+                            args.Result = true;
+                            return;
+                        }
+                        Thread.Sleep(2000);
+                    }
+                    args.Result = false;
+                },
+                PostWorkCallBack = args =>
+                {
+                    if (args.Error == null && args.Result is bool loggedIn && loggedIn) StartSession();
+                    else if (args.Error == null && !args.Cancelled) MessageBox.Show(this, Tr.T("Control_DevTunnelLoginTimeout"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            });
         }
 
         private void OnSessionProblem(string message)

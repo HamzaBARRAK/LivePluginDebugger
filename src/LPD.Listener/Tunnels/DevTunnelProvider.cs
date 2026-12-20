@@ -88,6 +88,7 @@ namespace LPD.Listener.Tunnels
             }
 
             var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            candidates.Add(DownloadedPath);
             candidates.Add(Path.Combine(localAppData, "Microsoft", "WinGet", "Links", ExecutableName));
             candidates.Add(Path.Combine(localAppData, "Microsoft", "DevTunnels", ExecutableName));
 
@@ -107,6 +108,65 @@ namespace LPD.Listener.Tunnels
             catch (Exception)
             {
                 return null;
+            }
+        }
+
+        /// <summary>Copie de la CLI téléchargée par l'outil quand elle n'est pas installée (aucun droit administrateur requis).</summary>
+        public static string DownloadedPath => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LivePluginDebugger", ExecutableName);
+
+        /// <summary>Lien de téléchargement officiel de la CLI pour l'architecture du poste.</summary>
+        public static string DownloadUrl =>
+            string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITECTURE"), "ARM64", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"), "ARM64", StringComparison.OrdinalIgnoreCase)
+                ? "https://aka.ms/TunnelsCliDownload/win-arm64"
+                : "https://aka.ms/TunnelsCliDownload/win-x64";
+
+        /// <summary>
+        /// Télécharge la CLI officielle dans <see cref="DownloadedPath"/>. Le fichier n'est gardé que s'il porte une signature
+        /// Authenticode valide de Microsoft. Renvoie le chemin de l'exécutable.
+        /// </summary>
+        public static string Download()
+        {
+            var target = DownloadedPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(target));
+            var temp = target + ".download";
+
+            System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12;
+            using (var client = new System.Net.WebClient())
+            {
+                client.DownloadFile(DownloadUrl, temp);
+            }
+
+            try
+            {
+                if (!IsSignedByMicrosoft(temp)) throw new TunnelException(Tr.T("Tunnel_DownloadNotSigned"));
+                if (File.Exists(target)) File.Delete(target);
+                File.Move(temp, target);
+                return target;
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
+        }
+
+        private static bool IsSignedByMicrosoft(string path)
+        {
+            try
+            {
+                using (var certificate = new System.Security.Cryptography.X509Certificates.X509Certificate2(
+                           System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(path)))
+                using (var chain = new System.Security.Cryptography.X509Certificates.X509Chain())
+                {
+                    chain.ChainPolicy.RevocationMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck;
+                    return chain.Build(certificate) &&
+                           certificate.Subject.IndexOf("O=Microsoft Corporation", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            catch (System.Security.Cryptography.CryptographicException)
+            {
+                return false; // fichier non signé
             }
         }
 

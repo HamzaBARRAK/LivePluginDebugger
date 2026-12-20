@@ -92,8 +92,20 @@ Le rôle Administrateur système les possède ; Personnalisateur de système peu
   <data name="Control_DevTunnelNotFound" xml:space="preserve"><value>La CLI devtunnel est introuvable (PATH ou paramètres). Installez-la : {0}</value></data>
   <data name="Control_DevTunnelLogin" xml:space="preserve"><value>La CLI devtunnel nécessite une connexion à un compte (Microsoft ou GitHub), une seule fois sur ce poste.
 
-Ouvrir la connexion maintenant ? Démarrez ensuite la session à nouveau.</value></data>
+Se connecter maintenant ? Une page de connexion s'ouvre dans le navigateur ; la session démarre dès que la connexion aboutit.</value></data>
   <data name="Control_OpenInstallPage" xml:space="preserve"><value>Ouvrir la page d'installation ?</value></data>
+  <data name="Control_DevTunnelDownloadAsk" xml:space="preserve"><value>Live Plugin Debugger reçoit les exécutions de Dataverse par Microsoft dev tunnels, et la CLI devtunnel n'est pas installée sur ce poste.
+
+Oui : la télécharger maintenant depuis Microsoft (environ 25 Mo, sans droits administrateur) dans
+{0}
+
+Non : ouvrir plutôt la page d'installation.</value></data>
+  <data name="Control_DevTunnelDownloading" xml:space="preserve"><value>Téléchargement de la CLI devtunnel depuis Microsoft…</value></data>
+  <data name="Control_DevTunnelDownloadFailed" xml:space="preserve"><value>La CLI devtunnel n'a pas pu être téléchargée : {0}
+
+Ouvrir la page d'installation ({1}) ?</value></data>
+  <data name="Control_DevTunnelWaitingLogin" xml:space="preserve"><value>En attente de la connexion à dev tunnels dans le navigateur…</value></data>
+  <data name="Control_DevTunnelLoginTimeout" xml:space="preserve"><value>La connexion à dev tunnels n'a pas abouti. Cliquez de nouveau sur Démarrer une fois connecté.</value></data>
   <data name="Control_StartFailed" xml:space="preserve"><value>La session n'a pas pu démarrer :
 
 {0}
