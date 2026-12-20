@@ -42,6 +42,13 @@ namespace LPD.PocDriver
   inspect       Références de connexion, utilisateurs actifs et leurs rôles
   cleanup       Supprime tout ce que setup, register et create-flow ont créé
   list-temp     Liste les webhooks et steps [DEBUG-TMP] laissés dans l'environnement
+  register-demo <dll>
+                Environnement neuf : enregistre LPD.DemoPlugins et le step « LPD POC: Update account »
+  remove-demo   Supprime les steps « LPD POC: » et l'assembly LPD.DemoPlugins
+  app-user <application id> <rôle>
+                Utilisateur d'application (deuxième développeur) avec ce seul rôle, créé s'il manque
+  remove-app-user <application id>
+                Retire ses rôles et le désactive
 
 Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPPDATA%\LPD.PocDriver.";
 
@@ -55,7 +62,7 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
 
         private static int Main(string[] args)
         {
-            if (args.Length < 2 || args.Length > 3)
+            if (args.Length < 2 || args.Length > 4)
             {
                 Console.WriteLine(Usage);
                 return 2;
@@ -85,6 +92,10 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                     case "remove-flow": driver.RemoveFlow(); break;
                     case "flow-trigger": driver.TriggerFlow(); break;
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
+                    case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
+                    case "remove-demo": driver.RemoveDemo(); break;
+                    case "app-user" when args.Length == 4: driver.AppUser(Guid.Parse(args[2]), args[3]); break;
+                    case "remove-app-user" when args.Length == 3: driver.RemoveAppUser(Guid.Parse(args[2])); break;
                     default:
                         Console.WriteLine(Usage);
                         return 2;
@@ -222,6 +233,120 @@ Connexion : fenêtre de connexion Microsoft (OAuth), jeton gardé dans %LOCALAPP
                 else
                 {
                     Console.WriteLine("InfiniteLoopPlugin absent de l'assembly enregistrée : lancer « update-assembly » puis « register ».");
+                }
+            }
+
+            /// <summary>
+            /// Environnement neuf : enregistre l'assembly de démo (sandbox, base de données) et le step
+            /// « LPD POC: Update account » (AccountPreUpdatePlugin, PreOperation, PreImage name), comme le Plugin Registration Tool.
+            /// </summary>
+            public void RegisterDemo(string path)
+            {
+                var file = Path.GetFullPath(path);
+                var name = System.Reflection.AssemblyName.GetAssemblyName(file);
+                if (!_service.RetrieveMultiple(Query("pluginassembly", "name", name.Name)).Entities.Any())
+                {
+                    _service.Create(new Entity("pluginassembly")
+                    {
+                        ["name"] = name.Name,
+                        ["content"] = Convert.ToBase64String(File.ReadAllBytes(file)),
+                        ["version"] = name.Version.ToString(),
+                        ["culture"] = "neutral",
+                        ["publickeytoken"] = BitConverter.ToString(name.GetPublicKeyToken()).Replace("-", "").ToLowerInvariant(),
+                        ["isolationmode"] = new OptionSetValue(2), // sandbox
+                        ["sourcetype"] = new OptionSetValue(0)     // base de données
+                    });
+                    Console.WriteLine($"Assembly {name.Name} {name.Version} enregistrée.");
+                }
+                UpdateAssembly(file);
+
+                var step = EnsureStep(StepPrefix + "Update account", "LPD.DemoPlugins.AccountPreUpdatePlugin", "Update", "account", 20);
+                if (!_service.RetrieveMultiple(Query("sdkmessageprocessingstepimage", "sdkmessageprocessingstepid", step)).Entities.Any())
+                {
+                    _service.Create(new Entity("sdkmessageprocessingstepimage")
+                    {
+                        ["sdkmessageprocessingstepid"] = new EntityReference("sdkmessageprocessingstep", step),
+                        ["imagetype"] = new OptionSetValue(0),
+                        ["entityalias"] = "PreImage",
+                        ["name"] = "PreImage",
+                        ["messagepropertyname"] = "Target",
+                        ["attributes"] = "name"
+                    });
+                }
+                Console.WriteLine("Step Update account : " + step);
+            }
+
+            /// <summary>Supprime les steps « LPD POC: », les types de plugin et l'assembly LPD.DemoPlugins.</summary>
+            public void RemoveDemo()
+            {
+                foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
+                {
+                    _service.Delete("sdkmessageprocessingstep", step.Id);
+                    Console.WriteLine("Step supprimé : " + step.Id);
+                }
+                foreach (var assembly in _service.RetrieveMultiple(Query("pluginassembly", "name", "LPD.DemoPlugins")).Entities)
+                {
+                    foreach (var type in _service.RetrieveMultiple(Query("plugintype", "pluginassemblyid", assembly.Id)).Entities)
+                    {
+                        _service.Delete("plugintype", type.Id);
+                    }
+                    _service.Delete("pluginassembly", assembly.Id);
+                    Console.WriteLine("Assembly LPD.DemoPlugins supprimée.");
+                }
+            }
+
+            /// <summary>
+            /// Utilisateur d'application (deuxième développeur sans licence) : créé s'il manque, rôles remplacés par
+            /// <paramref name="roleName"/> (« System Administrator », « Basic User »…, nom affiché dans l'environnement).
+            /// </summary>
+            public void AppUser(Guid applicationId, string roleName)
+            {
+                var rootQuery = new QueryExpression("businessunit") { ColumnSet = new ColumnSet(false) };
+                rootQuery.Criteria.AddCondition("parentbusinessunitid", ConditionOperator.Null);
+                var root = _service.RetrieveMultiple(rootQuery).Entities.Single();
+                var user = _service.RetrieveMultiple(Query("systemuser", "applicationid", applicationId)).Entities.FirstOrDefault();
+                var userId = user?.Id ?? _service.Create(new Entity("systemuser")
+                {
+                    ["applicationid"] = applicationId,
+                    ["businessunitid"] = root.ToEntityReference(),
+                    ["firstname"] = "LPD POC",
+                    ["lastname"] = "App user"
+                });
+                Console.WriteLine((user == null ? "Utilisateur d'application créé : " : "Utilisateur d'application : ") + userId);
+
+                var current = new QueryExpression("role") { ColumnSet = new ColumnSet("name") };
+                current.AddLink("systemuserroles", "roleid", "roleid").LinkCriteria.AddCondition("systemuserid", ConditionOperator.Equal, userId);
+                var currentRoles = _service.RetrieveMultiple(current).Entities;
+                if (currentRoles.Count > 0)
+                {
+                    _service.Disassociate("systemuser", userId, new Relationship("systemuserroles_association"),
+                        new EntityReferenceCollection(currentRoles.Select(r => r.ToEntityReference()).ToList()));
+                }
+
+                var roleQuery = Query("role", "name", roleName);
+                roleQuery.Criteria.AddCondition("businessunitid", ConditionOperator.Equal, root.Id);
+                var role = _service.RetrieveMultiple(roleQuery).Entities.SingleOrDefault()
+                           ?? throw new InvalidOperationException("rôle introuvable : " + roleName);
+                _service.Associate("systemuser", userId, new Relationship("systemuserroles_association"),
+                    new EntityReferenceCollection { role.ToEntityReference() });
+                Console.WriteLine("Rôle : " + roleName);
+            }
+
+            /// <summary>Retire les rôles de l'utilisateur d'application et le désactive (un utilisateur ne se supprime pas).</summary>
+            public void RemoveAppUser(Guid applicationId)
+            {
+                foreach (var user in _service.RetrieveMultiple(Query("systemuser", "applicationid", applicationId)).Entities)
+                {
+                    var roles = new QueryExpression("role") { ColumnSet = new ColumnSet(false) };
+                    roles.AddLink("systemuserroles", "roleid", "roleid").LinkCriteria.AddCondition("systemuserid", ConditionOperator.Equal, user.Id);
+                    var current = _service.RetrieveMultiple(roles).Entities;
+                    if (current.Count > 0)
+                    {
+                        _service.Disassociate("systemuser", user.Id, new Relationship("systemuserroles_association"),
+                            new EntityReferenceCollection(current.Select(r => r.ToEntityReference()).ToList()));
+                    }
+                    _service.Update(new Entity("systemuser", user.Id) { ["isdisabled"] = true });
+                    Console.WriteLine("Utilisateur d'application désactivé, sans rôle : " + user.Id);
                 }
             }
 
