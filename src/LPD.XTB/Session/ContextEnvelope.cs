@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Registration;
 using Microsoft.Xrm.Sdk;
@@ -37,8 +38,7 @@ namespace LPD.XTB.Session
             {
                 if (original.Stage < (int)PipelineStage.PostOperation && twin.Plan.Stage == (int)PipelineStage.PostOperation)
                 {
-                    record.Warnings.Add("Comfortable mode: context received after the operation. The Target and SharedVariables may already " +
-                                        "contain the changes made by Pre plugins, including the server version of this plugin.");
+                    record.Warnings.Add(Tr.T("Envelope_ComfortableAfterOperation"));
                 }
 
                 if (simulateStage)
@@ -56,12 +56,11 @@ namespace LPD.XTB.Session
                 {
                     Rebuild(context, original, service);
                     record.Rebuilt = true;
-                    record.Warnings.Add("Incomplete context received (> 256 KB): Target and images rebuilt by re-reading the record. " +
-                                        "The PreImage is approximate (read after the operation).");
+                    record.Warnings.Add(Tr.T("Envelope_Rebuilt"));
                 }
                 catch (Exception ex)
                 {
-                    record.Warnings.Add("Incomplete context received (> 256 KB) and the rebuild failed: " + ex.Message);
+                    record.Warnings.Add(Tr.F("Envelope_RebuildFailed", ex.Message));
                 }
             }
         }
@@ -74,7 +73,7 @@ namespace LPD.XTB.Session
         {
             if (context.PrimaryEntityId == Guid.Empty || string.IsNullOrEmpty(context.PrimaryEntityName) || context.PrimaryEntityName == "none")
             {
-                throw new InvalidOperationException("no primary record to re-read.");
+                throw new InvalidOperationException(Tr.T("Envelope_NoPrimaryRecord"));
             }
 
             var reference = new EntityReference(context.PrimaryEntityName, context.PrimaryEntityId);

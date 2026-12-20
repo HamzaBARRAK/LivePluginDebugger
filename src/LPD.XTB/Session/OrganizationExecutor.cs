@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+using LPD.Core.Localization;
 using Microsoft.Xrm.Sdk;
 using Microsoft.Xrm.Tooling.Connector;
 
@@ -32,7 +33,7 @@ namespace LPD.XTB.Session
             note = null;
             if (!callerId.HasValue)
             {
-                note = "SYSTEM context: executed as the connected user.";
+                note = Tr.T("Executor_SystemContext");
                 return _service.Execute(request);
             }
             if (callerId.Value == Guid.Empty || callerId.Value == _connectedUserId) return _service.Execute(request);
@@ -40,7 +41,7 @@ namespace LPD.XTB.Session
             var client = GetImpersonationClient();
             if (client == null)
             {
-                note = "Impersonation unavailable for this connection: executed as the connected user.";
+                note = Tr.T("Executor_ImpersonationUnavailable");
                 return _service.Execute(request);
             }
 
@@ -53,7 +54,7 @@ namespace LPD.XTB.Session
                 }
                 catch (FaultException<OrganizationServiceFault> ex) when (IsMissingImpersonationPrivilege(ex.Detail))
                 {
-                    note = "The connected account cannot act on behalf of another user (prvActOnBehalfOfAnotherUser): executed as the connected user.";
+                    note = Tr.T("Executor_NoImpersonationPrivilege");
                 }
                 finally
                 {

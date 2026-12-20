@@ -7,6 +7,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using LPD.Core.Filtering;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Registration;
 using LPD.Core.Serialization;
@@ -130,42 +131,41 @@ namespace LPD.XTB.Session
 
         public void Start(IList<SelectedStep> steps, Action<string> progress, CancellationToken cancellationToken)
         {
-            if (steps == null || steps.Count == 0) throw new InvalidOperationException("Select at least one step.");
+            if (steps == null || steps.Count == 0) throw new InvalidOperationException(Tr.T("Session_SelectStep"));
 
             try
             {
                 _registry.Save(_entry);
 
-                progress("Starting the local listener…");
+                progress(Tr.T("Session_StartingListener"));
                 StartListener();
 
-                progress("Opening the tunnel…");
+                progress(Tr.T("Session_OpeningTunnel"));
                 _tunnel = CreateTunnel();
                 _tunnel.Output += line => Log?.Invoke("[tunnel] " + line);
                 var tunnelBase = _tunnel.OpenAsync(_endpoint.Port, cancellationToken).GetAwaiter().GetResult();
                 _tunnel.Lost += OnTunnelLost;
                 var webhookUrl = _endpoint.BuildPublicUrl(tunnelBase);
-                Log?.Invoke($"Tunnel open: {tunnelBase} → localhost:{_endpoint.Port}");
+                Log?.Invoke(Tr.F("Session_TunnelOpen", tunnelBase, _endpoint.Port));
 
                 _accepting = true;
 
                 // Le listener doit répondre avant que Dataverse n'appelle : test via l'URL publique.
-                progress("Testing the tunnel end to end…");
+                progress(Tr.T("Session_TestingTunnel"));
                 var health = CheckHealthAsync(tunnelBase, cancellationToken).GetAwaiter().GetResult();
                 if (health != null)
                 {
                     if (steps.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous))
                     {
-                        throw new InvalidOperationException("The listener is not reachable through the tunnel (" + health + "). " +
-                                                            "Synchronous twins would make the original operations fail: session cancelled.");
+                        throw new InvalidOperationException(Tr.F("Session_UnreachableSynchronous", health));
                     }
-                    Problem?.Invoke("Health check through the tunnel failed (" + health + "). Executions may not arrive.");
+                    Problem?.Invoke(Tr.F("Session_HealthWarning", health));
                 }
 
                 var registrar = new StepRegistrar(_service);
 
                 cancellationToken.ThrowIfCancellationRequested();
-                progress("Creating the webhook (service endpoint)…");
+                progress(Tr.T("Session_CreatingWebhook"));
                 _entry.ServiceEndpointId = Guid.NewGuid();
                 _registry.Save(_entry);
                 registrar.CreateServiceEndpoint(_entry.ServiceEndpointId.Value, TempArtifactNaming.EndpointName(_identity),
@@ -177,7 +177,7 @@ namespace LPD.XTB.Session
                     var original = selected.Step;
                     var plan = TwinStepCalculator.Compute(original, selected.Fidelity);
 
-                    progress($"Creating twin step for {original.Name}…");
+                    progress(Tr.F("Session_CreatingTwin", original.Name));
                     var twinEntry = new TwinStepEntry { Id = Guid.NewGuid(), OriginalStepId = original.Id };
                     _entry.TwinSteps.Add(twinEntry);
                     _registry.Save(_entry);
@@ -205,7 +205,7 @@ namespace LPD.XTB.Session
             }
             catch (Exception)
             {
-                progress("Start failed: removing what was created…");
+                progress(Tr.T("Session_StartFailed"));
                 Rollback();
                 throw;
             }
@@ -220,7 +220,7 @@ namespace LPD.XTB.Session
 
             var results = new StepRegistrar(_service).DeleteSessionArtifacts(_entry, progress);
 
-            progress?.Invoke("Closing the tunnel…");
+            progress?.Invoke(Tr.T("Session_ClosingTunnel"));
             CloseTransport();
 
             if (results.All(r => r.Outcome != DeleteOutcome.Failed)) _registry.Remove(_entry.SessionId);
@@ -250,7 +250,7 @@ namespace LPD.XTB.Session
         private void StartListener()
         {
             _endpoint = new WebhookEndpoint(_identity.SessionId, _secretKey, OnWebhookAsync);
-            _endpoint.Rejected += source => Log?.Invoke("Request rejected (missing or wrong key): " + source);
+            _endpoint.Rejected += source => Log?.Invoke(Tr.F("Session_RequestRejected", source));
             _endpoint.Log += message => Log?.Invoke("[listener] " + message);
 
             try
@@ -260,7 +260,7 @@ namespace LPD.XTB.Session
             catch (SocketException) when (_settings.TunnelType == TunnelKind.DevTunnels)
             {
                 _endpoint.Start(0);
-                Log?.Invoke($"Port {_settings.ListenerPort} busy: listener started on port {_endpoint.Port}.");
+                Log?.Invoke(Tr.F("Session_PortBusy", _settings.ListenerPort, _endpoint.Port));
             }
         }
 
@@ -270,13 +270,13 @@ namespace LPD.XTB.Session
             {
                 if (!Uri.TryCreate(_settings.ManualPublicUrl, UriKind.Absolute, out var url))
                 {
-                    throw new InvalidOperationException("Set a valid manual public URL in the settings.");
+                    throw new InvalidOperationException(Tr.T("Session_ManualUrlInvalid"));
                 }
                 return new ManualTunnelProvider(url);
             }
 
             var executable = DevTunnelProvider.FindExecutable(_settings.DevTunnelPath)
-                             ?? throw new InvalidOperationException("devtunnel CLI not found. Install it: " + DevTunnelProvider.InstallUrl);
+                             ?? throw new InvalidOperationException(Tr.F("Session_DevTunnelNotFound", DevTunnelProvider.InstallUrl));
             return new DevTunnelProvider(executable);
         }
 
@@ -308,7 +308,7 @@ namespace LPD.XTB.Session
                     await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
                 }
             }
-            return last ?? "timeout";
+            return last ?? Tr.T("Session_HealthTimeout");
         }
 
         private async Task<HttpResponseData> OnWebhookAsync(HttpRequestData request, CancellationToken cancellationToken)
@@ -323,14 +323,14 @@ namespace LPD.XTB.Session
             }
             catch (Exception ex)
             {
-                Problem?.Invoke("Unreadable execution context received: " + ex.Message);
+                Problem?.Invoke(Tr.F("Session_UnreadableContext", ex.Message));
                 return HttpResponseData.Ok();
             }
 
             var twin = FindTwin(context);
             if (twin == null)
             {
-                Log?.Invoke($"Execution received for an unknown step ({context.MessageName} {context.PrimaryEntityName}): ignored.");
+                Log?.Invoke(Tr.F("Session_UnknownStep", context.MessageName, context.PrimaryEntityName));
                 return HttpResponseData.Ok();
             }
 
@@ -370,7 +370,7 @@ namespace LPD.XTB.Session
 
             if (twin.Plan.RankOrderNotGuaranteed)
             {
-                record.Warnings.Add($"Twin and original step share rank {twin.Plan.Rank}: the twin may run after it (order not guaranteed).");
+                record.Warnings.Add(Tr.F("Session_RankNotGuaranteed", twin.Plan.Rank));
             }
 
             var waitForRun = twin.Plan.IsSynchronous && !_settings.SyncRespondImmediately;
@@ -380,7 +380,7 @@ namespace LPD.XTB.Session
             }
             else if (twin.Plan.IsSynchronous)
             {
-                record.Warnings.Add("Answered immediately: this execution is detached from the original operation.");
+                record.Warnings.Add(Tr.T("Session_AnsweredImmediately"));
             }
 
             _engine.TrySave(record);
@@ -392,7 +392,7 @@ namespace LPD.XTB.Session
             await run.ConfigureAwait(false);
             if (DateTime.UtcNow > record.SyncDeadlineUtc)
             {
-                record.Warnings.Add("Answered after 60 seconds: the original operation has most likely failed (webhook timeout).");
+                record.Warnings.Add(Tr.T("Session_AnsweredLate"));
                 _engine.TrySave(record);
             }
             record.SyncDeadlineUtc = null;
@@ -436,9 +436,7 @@ namespace LPD.XTB.Session
         {
             if (!IsActive || Interlocked.Exchange(ref _reconnecting, 1) == 1) return;
 
-            Problem?.Invoke("Tunnel lost: reconnecting…" + (HasSynchronousTwins
-                ? " Synchronous twins make the original operations fail meanwhile: consider switching to comfortable."
-                : string.Empty));
+            Problem?.Invoke(Tr.T(HasSynchronousTwins ? "Session_TunnelLostSynchronous" : "Session_TunnelLost"));
 
             Task.Run(async () =>
             {
@@ -449,16 +447,16 @@ namespace LPD.XTB.Session
                         try
                         {
                             await ReconnectAsync().ConfigureAwait(false);
-                            Recovered?.Invoke("Tunnel reconnected: " + _tunnel.PublicUrl);
+                            Recovered?.Invoke(Tr.F("Session_TunnelReconnected", _tunnel.PublicUrl));
                             return;
                         }
                         catch (Exception ex)
                         {
-                            Log?.Invoke($"Reconnection attempt {attempt} failed: {ex.Message}");
+                            Log?.Invoke(Tr.F("Session_ReconnectAttemptFailed", attempt, ex.Message));
                             await Task.Delay(TimeSpan.FromSeconds(5 * attempt)).ConfigureAwait(false);
                         }
                     }
-                    if (IsActive) Problem?.Invoke("Tunnel lost and reconnection failed. Stop the session, or restart it.");
+                    if (IsActive) Problem?.Invoke(Tr.T("Session_ReconnectFailed"));
                 }
                 finally
                 {
@@ -486,7 +484,7 @@ namespace LPD.XTB.Session
             }
 
             var health = await CheckHealthAsync(tunnelBase, CancellationToken.None).ConfigureAwait(false);
-            if (health != null) throw new InvalidOperationException("health check failed: " + health);
+            if (health != null) throw new InvalidOperationException(Tr.F("Session_HealthCheckFailed", health));
         }
 
         private void Rollback()
@@ -499,7 +497,7 @@ namespace LPD.XTB.Session
             }
             catch (Exception ex)
             {
-                Log?.Invoke("Rollback incomplete: " + ex.Message + " — use Clean up.");
+                Log?.Invoke(Tr.F("Session_RollbackIncomplete", ex.Message));
             }
             CloseTransport();
         }

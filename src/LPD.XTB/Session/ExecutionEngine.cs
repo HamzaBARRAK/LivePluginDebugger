@@ -6,6 +6,7 @@ using System.ServiceModel;
 using System.Threading;
 using System.Threading.Tasks;
 using LPD.Core.Capture;
+using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Pipe;
 using LPD.Core.Serialization;
@@ -111,7 +112,7 @@ namespace LPD.XTB.Session
             catch (Exception ex) when (ex is IOException || ex is InvalidOperationException || ex is TaskCanceledException)
             {
                 record.Status = ExecutionStatus.HostError;
-                record.ExceptionMessage = "The host process stopped during the execution (killed, reloaded or crashed): " + ex.Message;
+                record.ExceptionMessage = Tr.F("Engine_HostStopped", ex.Message);
             }
             catch (Exception ex)
             {
@@ -159,9 +160,9 @@ namespace LPD.XTB.Session
                 ExecutedContextJson = original.ExecutedContextJson,
                 Headers = original.Headers
             };
-            replay.Warnings.Add(mode == ReplayMode.Faithful
-                ? "Faithful replay: service calls answered from the capture."
-                : "Replay on current data: service calls executed on the environment" + (Options.ReadOnlyWrites ? " (writes blocked)." : "."));
+            replay.Warnings.Add(Tr.T(mode == ReplayMode.Faithful
+                ? "Engine_FaithfulReplay"
+                : Options.ReadOnlyWrites ? "Engine_CurrentDataReplayBlocked" : "Engine_CurrentDataReplay"));
 
             added?.Invoke(replay);
             var matcher = mode == ReplayMode.Faithful ? new ReplayMatcher(original.Calls) : null;
@@ -198,7 +199,7 @@ namespace LPD.XTB.Session
         {
             if (!_runs.TryGetValue(call.RunId, out var state))
             {
-                return new ServiceCallResult { FaultMessage = "Live Plugin Debugger: no execution in progress for this call." };
+                return new ServiceCallResult { FaultMessage = Tr.T("Engine_NoRunForCall") };
             }
 
             var request = XrmSerializer.DeserializeRequest(call.RequestXml);
@@ -242,14 +243,14 @@ namespace LPD.XTB.Session
                 switch (decision)
                 {
                     case UnrecordedCallDecision.EmptyResponse:
-                        recorded.Note = "Unrecorded call: empty response.";
+                        recorded.Note = Tr.T("Engine_UnrecordedEmpty");
                         recorded.Replayed = true;
                         return Response(new OrganizationResponse { ResponseName = request.RequestName });
                     case UnrecordedCallDecision.Stop:
-                        recorded.Note = "Unrecorded call: replay stopped.";
-                        return new ServiceCallResult { FaultMessage = "Live Plugin Debugger: replay stopped on an unrecorded call (" + recorded.Summary + ")." };
+                        recorded.Note = Tr.T("Engine_UnrecordedStopped");
+                        return new ServiceCallResult { FaultMessage = Tr.F("Engine_UnrecordedStoppedFault", recorded.Summary) };
                     default:
-                        recorded.Note = "Unrecorded call: executed for real.";
+                        recorded.Note = Tr.T("Engine_UnrecordedExecuted");
                         break;
                 }
             }
@@ -257,12 +258,12 @@ namespace LPD.XTB.Session
             if (Options.ReadOnlyWrites && !RequestClassifier.IsRead(request.RequestName))
             {
                 recorded.Blocked = true;
-                recorded.Note = "Read-only writes: logged, not executed.";
+                recorded.Note = Tr.T("Engine_WriteBlocked");
                 return Response(RequestClassifier.FakeResponse(request));
             }
 
             var executor = Executor;
-            if (executor == null) return new ServiceCallResult { FaultMessage = "Live Plugin Debugger: no connection to the environment." };
+            if (executor == null) return new ServiceCallResult { FaultMessage = Tr.T("Engine_NoConnection") };
 
             try
             {
