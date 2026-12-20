@@ -174,4 +174,6 @@ Assurez-vous que c'est acceptable pour les données des environnements que vous 
 
 Fermer ?</value></data>
   <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1} : l'opération d'origine attend cette exécution (60 s au plus). Répondez maintenant pour la libérer ; votre débogage local continue.</value></data>
+  <data name="Control_ConnectToDiscoverSteps" xml:space="preserve"><value>DLL chargée. Connectez-vous à un environnement pour trouver les steps enregistrés pour ses classes.</value></data>
+  <data name="Control_Connect" xml:space="preserve"><value>Se connecter</value></data>
 </root>

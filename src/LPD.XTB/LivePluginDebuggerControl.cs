@@ -400,7 +400,15 @@ namespace LPD.XTB
                     UpdateState();
 
                     FindOrphans(false);
-                    if (!string.IsNullOrEmpty(_assemblyPath) && _load?.Success == true) DiscoverSteps();
+                    if (!string.IsNullOrEmpty(_assemblyPath) && _load?.Success == true)
+                    {
+                        // DLL chargée avant la connexion : retenue pour cet environnement, puis recherche des steps.
+                        HideBanner();
+                        _settings.Remember(_environment.OrganizationUrl, _assemblyPath);
+                        TrySaveSettings();
+                        RefreshRecentAssemblies();
+                        DiscoverSteps();
+                    }
                 }
             });
         }
@@ -519,9 +527,14 @@ namespace LPD.XTB
                     {
                         ShowBanner(Tr.T("Control_NoPluginClass"), BannerKind.Warning);
                     }
+                    else if (Service == null)
+                    {
+                        // Charger une DLL ne demande pas de connexion : les steps seront cherchés à la connexion.
+                        ShowBanner(Tr.T("Control_ConnectToDiscoverSteps"), BannerKind.Info, Tr.T("Control_Connect"), () => ExecuteMethod(() => { }));
+                    }
                     else
                     {
-                        ExecuteMethod(DiscoverSteps);
+                        DiscoverSteps();
                     }
                 }
             });
