@@ -188,6 +188,32 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public async Task Package_older_than_the_dll_built_next_to_it_is_reported()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", "stale-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(Path.Combine(folder, "net48"));
+            try
+            {
+                var package = Path.Combine(folder, Path.GetFileName(PacPackage));
+                File.Copy(PacPackage, package);
+                File.SetLastWriteTimeUtc(package, DateTime.UtcNow.AddHours(-1));
+                var rebuilt = Path.Combine(folder, "net48", "PacTemplatePlugin.dll");
+                File.Copy(DevToolkitDll, rebuilt); // another build of the "same" DLL, newer than the package
+                File.SetLastWriteTimeUtc(rebuilt, DateTime.UtcNow);
+
+                var load = await _host.LoadAsync(package);
+
+                Assert.True(load.Success, load.Error);
+                Assert.Contains(load.Warnings, w => w.Contains(Path.GetFileName(PacPackage)) && w.Contains(rebuilt));
+            }
+            finally
+            {
+                _host.Stop();
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Fact]
         public async Task Pdb_of_another_build_is_reported()
         {
             var folder = Path.Combine(Path.GetTempPath(), "lpd-tests", "pdb-" + Guid.NewGuid().ToString("N"));

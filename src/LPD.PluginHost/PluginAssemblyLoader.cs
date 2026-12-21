@@ -236,7 +236,39 @@ namespace LPD.PluginHost
                 }
 
                 if (dlls.Count == 0) result.Error = Tr.T("Host_PackageNoLib");
+                else CheckPackageIsUpToDate(packagePath, dlls, result);
                 return dlls.Count == 0 ? null : dlls.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
+            }
+        }
+
+        /// <summary>
+        /// A build does not always repack the plugin package (pac / MSBuild pack only in some cases): a .nupkg older
+        /// than a different DLL built next to it does not hold the latest code. Breakpoints would not bind either.
+        /// </summary>
+        private static void CheckPackageIsUpToDate(string packagePath, IEnumerable<string> extracted, LoadResult result)
+        {
+            var packageTime = File.GetLastWriteTimeUtc(packagePath);
+            var directory = Path.GetDirectoryName(packagePath);
+            foreach (var dll in extracted)
+            {
+                foreach (var built in SearchFile(directory, Path.GetFileName(dll), 2))
+                {
+                    if (File.GetLastWriteTimeUtc(built) <= packageTime || SameContent(built, dll)) continue;
+                    result.Warnings.Add(Tr.F("Host_PackageStale", Path.GetFileName(packagePath), built, File.GetLastWriteTime(built)));
+                    return;
+                }
+            }
+        }
+
+        private static bool SameContent(string first, string second)
+        {
+            try
+            {
+                return File.ReadAllBytes(first).SequenceEqual(File.ReadAllBytes(second));
+            }
+            catch (IOException)
+            {
+                return true;
             }
         }
 
@@ -283,7 +315,7 @@ namespace LPD.PluginHost
             if (isPackage)
             {
                 if (File.Exists(shadowPdb)) candidates.Add(shadowPdb);
-                candidates.AddRange(SearchPdb(sourceDirectory, pdbName, 2));
+                candidates.AddRange(SearchFile(sourceDirectory, pdbName, 2));
             }
             else
             {
@@ -291,7 +323,7 @@ namespace LPD.PluginHost
             }
             if (!string.IsNullOrWhiteSpace(symbolsDirectory) && Directory.Exists(symbolsDirectory))
             {
-                candidates.AddRange(SearchPdb(symbolsDirectory, pdbName, 1));
+                candidates.AddRange(SearchFile(symbolsDirectory, pdbName, 1));
             }
             candidates = candidates.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
@@ -331,19 +363,19 @@ namespace LPD.PluginHost
             result.Warnings.Add(isPackage || candidates.Count > 1 ? Tr.F("Host_PdbMismatchNamed", name, string.Join(", ", candidates)) : Tr.T("Host_PdbMismatch"));
         }
 
-        private static IEnumerable<string> SearchPdb(string directory, string pdbName, int depth)
+        private static IEnumerable<string> SearchFile(string directory, string fileName, int depth)
         {
             var found = new List<string>();
             try
             {
-                var direct = Path.Combine(directory, pdbName);
+                var direct = Path.Combine(directory, fileName);
                 if (File.Exists(direct)) found.Add(direct);
                 if (depth > 0)
                 {
                     foreach (var sub in Directory.GetDirectories(directory))
                     {
                         if (string.Equals(Path.GetFileName(sub), "obj", StringComparison.OrdinalIgnoreCase)) continue;
-                        found.AddRange(SearchPdb(sub, pdbName, depth - 1));
+                        found.AddRange(SearchFile(sub, fileName, depth - 1));
                     }
                 }
             }

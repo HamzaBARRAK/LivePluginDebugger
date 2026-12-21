@@ -31,4 +31,5 @@
   <data name="Host_NoUsableConstructor" xml:space="preserve"><value>{0} has no public constructor Dataverse can use ((string unsecure, string secure), (string unsecure) or no parameters). Constructors found: {1}.</value></data>
   <data name="Host_NotAPlugin" xml:space="preserve"><value>{0} does not implement the IPlugin of the Dataverse SDK provided by XrmToolBox ({1}).</value></data>
   <data name="Host_ContextPropertyMissing" xml:space="preserve"><value>Context property {0} is not carried by the webhook: its default value is returned.</value></data>
+  <data name="Host_PackageStale" xml:space="preserve"><value>The package {0} is older than {1}, built on {2}: it does not contain your latest code and breakpoints will not bind. Pack it again (dotnet pack, or delete the .nupkg and build) and reload.</value></data>
 </root>

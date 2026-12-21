@@ -29,6 +29,13 @@
   </ItemGroup>
 
   <Target Name="CopyPluginFixtures" AfterTargets="Build">
+    <!-- NuGet's incremental check ignores the files published by the pac targets, so a rebuilt DLL is not repacked:
+         delete the package, then pack it from the fresh output. -->
+    <ItemGroup>
+      <StalePacPackage Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\*.nupkg" />
+    </ItemGroup>
+    <Delete Files="@(StalePacPackage)" />
+    <MSBuild Projects="..\..\samples\PacTemplatePlugin\PacTemplatePlugin.csproj" Targets="Pack" Properties="Configuration=$(Configuration);NoBuild=true" />
     <ItemGroup>
       <PacFixture Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\**\*" />
       <DevToolkitFixture Include="..\..\samples\DevToolkitPlugin\bin\$(Configuration)\net462\*" />
