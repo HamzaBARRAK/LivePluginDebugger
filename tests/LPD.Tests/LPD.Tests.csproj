@@ -26,22 +26,31 @@
   <ItemGroup>
     <ProjectReference Include="..\..\samples\PacTemplatePlugin\PacTemplatePlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
     <ProjectReference Include="..\..\samples\DevToolkitPlugin\DevToolkitPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\samples\LPD.PluginSamples\LPD.PluginSamples.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\samples\MergedPlugin\MergedPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\samples\PackagePlugin\PackagePlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <Target Name="CopyPluginFixtures" AfterTargets="Build">
     <!-- NuGet's incremental check ignores the files published by the pac targets, so a rebuilt DLL is not repacked:
-         delete the package, then pack it from the fresh output. -->
+         delete the packages, then pack them from the fresh output. -->
     <ItemGroup>
-      <StalePacPackage Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\*.nupkg" />
+      <StalePackage Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\*.nupkg;..\..\samples\PackagePlugin\bin\$(Configuration)\*.nupkg" />
     </ItemGroup>
-    <Delete Files="@(StalePacPackage)" />
-    <MSBuild Projects="..\..\samples\PacTemplatePlugin\PacTemplatePlugin.csproj" Targets="Pack" Properties="Configuration=$(Configuration);NoBuild=true" />
+    <Delete Files="@(StalePackage)" />
+    <MSBuild Projects="..\..\samples\PacTemplatePlugin\PacTemplatePlugin.csproj;..\..\samples\PackagePlugin\PackagePlugin.csproj" Targets="Pack" Properties="Configuration=$(Configuration);NoBuild=true" />
     <ItemGroup>
       <PacFixture Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\**\*" />
+      <PackageFixture Include="..\..\samples\PackagePlugin\bin\$(Configuration)\**\*" />
       <DevToolkitFixture Include="..\..\samples\DevToolkitPlugin\bin\$(Configuration)\net462\*" />
+      <SamplesFixture Include="..\..\samples\LPD.PluginSamples\bin\$(Configuration)\net462\*" />
+      <MergedFixture Include="..\..\samples\MergedPlugin\bin\$(Configuration)\net462\merged\*" />
     </ItemGroup>
     <Copy SourceFiles="@(PacFixture)" DestinationFiles="@(PacFixture->'$(OutDir)Fixtures\PacTemplatePlugin\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PackageFixture)" DestinationFiles="@(PackageFixture->'$(OutDir)Fixtures\PackagePlugin\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(DevToolkitFixture)" DestinationFolder="$(OutDir)Fixtures\DevToolkitPlugin" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SamplesFixture)" DestinationFolder="$(OutDir)Fixtures\PluginSamples" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(MergedFixture)" DestinationFolder="$(OutDir)Fixtures\MergedPlugin" SkipUnchangedFiles="true" />
   </Target>
 
   <ItemGroup>

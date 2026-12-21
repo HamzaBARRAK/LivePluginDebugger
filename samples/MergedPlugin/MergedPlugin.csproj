@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Plugin merged with its helper library by ILRepack, as many teams ship them: the registered DLL is
+       bin\<Configuration>\net462\merged\MergedPlugin.dll (signed, with its merged PDB). -->
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <RootNamespace>MergedPlugin</RootNamespace>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>MergedPlugin.snk</AssemblyOriginatorKeyFile>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="$(CrmSdkVersion)" />
+    <PackageReference Include="ILRepack" Version="2.0.48" PrivateAssets="all" IncludeAssets="none" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\MergedPlugin.Utility\MergedPlugin.Utility.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceModel" />
+  </ItemGroup>
+
+  <Target Name="MergeUtility" AfterTargets="Build">
+    <PropertyGroup>
+      <MergeLib>$(OutDir.TrimEnd('\'))</MergeLib>
+    </PropertyGroup>
+    <MakeDir Directories="$(OutDir)merged" />
+    <Exec Command="&quot;$(PkgILRepack)\tools\ILRepack.exe&quot; /internalize /keyfile:&quot;$(MSBuildProjectDirectory)\MergedPlugin.snk&quot; /lib:&quot;$(MergeLib)&quot; /out:&quot;$(OutDir)merged\MergedPlugin.dll&quot; &quot;$(OutDir)MergedPlugin.dll&quot; &quot;$(OutDir)MergedPlugin.Utility.dll&quot;" StandardOutputImportance="low" />
+  </Target>
+
+</Project>

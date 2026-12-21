@@ -48,6 +48,12 @@ namespace LPD.PocDriver
   register-demo <dll>
                 Fresh environment: registers LPD.DemoPlugins and the ""LPD POC: Update account"" step
   remove-demo   Deletes the ""LPD POC:"" steps and the LPD.DemoPlugins assembly
+  register-main-api <0|1|2>
+                Custom API <prefix>_LpdMain whose main plugin is CustomApiPlugin, with this AllowedCustomProcessingStepType
+  call-main-api <text>
+                Calls <prefix>_LpdMain with Input = text
+  remove-main-api
+                Deletes <prefix>_LpdMain
   custom-apis <class | *>
                 Custom APIs whose main plugin is the class (read only)
   workflows-using <class>
@@ -106,6 +112,9 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
                     case "remove-demo": driver.RemoveDemo(); break;
+                    case "register-main-api" when args.Length == 3: driver.RegisterMainApi(int.Parse(args[2])); break;
+                    case "call-main-api" when args.Length == 3: driver.CallMainApi(args[2]); break;
+                    case "remove-main-api": driver.RemoveMainApi(); break;
                     case "custom-apis" when args.Length == 3: driver.CustomApisFor(args[2]); break;
                     case "workflows-using" when args.Length == 3: driver.WorkflowsUsing(args[2]); break;
                     case "discover-steps" when args.Length == 3: driver.DiscoverSteps(args[2]); break;
@@ -371,6 +380,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
             /// <summary>Deletes the "LPD POC:" steps, the plugin types and the LPD.DemoPlugins assembly.</summary>
             public void RemoveDemo()
             {
+                RemoveMainApi(); // references a plugin type of the assembly
                 foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("sdkmessageprocessingstep", step.Id);
@@ -476,20 +486,43 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 });
                 Console.WriteLine($"Assembly {name.Name} {name.Version} updated.");
 
-                var types = System.Reflection.Assembly.LoadFrom(file).GetTypes()
-                    .Where(t => t.IsClass && !t.IsAbstract && typeof(IPlugin).IsAssignableFrom(t));
-                foreach (var type in types)
+                System.Type[] loaded;
+                try
                 {
+                    loaded = System.Reflection.Assembly.LoadFrom(file).GetTypes();
+                }
+                catch (System.Reflection.ReflectionTypeLoadException ex)
+                {
+                    loaded = ex.Types.Where(t => t != null).ToArray();
+                }
+
+                foreach (var type in loaded.Where(t => t.IsClass && !t.IsAbstract && t.IsPublic))
+                {
+                    var activity = IsCodeActivity(type);
+                    if (!activity && !typeof(IPlugin).IsAssignableFrom(type)) continue;
                     if (_service.RetrieveMultiple(Query("plugintype", "typename", type.FullName)).Entities.Any()) continue;
-                    _service.Create(new Entity("plugintype")
+
+                    var pluginType = new Entity("plugintype")
                     {
                         ["pluginassemblyid"] = registered.ToEntityReference(),
                         ["typename"] = type.FullName,
                         ["name"] = type.FullName,
                         ["friendlyname"] = Guid.NewGuid().ToString()
-                    });
-                    Console.WriteLine("Plugin type created: " + type.FullName);
+                    };
+                    // Custom workflow activity: shown in the workflow designer under this group.
+                    if (activity) pluginType["workflowactivitygroupname"] = $"{name.Name} ({name.Version})";
+                    _service.Create(pluginType);
+                    Console.WriteLine((activity ? "Workflow activity created: " : "Plugin type created: ") + type.FullName);
                 }
+            }
+
+            private static bool IsCodeActivity(System.Type type)
+            {
+                for (var current = type.BaseType; current != null; current = current.BaseType)
+                {
+                    if (current.FullName == "System.Activities.CodeActivity") return true;
+                }
+                return false;
             }
 
             /// <summary>
@@ -573,6 +606,63 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 var id = _service.Create(new Entity("account") { ["name"] = $"{TestAccountName} delete {DateTime.Now:HH:mm:ss}" });
                 _service.Delete("account", id);
                 Console.WriteLine("Account created, then deleted: " + id);
+            }
+
+            private string MainApiName => Prefix + "_LpdMain";
+
+            /// <summary>
+            /// Custom API whose main plugin is LPD.DemoPlugins.CustomApiPlugin (local execution tests), with the given
+            /// AllowedCustomProcessingStepType (0 None, 1 AsyncOnly, 2 SyncAndAsync). Recreated if it exists.
+            /// </summary>
+            public void RegisterMainApi(int stepType)
+            {
+                RemoveMainApi();
+                var pluginType = _service.RetrieveMultiple(Query("plugintype", "typename", "LPD.DemoPlugins.CustomApiPlugin")).Entities.FirstOrDefault()
+                                 ?? throw new InvalidOperationException("LPD.DemoPlugins.CustomApiPlugin is not registered: run register-demo first.");
+                var apiId = _service.Create(new Entity("customapi")
+                {
+                    ["uniquename"] = MainApiName,
+                    ["name"] = MainApiName,
+                    ["displayname"] = "LPD Main",
+                    ["description"] = "Live Plugin Debugger test Custom API (main plugin)",
+                    ["bindingtype"] = new OptionSetValue(0),
+                    ["isfunction"] = false,
+                    ["allowedcustomprocessingsteptype"] = new OptionSetValue(stepType),
+                    ["plugintypeid"] = pluginType.ToEntityReference()
+                });
+                _service.Create(new Entity("customapirequestparameter")
+                {
+                    ["customapiid"] = new EntityReference("customapi", apiId),
+                    ["uniquename"] = "Input",
+                    ["name"] = MainApiName + ".Input",
+                    ["displayname"] = "Input",
+                    ["type"] = new OptionSetValue(10),
+                    ["isoptional"] = false
+                });
+                _service.Create(new Entity("customapiresponseproperty")
+                {
+                    ["customapiid"] = new EntityReference("customapi", apiId),
+                    ["uniquename"] = "Output",
+                    ["name"] = MainApiName + ".Output",
+                    ["displayname"] = "Output",
+                    ["type"] = new OptionSetValue(10)
+                });
+                Console.WriteLine($"Custom API {MainApiName}, main plugin LPD.DemoPlugins.CustomApiPlugin, AllowedCustomProcessingStepType {stepType}");
+            }
+
+            public void CallMainApi(string input)
+            {
+                var response = _service.Execute(new OrganizationRequest(MainApiName) { ["Input"] = input });
+                Console.WriteLine("Response: " + (response.Results.TryGetValue("Output", out var output) ? output : "(no Output)"));
+            }
+
+            public void RemoveMainApi()
+            {
+                foreach (var api in _service.RetrieveMultiple(Query("customapi", "uniquename", MainApiName)).Entities)
+                {
+                    _service.Delete("customapi", api.Id);
+                    Console.WriteLine("Deleted Custom API " + MainApiName);
+                }
             }
 
             public void CallApi()
@@ -833,6 +923,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
             public void Cleanup()
             {
                 RemoveFlow();
+                RemoveMainApi();
                 foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
                 {
                     _service.Delete("sdkmessageprocessingstep", step.Id);
