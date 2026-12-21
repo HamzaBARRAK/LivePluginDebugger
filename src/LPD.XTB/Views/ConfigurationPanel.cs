@@ -223,10 +223,18 @@ namespace LPD.XTB.Views
                         Checked = previouslyChecked.Contains(step.Id)
                     };
                     if (step.IsDisabled) stepNode.ForeColor = Ui.Muted;
+                    if (step.IsMainOperation)
+                    {
+                        // Step of a Custom API main plugin (stage 30): no twin can be registered there.
+                        stepNode.Text += "  — " + Tr.T("Config_MainOperation");
+                        stepNode.ForeColor = Ui.Muted;
+                        stepNode.Checked = false;
+                    }
                     classNode.Nodes.Add(stepNode);
                 }
 
-                classNode.Checked = typeSteps.Count > 0 && classNode.Nodes.Cast<TreeNode>().All(n => n.Checked);
+                var selectable = Selectable(classNode).ToList();
+                classNode.Checked = selectable.Count > 0 && selectable.All(n => n.Checked);
                 _tree.Nodes.Add(classNode);
             }
             _tree.ExpandAll();
@@ -246,8 +254,12 @@ namespace LPD.XTB.Views
         private IEnumerable<StepDefinition> GetCheckedSteps() =>
             _tree.Nodes.Cast<TreeNode>()
                 .SelectMany(n => n.Nodes.Cast<TreeNode>())
-                .Where(n => n.Checked && n.Tag is StepDefinition)
+                .Where(n => n.Checked && n.Tag is StepDefinition step && !step.IsMainOperation)
                 .Select(n => (StepDefinition)n.Tag);
+
+        /// <summary>Step nodes that can be ticked (not the main operation of a Custom API).</summary>
+        private static IEnumerable<TreeNode> Selectable(TreeNode classNode) =>
+            classNode.Nodes.Cast<TreeNode>().Where(n => n.Tag is StepDefinition step && !step.IsMainOperation);
 
         private void ShowWarnings(IEnumerable<string> warnings)
         {
@@ -259,7 +271,11 @@ namespace LPD.XTB.Views
         private void OnBeforeCheck(object sender, TreeViewCancelEventArgs e)
         {
             if (_updating) return;
-            if (_locked || e.Node.Tag is PluginTypeInfo && e.Node.Nodes.Count == 0) e.Cancel = true;
+            if (_locked || e.Node.Tag is PluginTypeInfo && !Selectable(e.Node).Any() ||
+                e.Node.Tag is StepDefinition step && step.IsMainOperation)
+            {
+                e.Cancel = true;
+            }
         }
 
         private void OnAfterCheck(object sender, TreeViewEventArgs e)
@@ -269,11 +285,11 @@ namespace LPD.XTB.Views
             _updating = true;
             if (e.Node.Tag is PluginTypeInfo)
             {
-                foreach (TreeNode child in e.Node.Nodes) child.Checked = e.Node.Checked;
+                foreach (var child in Selectable(e.Node)) child.Checked = e.Node.Checked;
             }
             else if (e.Node.Parent != null)
             {
-                e.Node.Parent.Checked = e.Node.Parent.Nodes.Cast<TreeNode>().All(n => n.Checked);
+                e.Node.Parent.Checked = Selectable(e.Node.Parent).All(n => n.Checked);
             }
             _updating = false;
 

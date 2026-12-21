@@ -47,7 +47,7 @@ namespace LPD.XTB.Local
         public static void PrepareCaptured(ExecutionRecord record, RemoteExecutionContext context, ActivityTypeInfo activity, IOrganizationService service)
         {
             var plan = record.Local;
-            var target = RecordOf(context, plan);
+            var target = RecordOf(context);
             if (target == null) throw new FormatException(Tr.T("Local_NoRecordInContext"));
 
             var rows = ActivityInputs.Compute(activity, StepOf(plan), new RecordValueSource(service, target), plan.ManualValues);
@@ -68,23 +68,23 @@ namespace LPD.XTB.Local
             if (missing.Count > 0) record.Warnings.Add(Tr.F("Local_InputsNotComputed", string.Join(", ", missing)));
         }
 
-        /// <summary>Record of a captured context: the primary record, or the EntityId of ExecuteWorkflow (on demand).</summary>
-        internal static EntityReference RecordOf(RemoteExecutionContext context, LocalRunPlan plan)
-        {
-            if (context.PrimaryEntityId != Guid.Empty && !string.IsNullOrEmpty(context.PrimaryEntityName) && context.PrimaryEntityName != "none")
-            {
-                return new EntityReference(context.PrimaryEntityName, context.PrimaryEntityId);
-            }
-            if (context.InputParameters.TryGetValue("EntityId", out var id) && id is Guid guid && guid != Guid.Empty && !string.IsNullOrEmpty(plan.PrimaryEntity))
-            {
-                return new EntityReference(plan.PrimaryEntity, guid);
-            }
-            return null;
-        }
+        /// <summary>Record of a captured context: its primary record.</summary>
+        internal static EntityReference RecordOf(RemoteExecutionContext context) =>
+            context.PrimaryEntityId != Guid.Empty && !string.IsNullOrEmpty(context.PrimaryEntityName) && context.PrimaryEntityName != "none"
+                ? new EntityReference(context.PrimaryEntityName, context.PrimaryEntityId)
+                : null;
 
         /// <summary>
-        /// Capture steps of a workflow: one per trigger message (Create, Update with its columns, Delete; ExecuteWorkflow
-        /// on demand), asynchronous PostOperation, the real workflow is not touched.
+        /// A workflow can be captured when it starts on create, update or delete. Dataverse allows no step on ExecuteWorkflow
+        /// ("Custom SdkMessageProcessingStep … is not allowed on the message", checked on 2026-12-21): an on-demand run
+        /// cannot be captured and is run with "Run now".
+        /// </summary>
+        public static bool CanCapture(WorkflowDefinition workflow) =>
+            workflow?.Trigger != null && (workflow.Trigger.OnCreate || workflow.Trigger.OnUpdate || workflow.Trigger.OnDelete);
+
+        /// <summary>
+        /// Capture steps of a workflow: one per trigger message (Create, Update with its columns, Delete), asynchronous
+        /// PostOperation, the real workflow is not touched. Its on-demand runs are not captured (see <see cref="CanCapture"/>).
         /// </summary>
         public static List<StepDefinition> CaptureSteps(IOrganizationService service, WorkflowDefinition workflow, LocalRunPlan plan)
         {
@@ -94,15 +94,13 @@ namespace LPD.XTB.Local
                 if (workflow.Trigger.OnCreate) messages.Add("Create");
                 if (workflow.Trigger.OnUpdate) messages.Add("Update");
                 if (workflow.Trigger.OnDelete) messages.Add("Delete");
-                if (workflow.Trigger.OnDemand) messages.Add("ExecuteWorkflow");
             }
             if (messages.Count == 0) throw new InvalidOperationException(Tr.T("Local_NoTrigger"));
 
             var steps = new List<StepDefinition>();
             foreach (var message in messages)
             {
-                var entity = message == "ExecuteWorkflow" ? null : workflow.PrimaryEntity;
-                var (messageId, filterId) = MessageLookup.Find(service, message, entity);
+                var (messageId, filterId) = MessageLookup.Find(service, message, workflow.PrimaryEntity);
                 steps.Add(new StepDefinition
                 {
                     Id = Guid.NewGuid(),
@@ -111,7 +109,7 @@ namespace LPD.XTB.Local
                     MessageId = messageId,
                     MessageName = message,
                     MessageFilterId = filterId,
-                    PrimaryEntity = entity ?? "none",
+                    PrimaryEntity = workflow.PrimaryEntity,
                     Stage = (int)PipelineStage.PostOperation,
                     Mode = (int)StepMode.Asynchronous,
                     Rank = 1,

@@ -24,6 +24,10 @@ Support for every plugin shape Dataverse runs, and local execution of workflow a
   are reported once in the tracing.
 - Secure configuration not readable with the user's role: optional value kept for the session only.
 - Sample plugins of every supported shape, used by the automated tests.
+- Checked on a real environment: Dataverse allows no step on `ExecuteWorkflow` (on-demand workflow runs are run with
+  "Run now", workflows are captured on create, update and delete) and refuses plugin classes with a generic base
+  class; the step of a Custom API main plugin (stage 30) is shown greyed; devtunnel account commands wait 60 seconds;
+  money and decimal values shown without trailing zeros.
 
 ## 1.2026.12.20
 

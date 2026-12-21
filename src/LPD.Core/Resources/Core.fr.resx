@@ -21,7 +21,7 @@
   <data name="Tunnel_CliStopped" xml:space="preserve"><value>La CLI devtunnel s'est arrêtée avant d'ouvrir le tunnel.</value></data>
   <data name="Tunnel_CouldNotStart" xml:space="preserve"><value>Impossible de lancer {0} : {1}</value></data>
   <data name="Tunnel_NoPublicUrl" xml:space="preserve"><value>Le tunnel n'a pas fourni d'URL publique dans le délai imparti.</value></data>
-  <data name="Tunnel_CliNotResponding" xml:space="preserve"><value>« devtunnel {0} » ne répond pas.</value></data>
+  <data name="Tunnel_CliNotResponding" xml:space="preserve"><value>« devtunnel {0} » n'a pas répondu en 60 secondes : le service Microsoft dev tunnels est lent ou injoignable. Réessayez dans un instant.</value></data>
   <data name="Tunnel_ManualName" xml:space="preserve"><value>URL manuelle</value></data>
   <data name="Tunnel_DownloadNotSigned" xml:space="preserve"><value>le fichier téléchargé n'est pas signé par Microsoft ; il a été supprimé.</value></data>
   <data name="Tunnel_ManualUrlNotHttps" xml:space="preserve"><value>L'URL publique doit utiliser HTTPS.</value></data>

@@ -67,6 +67,9 @@ namespace LPD.Core.Model
         /// <summary>True if the secure configuration exists but could not be read (permissions).</summary>
         [IgnoreDataMember] public bool SecureConfigurationUnreadable { get; set; }
 
+        /// <summary>Main operation (stage 30): the step Dataverse creates for the main plugin of a Custom API.</summary>
+        public bool IsMainOperation => Stage == (int)PipelineStage.MainOperation;
+
         public bool IsGlobalMessage => string.IsNullOrEmpty(PrimaryEntity) || PrimaryEntity == "none";
 
         public string DisplayLabel =>

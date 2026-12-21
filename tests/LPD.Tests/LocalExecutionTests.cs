@@ -67,6 +67,31 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public void Inputs_are_computed_from_xaml_made_by_the_classic_designer()
+        {
+            // The designer wraps each input in SelectFirstNonNull, ConvertCrmXrmTypes and DirectCast(…_converted, Type).
+            var workflow = new WorkflowDefinition
+            {
+                PrimaryEntity = "account",
+                Xaml = File.ReadAllText(Path.Combine(BaseDir, "Samples", "workflow-designer-custom-activity.xaml"))
+            };
+            var step = Assert.Single(workflow.StepsCalling(ActivityName));
+            var activity = new ActivityTypeInfo { FullName = ActivityName };
+            activity.Arguments.Add(new ActivityArgumentInfo { Name = "Revenue", Direction = ActivityArgumentInfo.In, TypeName = ArgumentValues.MoneyType });
+            activity.Arguments.Add(new ActivityArgumentInfo { Name = "Employees", Direction = ActivityArgumentInfo.In, TypeName = ArgumentValues.IntType });
+            activity.Arguments.Add(new ActivityArgumentInfo { Name = "Account", Direction = ActivityArgumentInfo.In, TypeName = ArgumentValues.ReferenceType, ReferenceTarget = "account" });
+            activity.Arguments.Add(new ActivityArgumentInfo { Name = "Note", Direction = ActivityArgumentInfo.In, TypeName = ArgumentValues.StringType });
+            activity.Arguments.Add(new ActivityArgumentInfo { Name = "CreateTask", Direction = ActivityArgumentInfo.In, TypeName = ArgumentValues.BoolType });
+            var source = new AccountSource();
+            source.Account["accountid"] = source.Account.Id;
+
+            var rows = ActivityInputs.Compute(activity, step, source, null);
+
+            Assert.Equal(new[] { ArgumentOrigin.Dynamic, ArgumentOrigin.Dynamic, ArgumentOrigin.Dynamic, ArgumentOrigin.Fixed, ArgumentOrigin.Fixed }, rows.Select(r => r.Origin));
+            Assert.Equal(new[] { "2500000", "12", "account:" + source.Account.Id, "VIP", "false" }, rows.Select(r => r.Text));
+        }
+
+        [Fact]
         public void Inputs_are_computed_from_the_record_and_typed_values_are_kept()
         {
             var workflow = SampleWorkflow();
@@ -125,34 +150,47 @@ namespace LPD.Tests
             var plan = new LocalRunPlan { Kind = LocalRunKind.WorkflowActivity, TypeName = "WMRef.Activities.CalculateDiscount", WorkflowId = workflow.Id };
             var steps = ActivityRunPreparation.CaptureSteps(service, workflow, plan);
 
-            Assert.Equal(new[] { "Update", "ExecuteWorkflow" }, steps.Select(s => s.MessageName));
-            var update = steps[0];
+            // On demand too, but Dataverse allows no step on ExecuteWorkflow: only the update is captured.
+            var update = Assert.Single(steps);
+            Assert.Equal("Update", update.MessageName);
             Assert.Equal("revenue,numberofemployees", update.FilteringAttributes);
             Assert.Equal(MessageService.FilterId, update.MessageFilterId);
             Assert.Equal((int)PipelineStage.PostOperation, update.Stage);
             Assert.Equal((int)StepMode.Asynchronous, update.Mode);
             Assert.Same(plan, update.LocalRun);
-            Assert.Null(steps[1].MessageFilterId);
         }
 
         [Fact]
-        public void On_demand_capture_keeps_only_its_own_workflow()
+        public void On_demand_only_workflow_cannot_be_captured()
         {
-            var plan = new LocalRunPlan { WorkflowId = Guid.NewGuid(), PrimaryEntity = "account" };
-            var own = new RemoteExecutionContext { MessageName = "ExecuteWorkflow" };
-            own.InputParameters["WorkflowId"] = plan.WorkflowId;
-            own.InputParameters["EntityId"] = Guid.NewGuid();
-            var other = new RemoteExecutionContext { MessageName = "ExecuteWorkflow" };
-            other.InputParameters["WorkflowId"] = Guid.NewGuid();
+            var onDemand = new WorkflowDefinition { Name = "Manual", PrimaryEntity = "account", Trigger = Xrm.Workflow.Core.Model.WorkflowTrigger.FromColumns(false, false, null, true, false, null, null, null) };
+            var both = new WorkflowDefinition { Name = "Both", PrimaryEntity = "account", Trigger = Xrm.Workflow.Core.Model.WorkflowTrigger.FromColumns(true, false, null, true, false, 40, null, null) };
 
-            Assert.True(DebugSession.IsForLocalRun(plan, own));
-            Assert.False(DebugSession.IsForLocalRun(plan, other));
-            Assert.True(DebugSession.IsForLocalRun(plan, new RemoteExecutionContext { MessageName = "Update" }));
-            Assert.True(DebugSession.IsForLocalRun(null, other));
+            Assert.False(ActivityRunPreparation.CanCapture(onDemand));
+            Assert.False(ActivityRunPreparation.CanCapture(null));
+            Assert.True(ActivityRunPreparation.CanCapture(both));
+            Assert.Throws<InvalidOperationException>(() => ActivityRunPreparation.CaptureSteps(new MessageService(), onDemand, new LocalRunPlan()));
+            Assert.Equal(new[] { "Create" }, ActivityRunPreparation.CaptureSteps(new MessageService(), both, new LocalRunPlan()).Select(s => s.MessageName));
 
-            var record = ActivityRunPreparation.RecordOf(own, plan);
-            Assert.Equal("account", record.LogicalName);
-            Assert.Equal(own.InputParameters["EntityId"], record.Id);
+            var context = new RemoteExecutionContext { PrimaryEntityName = "account", PrimaryEntityId = Guid.NewGuid() };
+            Assert.Equal(new EntityReference("account", context.PrimaryEntityId), ActivityRunPreparation.RecordOf(context));
+            Assert.Null(ActivityRunPreparation.RecordOf(new RemoteExecutionContext { PrimaryEntityName = "none" }));
+        }
+
+        [Fact]
+        public void Money_and_decimals_are_shown_without_trailing_zeros()
+        {
+            Assert.Equal("2500000", ArgumentValues.Format(new Money(2500000.0000000000m)));
+            Assert.Equal("12.5", ArgumentValues.Format(12.500m));
+            Assert.Equal("0.1", ArgumentValues.Format(0.10m));
+        }
+
+        [Fact]
+        public void Custom_api_main_operation_step_is_flagged()
+        {
+            Assert.True(new StepDefinition { Stage = 30 }.IsMainOperation);
+            Assert.False(new StepDefinition { Stage = 20 }.IsMainOperation);
+            Assert.False(new StepDefinition { Stage = 40 }.IsMainOperation);
         }
 
         [Theory]

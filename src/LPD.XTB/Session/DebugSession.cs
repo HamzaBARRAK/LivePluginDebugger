@@ -441,7 +441,7 @@ namespace LPD.XTB.Session
             }
 
             // Out of scope: immediate 200, with no execution and no capture.
-            if (!_scope.IsInScope(context) || !IsForLocalRun(twin.Original.LocalRun, context))
+            if (!_scope.IsInScope(context))
             {
                 IgnoredCountChanged?.Invoke(Interlocked.Increment(ref _ignored));
                 return HttpResponseData.Ok();
@@ -516,15 +516,6 @@ namespace LPD.XTB.Session
 
             // Local InvalidPluginExecutionException: not returned to Dataverse, the real plugin takes care of that.
             return HttpResponseData.Ok();
-        }
-
-        /// <summary>
-        /// ExecuteWorkflow is raised for every on-demand workflow: a capture only keeps the runs of its own workflow.
-        /// </summary>
-        internal static bool IsForLocalRun(LocalRunPlan plan, RemoteExecutionContext context)
-        {
-            if (plan == null || plan.WorkflowId == Guid.Empty || context.MessageName != "ExecuteWorkflow") return true;
-            return context.InputParameters.TryGetValue("WorkflowId", out var id) && id is Guid workflow && workflow == plan.WorkflowId;
         }
 
         private ActiveTwin FindTwin(RemoteExecutionContext context)

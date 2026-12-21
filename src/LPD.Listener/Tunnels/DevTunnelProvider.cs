@@ -21,6 +21,7 @@ namespace LPD.Listener.Tunnels
 
         private static readonly Regex UrlPattern = new Regex(@"https://[A-Za-z0-9\-\.]+\.devtunnels\.ms(:\d+)?", RegexOptions.Compiled);
         private static readonly TimeSpan OpenTimeout = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(60);
 
         /// <summary>Label of the tunnels created by the tool (cleanup of orphaned tunnels).</summary>
         public const string Label = "lpd";
@@ -376,7 +377,8 @@ namespace LPD.Listener.Tunnels
                 var stderr = process.StandardError.ReadToEndAsync();
                 var all = Task.WhenAll(stdout, stderr);
 
-                if (await Task.WhenAny(all, Task.Delay(TimeSpan.FromSeconds(30), cancellationToken)).ConfigureAwait(false) != all)
+                // Account commands call the dev tunnels service, which can answer slowly (27 s observed on 2026-12-21).
+                if (await Task.WhenAny(all, Task.Delay(CommandTimeout, cancellationToken)).ConfigureAwait(false) != all)
                 {
                     try
                     {

@@ -197,7 +197,7 @@
   <data name="Detail_SourceLocalCaptured" xml:space="preserve"><value>Local execution, captured: {0}</value></data>
   <data name="Local_NoRecordInContext" xml:space="preserve"><value>The captured context names no record.</value></data>
   <data name="Local_InputsNotComputed" xml:space="preserve"><value>Inputs not computed for this record (no value typed): {0}.</value></data>
-  <data name="Local_NoTrigger" xml:space="preserve"><value>This workflow has no trigger to capture (create, update, delete or on demand).</value></data>
+  <data name="Local_NoTrigger" xml:space="preserve"><value>Nothing to capture: this workflow does not start on create, update or delete. Its on-demand runs cannot be captured (Dataverse allows no step on ExecuteWorkflow): use "Run now".</value></data>
   <data name="Local_CaptureStepName" xml:space="preserve"><value>Capture: {0} ({1})</value></data>
   <data name="Local_Title" xml:space="preserve"><value>Local execution</value></data>
   <data name="Local_Run" xml:space="preserve"><value>Run now</value></data>
@@ -244,4 +244,5 @@
   <data name="Local_ApiInfo" xml:space="preserve"><value>Main plugin: {0} · binding: {1} · steps allowed: {2} · outputs: {3}</value></data>
   <data name="Local_ApiGlobal" xml:space="preserve"><value>global</value></data>
   <data name="Local_ApiNotTypable" xml:space="preserve"><value>(capture only)</value></data>
+  <data name="Config_MainOperation" xml:space="preserve"><value>Custom API main plugin: no live debugging on stage 30, use Local execution</value></data>
 </root>

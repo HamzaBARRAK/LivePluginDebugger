@@ -175,6 +175,7 @@ namespace LPD.XTB.Views
             _step.Enabled = _step.Items.Count > 1;
             if (_step.Items.Count > 0) _step.SelectedIndex = 0;
             else ShowArguments(null);
+            if (workflow != null) _note.Text = ActivityRunPreparation.CanCapture(workflow) ? string.Empty : Tr.T("Local_NoTrigger");
             UpdateButtons();
         }
 
@@ -264,8 +265,7 @@ namespace LPD.XTB.Views
             {
                 _run.Enabled = !_busy && SelectedActivity != null;
                 var workflow = SelectedWorkflow;
-                _capture.Enabled = !_busy && workflow?.Trigger != null &&
-                                   (workflow.Trigger.OnCreate || workflow.Trigger.OnUpdate || workflow.Trigger.OnDelete || workflow.Trigger.OnDemand);
+                _capture.Enabled = !_busy && ActivityRunPreparation.CanCapture(workflow);
             }
             else
             {

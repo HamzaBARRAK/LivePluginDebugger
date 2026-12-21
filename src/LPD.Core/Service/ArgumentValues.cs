@@ -70,7 +70,9 @@ namespace LPD.Core.Service
             {
                 case null: return string.Empty;
                 case string s: return s;
-                case Money m: return m.Value.ToString(CultureInfo.InvariantCulture);
+                // Dataverse returns money and decimals with their full scale (2500000.0000000000): trailing zeros dropped.
+                case Money m: return FormatDecimal(m.Value);
+                case decimal d: return FormatDecimal(d);
                 case OptionSetValue o: return o.Value.ToString(CultureInfo.InvariantCulture);
                 case EntityReference r: return r.LogicalName + ":" + r.Id;
                 case DateTime d: return (d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : d).ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -80,6 +82,8 @@ namespace LPD.Core.Service
                 default: return value.ToString();
             }
         }
+
+        private static string FormatDecimal(decimal value) => value.ToString("0.############################", CultureInfo.InvariantCulture);
 
         /// <summary>Short type name for the user (Money, EntityReference → account…).</summary>
         public static string Describe(string typeName, string referenceTarget = null)
