@@ -141,6 +141,10 @@ namespace LPD.Core.Pipe
             return result;
         }
 
+        /// <summary>Runs a custom workflow activity; pending while Visual Studio is stopped at a breakpoint.</summary>
+        public Task<RunResult> RunActivityAsync(ActivityRunRequest request, CancellationToken cancellationToken = default) =>
+            RequireChannel().RequestAsync<ActivityRunRequest, RunResult>(MessageKinds.RunActivity, request, cancellationToken);
+
         /// <summary>Runs the plugin; the task stays pending while Visual Studio is stopped at a breakpoint.</summary>
         public Task<RunResult> RunAsync(RunRequest request, CancellationToken cancellationToken = default) =>
             RequireChannel().RequestAsync<RunRequest, RunResult>(MessageKinds.Run, request, cancellationToken);

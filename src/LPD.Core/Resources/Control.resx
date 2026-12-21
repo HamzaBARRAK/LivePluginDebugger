@@ -189,4 +189,7 @@ This choice is not saved: it lasts until you block writes again, change connecti
   <data name="Control_BlockWritesAgain" xml:space="preserve"><value>Block writes again</value></data>
   <data name="Control_TreatedAsRead" xml:space="preserve"><value>{0} is treated as a read for this session: its calls are sent to Dataverse. Right-click a call to undo.</value></data>
   <data name="Control_TreatedAsWrite" xml:space="preserve"><value>{0} is treated as a write again: its calls are blocked.</value></data>
+  <data name="Control_LocalRun" xml:space="preserve"><value>Local execution…</value></data>
+  <data name="Control_LocalRunTip" xml:space="preserve"><value>Run a custom workflow activity or a Custom API main plugin locally, on a real record or captured from Dynamics</value></data>
+  <data name="Control_LocalRunDuringSession" xml:space="preserve"><value>Stop the current session first: a local capture uses its own temporary steps.</value></data>
 </root>

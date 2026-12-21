@@ -22,6 +22,9 @@ namespace LPD.Core.Model
         [DataMember] public Guid? ReplayOf { get; set; }
         [DataMember] public ReplayMode? ReplayMode { get; set; }
 
+        /// <summary>Local execution (workflow activity, Custom API): what was run, to run it again.</summary>
+        [DataMember] public LocalRunPlan Local { get; set; }
+
         [DataMember] public string OrganizationUrl { get; set; }
         [DataMember] public Guid StepId { get; set; }
         [DataMember] public string StepName { get; set; }

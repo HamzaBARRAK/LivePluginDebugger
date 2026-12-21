@@ -58,6 +58,12 @@ namespace LPD.Core.Model
         /// </summary>
         [IgnoreDataMember] public string SecureConfiguration { get; set; }
 
+        /// <summary>
+        /// Capture step of a local execution (workflow trigger, Custom API message): the received context is run
+        /// locally with this plan instead of running a plugin class. Never serialized.
+        /// </summary>
+        [IgnoreDataMember] public LocalRunPlan LocalRun { get; set; }
+
         /// <summary>True if the secure configuration exists but could not be read (permissions).</summary>
         [IgnoreDataMember] public bool SecureConfigurationUnreadable { get; set; }
 

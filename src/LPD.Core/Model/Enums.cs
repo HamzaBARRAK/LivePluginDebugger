@@ -54,7 +54,10 @@ namespace LPD.Core.Model
     public enum ExecutionSource
     {
         Listen = 0,
-        Replay = 1
+        Replay = 1,
+
+        /// <summary>Local execution: custom workflow activity or Custom API main plugin, run on demand or captured.</summary>
+        Local = 2
     }
 
     public enum ReplayMode

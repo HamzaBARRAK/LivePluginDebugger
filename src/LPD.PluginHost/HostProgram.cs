@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Pipes;
+using System.Linq;
 using System.Reflection;
 using System.Threading;
 using LPD.Core.Localization;
@@ -75,6 +76,9 @@ namespace LPD.PluginHost
                     break;
                 case MessageKinds.Run:
                     Enqueue(message, () => _channel.Reply(message, MessageKinds.RunResult, Execute(Json.Deserialize<RunRequest>(message.Body))));
+                    break;
+                case MessageKinds.RunActivity:
+                    Enqueue(message, () => _channel.Reply(message, MessageKinds.RunResult, ExecuteActivity(Json.Deserialize<ActivityRunRequest>(message.Body))));
                     break;
                 case MessageKinds.Shutdown:
                     _work.CompleteAdding();
@@ -220,6 +224,89 @@ namespace LPD.PluginHost
             return string.IsNullOrEmpty(load?.PluginSdkVersion)
                 ? Tr.F("Host_SdkMissingMember", host)
                 : Tr.F("Host_SdkMissingMemberVersions", load.PluginSdkVersion, host);
+        }
+
+        /// <summary>
+        /// Local execution of a custom workflow activity: WorkflowInvoker with the IWorkflowContext, the organization
+        /// service factory and the tracing service as extensions, as the workflow engine provides them.
+        /// The outputs are returned in the OutputParameters of the context.
+        /// </summary>
+        private RunResult ExecuteActivity(ActivityRunRequest request)
+        {
+            var result = new RunResult { RunId = request.RunId };
+
+            if (_loader.Assembly == null) return HostFailure(result, Tr.T("Host_NoDllLoaded"));
+
+            var type = _loader.FindType(request.TypeName);
+            if (type == null) return HostFailure(result, Tr.F("Host_ClassNotFound", request.TypeName));
+
+            RemoteExecutionContext remote;
+            OrganizationRequest inputs;
+            try
+            {
+                remote = ContextSerializer.Deserialize(request.ContextJson);
+                inputs = string.IsNullOrEmpty(request.InputsXml) ? new OrganizationRequest() : XrmSerializer.DeserializeRequest(request.InputsXml);
+            }
+            catch (Exception ex)
+            {
+                return HostFailure(result, Tr.F("Host_UnreadableContext", ex.Message));
+            }
+
+            var tracing = new TracingRelay(_channel, request.RunId);
+            var context = new Activities.LocalWorkflowContext(remote, request.StageName, request.WorkflowCategory, request.WorkflowMode);
+            var factory = new RelayOrganizationServiceFactory(_channel, request.RunId);
+
+            if (request.LaunchDebugger && !Debugger.IsAttached) Debugger.Launch();
+
+            var stopwatch = Stopwatch.StartNew();
+            try
+            {
+                var activity = (System.Activities.Activity)Activator.CreateInstance(type);
+                var arguments = Activities.ActivityDetector.Arguments(type).Where(a => a.IsInput).Select(a => a.Name).ToList();
+                var values = inputs.Parameters.Where(p => arguments.Contains(p.Key)).ToDictionary(p => p.Key, p => p.Value);
+
+                var invoker = new System.Activities.WorkflowInvoker(activity);
+                invoker.Extensions.Add<Microsoft.Xrm.Sdk.Workflow.IWorkflowContext>(() => context);
+                invoker.Extensions.Add<IOrganizationServiceFactory>(() => factory);
+                invoker.Extensions.Add<ITracingService>(() => tracing);
+
+                if (request.BreakAtStart)
+                {
+                    // Break right before the activity runs: press F11 (or F5 with a breakpoint in Execute).
+                    if (Debugger.IsAttached) Debugger.Break();
+                    else tracing.Send(TraceEntry.KindSystem, Tr.T("Host_BreakAtStartNoDebugger"));
+                }
+
+                var outputs = invoker.Invoke(values);
+                foreach (var output in outputs) remote.OutputParameters[output.Key] = output.Value;
+                result.Success = true;
+            }
+            catch (Exception ex)
+            {
+                var actual = ex is TargetInvocationException && ex.InnerException != null ? ex.InnerException : ex;
+                result.Success = false;
+                result.IsInvalidPluginExecution = actual is InvalidPluginExecutionException;
+                result.ExceptionType = actual.GetType().FullName;
+                result.Message = actual.Message;
+                result.StackTrace = actual.ToString();
+                var hint = SdkHint(actual);
+                if (hint != null) result.Message += Environment.NewLine + hint;
+            }
+            finally
+            {
+                stopwatch.Stop();
+                result.DurationMs = stopwatch.Elapsed.TotalMilliseconds;
+            }
+
+            try
+            {
+                result.ContextAfterJson = ContextSerializer.Serialize(remote);
+            }
+            catch (Exception ex)
+            {
+                tracing.Send(TraceEntry.KindSystem, Tr.F("Host_ContextNotSerialized", ex.Message));
+            }
+            return result;
         }
 
         private static RunResult HostFailure(RunResult result, string message)

@@ -16,11 +16,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- IWorkflowContext and the activity attributes; at run time the copy XrmToolBox provides is used -->
+    <PackageReference Include="Microsoft.CrmSdk.Workflow" Version="$(CrmSdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="LPD.Tests" />
   </ItemGroup>
 
   <ItemGroup>
     <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Activities" />
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.ServiceModel" />

@@ -24,6 +24,7 @@ namespace LPD.Core.Pipe
         // XrmToolBox → Host
         public const string Load = "load";
         public const string Run = "run";
+        public const string RunActivity = "run-activity";
         public const string Shutdown = "shutdown";
 
         // Replies
@@ -90,6 +91,9 @@ namespace LPD.Core.Pipe
 
         /// <summary>lib folder used in the package (net462, net48…).</summary>
         [DataMember] public string PackageFramework { get; set; }
+
+        /// <summary>Custom workflow activities (CodeActivity) of the DLL, for local execution.</summary>
+        [DataMember] public List<ActivityTypeInfo> ActivityTypes { get; set; } = new List<ActivityTypeInfo>();
     }
 
     [DataContract]

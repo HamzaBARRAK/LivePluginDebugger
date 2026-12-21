@@ -102,8 +102,51 @@ namespace LPD.XTB.Session
             var state = new RunState { Record = record, Replay = replay };
             _runs[record.Id] = state;
 
-            var run = RunCoreAsync(state, step);
+            var run = RunCoreAsync(state, options => _host.RunAsync(new RunRequest
+            {
+                RunId = record.Id,
+                TypeName = step.PluginTypeName,
+                UnsecureConfig = step.UnsecureConfiguration,
+                SecureConfig = step.SecureConfiguration,
+                ContextJson = record.ExecutedContextJson,
+                BreakAtStart = options.BreakAtStart,
+                LaunchDebugger = options.LaunchDebugger,
+                ReuseInstance = options.ReuseInstance,
+                EnvironmentId = options.EnvironmentId,
+                TenantId = options.TenantId
+            }));
             return Task.WhenAny(run, state.Released.Task).Unwrap();
+        }
+
+        /// <summary>
+        /// Local execution of a custom workflow activity (<see cref="ExecutionRecord.Local"/>): recorded like a plugin run
+        /// (traces, calls, blocked writes); the outputs end up in the OutputParameters of the context after execution.
+        /// </summary>
+        public Task RunActivityAsync(ExecutionRecord record)
+        {
+            var state = new RunState { Record = record };
+            _runs[record.Id] = state;
+            return RunActivityCoreAsync(state);
+        }
+
+        private Task RunActivityCoreAsync(RunState state)
+        {
+            var record = state.Record;
+            var plan = record.Local ?? throw new ArgumentException("No local plan.", nameof(state));
+            return RunCoreAsync(state, options => _host.RunActivityAsync(new ActivityRunRequest
+            {
+                RunId = record.Id,
+                TypeName = plan.TypeName,
+                InputsXml = plan.InputsXml,
+                ContextJson = record.ExecutedContextJson,
+                StageName = plan.StageName,
+                WorkflowCategory = 0,
+                WorkflowMode = plan.WorkflowMode,
+                BreakAtStart = options.BreakAtStart,
+                LaunchDebugger = options.LaunchDebugger,
+                EnvironmentId = options.EnvironmentId,
+                TenantId = options.TenantId
+            }));
         }
 
         /// <summary>
@@ -122,7 +165,7 @@ namespace LPD.XTB.Session
             return true;
         }
 
-        private async Task RunCoreAsync(RunState state, StepDefinition step)
+        private async Task RunCoreAsync(RunState state, Func<RunOptions, Task<RunResult>> run)
         {
             var record = state.Record;
             await _runLock.WaitAsync().ConfigureAwait(false);
@@ -135,20 +178,7 @@ namespace LPD.XTB.Session
                 state.Clock.Start();
                 ExecutionUpdated?.Invoke(record);
 
-                var options = Options;
-                var result = await _host.RunAsync(new RunRequest
-                {
-                    RunId = record.Id,
-                    TypeName = step.PluginTypeName,
-                    UnsecureConfig = step.UnsecureConfiguration,
-                    SecureConfig = step.SecureConfiguration,
-                    ContextJson = record.ExecutedContextJson,
-                    BreakAtStart = options.BreakAtStart,
-                    LaunchDebugger = options.LaunchDebugger,
-                    ReuseInstance = options.ReuseInstance,
-                    EnvironmentId = options.EnvironmentId,
-                    TenantId = options.TenantId
-                }).ConfigureAwait(false);
+                var result = await run(Options).ConfigureAwait(false);
 
                 Apply(record, result);
             }
@@ -181,6 +211,7 @@ namespace LPD.XTB.Session
                 Source = ExecutionSource.Replay,
                 ReplayOf = original.Id,
                 ReplayMode = mode,
+                Local = original.Local,
                 OrganizationUrl = original.OrganizationUrl,
                 StepId = original.StepId,
                 StepName = original.StepName,
@@ -209,6 +240,13 @@ namespace LPD.XTB.Session
 
             added?.Invoke(replay);
             var matcher = mode == ReplayMode.Faithful ? new ReplayMatcher(original.Calls) : null;
+            if (original.Local?.Kind == LocalRunKind.WorkflowActivity)
+            {
+                // Same activity, same inputs; a faithful replay also replays the recorded responses.
+                var state = new RunState { Record = replay, Replay = matcher };
+                _runs[replay.Id] = state;
+                return RunActivityCoreAsync(state).ContinueWith(_ => replay, TaskScheduler.Default);
+            }
             return RunAsync(replay, step, matcher).ContinueWith(_ => replay, TaskScheduler.Default);
         }
 
@@ -343,6 +381,15 @@ namespace LPD.XTB.Session
 
         private static ServiceCallResult Response(OrganizationResponse response) =>
             new ServiceCallResult { ResponseXml = XrmSerializer.SerializeResponse(response) };
+
+        /// <summary>An execution that could not even start (local capture with invalid inputs): failed, saved, shown.</summary>
+        public void Fail(ExecutionRecord record, string message)
+        {
+            record.Status = ExecutionStatus.HostError;
+            record.ExceptionMessage = message;
+            TrySave(record);
+            ExecutionUpdated?.Invoke(record);
+        }
 
         public void TrySave(ExecutionRecord record)
         {

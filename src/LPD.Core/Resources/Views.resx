@@ -186,4 +186,42 @@
   <data name="Config_AllowRealWrites" xml:space="preserve"><value>Allow real writes</value></data>
   <data name="Config_AllowRealWrites_Tip1" xml:space="preserve"><value>Unchecked (default): Create, Update, Delete, Custom API… made by the local code are blocked, not sent, and listed with their values (tab "Writes the code would have made").</value></data>
   <data name="Config_AllowRealWrites_Tip2" xml:space="preserve"><value>The real code already ran in Dataverse: allowing writes duplicates its effects. Asks for confirmation, never saved.</value></data>
+  <data name="Local_RealTime" xml:space="preserve"><value>real-time</value></data>
+  <data name="Local_Background" xml:space="preserve"><value>background</value></data>
+  <data name="Local_Activated" xml:space="preserve"><value>activated</value></data>
+  <data name="Local_Draft" xml:space="preserve"><value>draft</value></data>
+  <data name="Local_CannotConvert" xml:space="preserve"><value>A {0} value cannot be given to a {1} argument.</value></data>
+  <data name="Local_RequiredArgument" xml:space="preserve"><value>{0} is required.</value></data>
+  <data name="Feed_Source_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="Detail_SourceLocal" xml:space="preserve"><value>Local execution: {0}</value></data>
+  <data name="Detail_SourceLocalCaptured" xml:space="preserve"><value>Local execution, captured: {0}</value></data>
+  <data name="Local_NoRecordInContext" xml:space="preserve"><value>The captured context names no record.</value></data>
+  <data name="Local_InputsNotComputed" xml:space="preserve"><value>Inputs not computed for this record (no value typed): {0}.</value></data>
+  <data name="Local_NoTrigger" xml:space="preserve"><value>This workflow has no trigger to capture (create, update, delete or on demand).</value></data>
+  <data name="Local_CaptureStepName" xml:space="preserve"><value>Capture: {0} ({1})</value></data>
+  <data name="Local_Title" xml:space="preserve"><value>Local execution</value></data>
+  <data name="Local_Run" xml:space="preserve"><value>Run now</value></data>
+  <data name="Local_Capture" xml:space="preserve"><value>Capture the trigger</value></data>
+  <data name="Local_Col_Argument" xml:space="preserve"><value>Argument</value></data>
+  <data name="Local_Col_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Local_Col_Expression" xml:space="preserve"><value>Value in the workflow</value></data>
+  <data name="Local_Col_Value" xml:space="preserve"><value>Value used</value></data>
+  <data name="Local_Col_Origin" xml:space="preserve"><value>Origin</value></data>
+  <data name="Local_Compute" xml:space="preserve"><value>Compute the inputs</value></data>
+  <data name="Local_Activity" xml:space="preserve"><value>Activity</value></data>
+  <data name="Local_Workflow" xml:space="preserve"><value>Workflow</value></data>
+  <data name="Local_Step" xml:space="preserve"><value>Step</value></data>
+  <data name="Local_Record" xml:space="preserve"><value>Record</value></data>
+  <data name="Local_ActivityHelp" xml:space="preserve"><value>Runs a custom workflow activity of the loaded DLL in the local host (breakpoints in Visual Studio), outside the workflow engine. Pick the workflow and the step that call it and a real record (its id, or its URL copied from Dynamics): the inputs are taken from the workflow, fixed values as they are and dynamic values read from the record. Every value can be changed. "Capture the trigger" adds a temporary step on the workflow's trigger instead: each time the workflow starts in Dynamics, the activity runs here on that record. The real workflow is not changed and still runs.</value></data>
+  <data name="Local_Tab_Activity" xml:space="preserve"><value>Workflow activity</value></data>
+  <data name="Local_NoWorkflow" xml:space="preserve"><value>(no workflow: inputs typed by hand)</value></data>
+  <data name="Local_NoWorkflowFound" xml:space="preserve"><value>No workflow of this environment uses this activity: type the inputs.</value></data>
+  <data name="Local_RecordRequired" xml:space="preserve"><value>Type the record: its id, table:id, or its URL copied from Dynamics.</value></data>
+  <data name="Local_Required" xml:space="preserve"><value>required</value></data>
+  <data name="Local_Origin_Fixed" xml:space="preserve"><value>Fixed value</value></data>
+  <data name="Local_Origin_Dynamic" xml:space="preserve"><value>From the record</value></data>
+  <data name="Local_Origin_InputRequired" xml:space="preserve"><value>To type</value></data>
+  <data name="Local_Origin_Manual" xml:space="preserve"><value>Typed</value></data>
+  <data name="Local_Origin_NotSet" xml:space="preserve"><value>Not set</value></data>
+  <data name="Local_Origin_Default" xml:space="preserve"><value>Default value</value></data>
 </root>

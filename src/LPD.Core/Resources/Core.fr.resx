@@ -26,4 +26,8 @@
   <data name="Tunnel_DownloadNotSigned" xml:space="preserve"><value>le fichier téléchargé n'est pas signé par Microsoft ; il a été supprimé.</value></data>
   <data name="Tunnel_ManualUrlNotHttps" xml:space="preserve"><value>L'URL publique doit utiliser HTTPS.</value></data>
   <data name="Tunnel_ManualUrlPath" xml:space="preserve"><value>L'URL publique doit être la racine du relais (ex. https://relay.contoso.com), sans chemin : le relais transmet tous les chemins au port local du listener.</value></data>
+  <data name="Args_Invalid" xml:space="preserve"><value>« {0} » n'est pas une valeur {1} valide.</value></data>
+  <data name="Args_Unsupported" xml:space="preserve"><value>Les valeurs {0} ne peuvent pas être saisies.</value></data>
+  <data name="Registration_MessageNotFound" xml:space="preserve"><value>Message {0} introuvable dans cet environnement.</value></data>
+  <data name="Registration_FilterNotFound" xml:space="preserve"><value>Aucun step ne peut être enregistré sur {0} de {1} dans cet environnement.</value></data>
 </root>

@@ -189,4 +189,7 @@ Ce choix n'est pas enregistré : il dure jusqu'à ce que vous bloquiez de nouvea
   <data name="Control_BlockWritesAgain" xml:space="preserve"><value>Bloquer de nouveau les écritures</value></data>
   <data name="Control_TreatedAsRead" xml:space="preserve"><value>{0} est traité comme une lecture pendant cette session : ses appels sont envoyés à Dataverse. Clic droit sur un appel pour annuler.</value></data>
   <data name="Control_TreatedAsWrite" xml:space="preserve"><value>{0} est de nouveau traité comme une écriture : ses appels sont bloqués.</value></data>
+  <data name="Control_LocalRun" xml:space="preserve"><value>Exécution locale…</value></data>
+  <data name="Control_LocalRunTip" xml:space="preserve"><value>Exécuter localement une activité de workflow personnalisée ou le plugin principal d'une Custom API, sur un enregistrement réel ou capturé depuis Dynamics</value></data>
+  <data name="Control_LocalRunDuringSession" xml:space="preserve"><value>Arrêtez d'abord la session en cours : une capture locale utilise ses propres steps temporaires.</value></data>
 </root>

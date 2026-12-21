@@ -53,6 +53,7 @@
 
   <ItemGroup>
     <None Update="Samples\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Samples\*.xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

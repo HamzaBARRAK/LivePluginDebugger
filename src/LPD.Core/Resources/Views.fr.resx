@@ -186,4 +186,42 @@
   <data name="Config_AllowRealWrites" xml:space="preserve"><value>Autoriser les écritures réelles</value></data>
   <data name="Config_AllowRealWrites_Tip1" xml:space="preserve"><value>Décoché (par défaut) : les Create, Update, Delete, Custom API… du code local sont bloqués, non envoyés, et listés avec leurs valeurs (onglet « Écritures que le code aurait faites »).</value></data>
   <data name="Config_AllowRealWrites_Tip2" xml:space="preserve"><value>Le vrai code a déjà tourné dans Dataverse : autoriser les écritures double ses effets. Demande une confirmation, jamais enregistré.</value></data>
+  <data name="Local_RealTime" xml:space="preserve"><value>temps réel</value></data>
+  <data name="Local_Background" xml:space="preserve"><value>arrière-plan</value></data>
+  <data name="Local_Activated" xml:space="preserve"><value>activé</value></data>
+  <data name="Local_Draft" xml:space="preserve"><value>brouillon</value></data>
+  <data name="Local_CannotConvert" xml:space="preserve"><value>Une valeur {0} ne peut pas être donnée à un argument {1}.</value></data>
+  <data name="Local_RequiredArgument" xml:space="preserve"><value>{0} est obligatoire.</value></data>
+  <data name="Feed_Source_Local" xml:space="preserve"><value>Locale</value></data>
+  <data name="Detail_SourceLocal" xml:space="preserve"><value>Exécution locale : {0}</value></data>
+  <data name="Detail_SourceLocalCaptured" xml:space="preserve"><value>Exécution locale, capturée : {0}</value></data>
+  <data name="Local_NoRecordInContext" xml:space="preserve"><value>Le contexte capturé ne désigne aucun enregistrement.</value></data>
+  <data name="Local_InputsNotComputed" xml:space="preserve"><value>Arguments non calculés pour cet enregistrement (aucune valeur saisie) : {0}.</value></data>
+  <data name="Local_NoTrigger" xml:space="preserve"><value>Ce workflow n'a aucun déclencheur à capturer (création, modification, suppression ou à la demande).</value></data>
+  <data name="Local_CaptureStepName" xml:space="preserve"><value>Capture : {0} ({1})</value></data>
+  <data name="Local_Title" xml:space="preserve"><value>Exécution locale</value></data>
+  <data name="Local_Run" xml:space="preserve"><value>Exécuter</value></data>
+  <data name="Local_Capture" xml:space="preserve"><value>Capturer le déclencheur</value></data>
+  <data name="Local_Col_Argument" xml:space="preserve"><value>Argument</value></data>
+  <data name="Local_Col_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Local_Col_Expression" xml:space="preserve"><value>Valeur dans le workflow</value></data>
+  <data name="Local_Col_Value" xml:space="preserve"><value>Valeur utilisée</value></data>
+  <data name="Local_Col_Origin" xml:space="preserve"><value>Origine</value></data>
+  <data name="Local_Compute" xml:space="preserve"><value>Calculer les arguments</value></data>
+  <data name="Local_Activity" xml:space="preserve"><value>Activité</value></data>
+  <data name="Local_Workflow" xml:space="preserve"><value>Workflow</value></data>
+  <data name="Local_Step" xml:space="preserve"><value>Étape</value></data>
+  <data name="Local_Record" xml:space="preserve"><value>Enregistrement</value></data>
+  <data name="Local_ActivityHelp" xml:space="preserve"><value>Exécute une activité de workflow personnalisée de la DLL chargée dans l'hôte local (points d'arrêt dans Visual Studio), hors du moteur de workflow. Choisissez le workflow et l'étape qui l'utilisent et un enregistrement réel (son id, ou son URL copiée depuis Dynamics) : les arguments sont repris du workflow, les valeurs fixes telles quelles et les valeurs dynamiques lues sur l'enregistrement. Chaque valeur est modifiable. « Capturer le déclencheur » ajoute à la place un step temporaire sur le déclencheur du workflow : à chaque démarrage du workflow dans Dynamics, l'activité s'exécute ici sur cet enregistrement. Le vrai workflow n'est pas modifié et s'exécute toujours.</value></data>
+  <data name="Local_Tab_Activity" xml:space="preserve"><value>Activité de workflow</value></data>
+  <data name="Local_NoWorkflow" xml:space="preserve"><value>(aucun workflow : arguments saisis à la main)</value></data>
+  <data name="Local_NoWorkflowFound" xml:space="preserve"><value>Aucun workflow de cet environnement n'utilise cette activité : saisissez les arguments.</value></data>
+  <data name="Local_RecordRequired" xml:space="preserve"><value>Indiquez l'enregistrement : son id, table:id, ou son URL copiée depuis Dynamics.</value></data>
+  <data name="Local_Required" xml:space="preserve"><value>obligatoire</value></data>
+  <data name="Local_Origin_Fixed" xml:space="preserve"><value>Valeur fixe</value></data>
+  <data name="Local_Origin_Dynamic" xml:space="preserve"><value>Lue sur l'enregistrement</value></data>
+  <data name="Local_Origin_InputRequired" xml:space="preserve"><value>À saisir</value></data>
+  <data name="Local_Origin_Manual" xml:space="preserve"><value>Saisie</value></data>
+  <data name="Local_Origin_NotSet" xml:space="preserve"><value>Non renseigné</value></data>
+  <data name="Local_Origin_Default" xml:space="preserve"><value>Valeur par défaut</value></data>
 </root>

@@ -129,7 +129,8 @@ namespace LPD.XTB.Views
         {
             var subItems = item.SubItems;
             subItems[0].Text = record.ReceivedAtUtc.ToLocalTime().ToString("HH:mm:ss");
-            subItems[1].Text = record.Source == ExecutionSource.Replay
+            subItems[1].Text = record.Local != null && record.Source != ExecutionSource.Replay ? Tr.T("Feed_Source_Local")
+                : record.Source == ExecutionSource.Replay
                 ? (record.ReplayMode == ReplayMode.Faithful ? Tr.T("Feed_Source_Replay") : Tr.T("Feed_Source_Replay") + "*")
                 : Tr.T("Feed_Source_Listen");
             subItems[2].Text = record.MessageName;

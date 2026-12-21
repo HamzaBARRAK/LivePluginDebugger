@@ -82,10 +82,12 @@ namespace LPD.PluginHost
                 var assembly = Assembly.LoadFrom(candidate);
                 _assemblies.Add(assembly);
                 var types = DetectPluginTypes(assembly, result);
-                if (types.Count == 0 && candidates.Count > 1) continue;
+                var activities = Activities.ActivityDetector.Detect(GetLoadableTypes(assembly, new LoadResult()));
+                if (types.Count == 0 && activities.Count == 0 && candidates.Count > 1) continue;
 
-                if (Assembly == null && types.Count > 0) Assembly = assembly;
+                if (Assembly == null && (types.Count > 0 || activities.Count > 0)) Assembly = assembly;
                 result.PluginTypes.AddRange(types);
+                result.ActivityTypes.AddRange(activities);
 
                 var debuggable = assembly.GetCustomAttribute<DebuggableAttribute>();
                 var isDebug = debuggable != null && debuggable.IsJITOptimizerDisabled;

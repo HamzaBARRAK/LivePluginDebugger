@@ -231,7 +231,9 @@ namespace LPD.XTB.Views
         private void RefreshHeader()
         {
             var r = _record;
-            var source = r.Source == ExecutionSource.Replay
+            var source = r.Local != null && r.Source != ExecutionSource.Replay
+                ? Tr.F(r.Source == ExecutionSource.Local ? "Detail_SourceLocal" : "Detail_SourceLocalCaptured", r.Local.Title)
+                : r.Source == ExecutionSource.Replay
                 ? Tr.F("Detail_SourceReplay", r.ReplayMode == ReplayMode.Faithful ? Tr.T("Detail_ModeFaithful") : Tr.T("Detail_ModeCurrentData"))
                 : Tr.T("Detail_SourceListen");
             _header.Text = $"{Ui.StatusText(r)} · {r.MessageName} {r.EntityName} · {r.StepName ?? r.PluginTypeName} · {source} · {Ui.Duration(r.DurationMs)}";

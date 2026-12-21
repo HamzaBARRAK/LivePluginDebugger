@@ -14,8 +14,10 @@ using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Pipe;
 using LPD.Core.Registration;
+using LPD.Core.Serialization;
 using LPD.Core.Session;
 using LPD.Listener.Tunnels;
+using LPD.XTB.Local;
 using LPD.XTB.Session;
 using LPD.XTB.Views;
 using McTools.Xrm.Connection;
@@ -50,6 +52,7 @@ namespace LPD.XTB
         private ToolStripComboBox _assemblyCombo;
         private ToolStripButton _start;
         private ToolStripButton _stop;
+        private ToolStripButton _localRun;
         private ToolStripSplitButton _reload;
         private ToolStripMenuItem _killHost;
         private ToolStripButton _attach;
@@ -154,6 +157,8 @@ namespace LPD.XTB
             _stop = new ToolStripButton(Tr.T("Control_Stop"), null, (s, e) => StopSession()) { Font = new Font(toolbar.Font, FontStyle.Bold), ForeColor = Color.FromArgb(180, 30, 30) };
             toolbar.Items.Add(_start);
             toolbar.Items.Add(_stop);
+            _localRun = new ToolStripButton(Tr.T("Control_LocalRun"), null, (s, e) => OpenLocalRun()) { ToolTipText = Tr.T("Control_LocalRunTip") };
+            toolbar.Items.Add(_localRun);
             toolbar.Items.Add(new ToolStripSeparator());
 
             _reload = new ToolStripSplitButton(Tr.T("Control_Reload")) { ToolTipText = Tr.T("Control_ReloadTip") };
@@ -280,6 +285,7 @@ namespace LPD.XTB
             var selected = _configuration.GetSelectedSteps();
 
             _start.Enabled = !active && _load?.Success == true && selected.Count > 0;
+            _localRun.Enabled = !active && _load?.Success == true && (_load.ActivityTypes?.Count > 0 || _load.PluginTypes.Count > 0);
             _stop.Enabled = active;
             _reload.Enabled = !string.IsNullOrEmpty(_assemblyPath);
             _killHost.Enabled = _host.IsRunning;
@@ -951,15 +957,7 @@ namespace LPD.XTB
             var selected = _configuration.GetSelectedSteps();
             if (selected.Count == 0) return;
 
-            // Safety net: the warning is normally shown on the tool's first launch.
-            if (!_settings.DataWarningAcknowledged)
-            {
-                var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"),
-                    ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (accept != DialogResult.Yes) return;
-                _settings.DataWarningAcknowledged = true;
-                TrySaveSettings();
-            }
+            if (!AcknowledgeDataWarning()) return;
 
             // Secure configuration not readable with the user's role: optional masked entry, kept for this session only.
             foreach (var step in selected.Select(s => s.Step).Where(s => s.SecureConfigurationUnreadable && s.SecureConfiguration == null))
@@ -967,12 +965,30 @@ namespace LPD.XTB
                 step.SecureConfiguration = AskSecureConfiguration(step);
             }
 
+            BeginSession(selected);
+        }
+
+        /// <summary>Safety net: the warning is normally shown on the tool's first launch.</summary>
+        private bool AcknowledgeDataWarning()
+        {
+            if (_settings.DataWarningAcknowledged) return true;
+            var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (accept != DialogResult.Yes) return false;
+            _settings.DataWarningAcknowledged = true;
+            TrySaveSettings();
+            return true;
+        }
+
+        /// <summary>Confirmation, then twin steps (or capture steps of a local execution), tunnel and listener.</summary>
+        private void BeginSession(IList<SelectedStep> selected)
+        {
             if (!ConfirmCreation(selected)) return;
 
             var service = Service;
             var scope = BuildScope();
             var session = new DebugSession(service, _environment, _settings, _engine, _registry, scope);
             session.ExecutionReceived += r => this.InvokeIfNeeded(() => _feed.Add(r));
+            session.LocalCaptureReceived += OnLocalCaptureReceived;
             session.IgnoredCountChanged += count => this.InvokeIfNeeded(() => _feed.SetIgnored(count));
             // UpdateState: the status bar shows the tunnel URL, which changes after a reconnection.
             session.Problem += message => this.InvokeIfNeeded(() => { OnSessionProblem(message); UpdateState(); });
@@ -1285,6 +1301,104 @@ namespace LPD.XTB
 
         #endregion
 
+        #region Local execution
+
+        // XrmToolBox rule: ExecuteMethod receives named methods only.
+        private void OpenLocalRun() => ExecuteMethod(OpenLocalRunCore);
+
+        /// <summary>
+        /// "Local execution": custom workflow activity or Custom API main plugin, run now on a chosen record, or
+        /// captured from Dynamics through temporary steps (then a session like the live one, with its clean-up).
+        /// </summary>
+        private void OpenLocalRunCore()
+        {
+            if (_environment == null || _load?.Success != true) return;
+            if (_session?.IsActive == true)
+            {
+                MessageBox.Show(this, Tr.T("Control_LocalRunDuringSession"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            LocalRunChoice choice;
+            using (var dialog = new LocalRunDialog(Service, _load, _environment))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Choice == null) return;
+                choice = dialog.Choice;
+            }
+
+            if (choice.Capture) StartLocalCapture(choice);
+            else RunLocalNow(choice);
+        }
+
+        private void RunLocalNow(LocalRunChoice choice)
+        {
+            var context = choice.Context;
+            var record = new ExecutionRecord
+            {
+                Source = ExecutionSource.Local,
+                Local = choice.Plan,
+                OrganizationUrl = _environment.OrganizationUrl,
+                StepName = choice.Plan.Title,
+                PluginTypeName = choice.Plan.TypeName,
+                MessageName = context.MessageName,
+                EntityName = context.PrimaryEntityName,
+                EntityId = context.PrimaryEntityId,
+                InitiatingUserId = context.InitiatingUserId,
+                InitiatingUserName = _environment.UserName,
+                CorrelationId = context.CorrelationId,
+                Depth = context.Depth,
+                ExecutedContextJson = ContextSerializer.Serialize(context)
+            };
+            _feed.Add(record, select: true);
+            Task.Run(() => RunLocal(record));
+        }
+
+        /// <summary>Activity run, or Custom API main plugin run (its class, with the context of the request).</summary>
+        private Task RunLocal(ExecutionRecord record)
+        {
+            if (record.Local.Kind == LocalRunKind.WorkflowActivity) return _engine.RunActivityAsync(record);
+            return _engine.RunAsync(record, new StepDefinition { Id = record.StepId, Name = record.StepName, PluginTypeName = record.Local.TypeName });
+        }
+
+        private void StartLocalCapture(LocalRunChoice choice)
+        {
+            if (!AcknowledgeDataWarning()) return;
+            BeginSession(choice.CaptureSteps.Select(s => new SelectedStep { Step = s, Fidelity = FidelityMode.Comfortable }).ToList());
+        }
+
+        /// <summary>
+        /// A capture step received its context: the inputs are computed for that record (values read from Dataverse,
+        /// so off the UI thread), then the activity or main plugin runs locally.
+        /// </summary>
+        private void OnLocalCaptureReceived(ExecutionRecord record, RemoteExecutionContext context)
+        {
+            var service = Service;
+            Task.Run(() =>
+            {
+                try
+                {
+                    if (record.Local.Kind == LocalRunKind.WorkflowActivity)
+                    {
+                        var activity = _load?.ActivityTypes.FirstOrDefault(a => a.FullName == record.Local.TypeName)
+                                       ?? throw new InvalidOperationException(Tr.F("Control_ClassNotInDll", record.Local.TypeName));
+                        ActivityRunPreparation.PrepareCaptured(record, context, activity, service);
+                    }
+                    else
+                    {
+                        CustomApiPreparation.PrepareCaptured(record, context);
+                    }
+                }
+                catch (Exception ex) when (ex is FormatException || ex is InvalidOperationException || ex is System.ServiceModel.FaultException)
+                {
+                    _engine.Fail(record, ex.Message);
+                    return Task.CompletedTask;
+                }
+                return RunLocal(record);
+            });
+        }
+
+        #endregion
+
         #region Clean-up
 
         /// <summary>
@@ -1445,7 +1559,10 @@ namespace LPD.XTB
                 MessageBox.Show(this, Tr.T("Control_ReplayNeedsDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            if (_load.PluginTypes.All(t => t.FullName != record.PluginTypeName))
+            var known = record.Local?.Kind == LocalRunKind.WorkflowActivity
+                ? _load.ActivityTypes.Any(a => a.FullName == record.PluginTypeName)
+                : _load.PluginTypes.Any(t => t.FullName == record.PluginTypeName);
+            if (!known)
             {
                 MessageBox.Show(this, Tr.F("Control_ClassNotInDll", record.PluginTypeName), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
