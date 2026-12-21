@@ -17,9 +17,11 @@ Nothing permanent is installed. The dev tunnel CLI is downloaded and signed in o
 
 ## Features
 
+- Any plugin shape: `IPlugin` directly, `PluginBase` of `pac plugin init`, Developer Toolkit and custom bases, plugin packages (`.nupkg`) with dependent assemblies, merged assemblies
+- Local execution of custom workflow activities (inputs read from the workflow and a real record) and Custom API main plugins, run now or captured from Dynamics
 - Comfortable (asynchronous) or faithful (synchronous, same stage) fidelity per step
 - Caller scope: my calls, selected users (for example a cloud flow's account), all calls
-- Read-only writes, so the server plugin's effects are not duplicated
+- Writes blocked by default and listed ("Writes the code would have made"), so the server plugin's effects are not duplicated
 - Capture of every execution, faithful replay and replay on current data
 - Execution timeline, tracing, service calls with repeated calls and `ColumnSet(true)` flagged
 - Crash-safe clean-up of temporary elements, several developers on the same step

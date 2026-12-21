@@ -87,7 +87,7 @@
   <data name="Engine_UnrecordedStopped" xml:space="preserve"><value>Appel non enregistré : rejeu arrêté.</value></data>
   <data name="Engine_UnrecordedStoppedFault" xml:space="preserve"><value>Live Plugin Debugger : rejeu arrêté sur un appel non enregistré ({0}).</value></data>
   <data name="Engine_UnrecordedExecuted" xml:space="preserve"><value>Appel non enregistré : exécuté réellement.</value></data>
-  <data name="Engine_WriteBlocked" xml:space="preserve"><value>Écritures en lecture seule : appel journalisé, non exécuté.</value></data>
+  <data name="Engine_WriteBlocked" xml:space="preserve"><value>Écriture bloquée (non envoyée) : listée dans « Écritures que le code aurait faites ».</value></data>
   <data name="Engine_NoConnection" xml:space="preserve"><value>Live Plugin Debugger : aucune connexion à l'environnement.</value></data>
   <data name="Executor_SystemContext" xml:space="preserve"><value>Contexte SYSTEM : exécuté sous l'utilisateur connecté.</value></data>
   <data name="Executor_ImpersonationUnavailable" xml:space="preserve"><value>Emprunt d'identité indisponible pour cette connexion : exécuté sous l'utilisateur connecté.</value></data>

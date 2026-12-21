@@ -169,7 +169,11 @@ Assurez-vous que c'est acceptable pour les données des environnements que vous 
 • Jumeaux confortables (asynchrones) : contexte d'après l'opération ; la Target et les SharedVariables peuvent contenir ce qu'a posé le plugin serveur ; les OutputParameters d'une Custom API sont vides ; chaque exécution crée un job système.
 • Les restrictions du sandbox (réseau, limites de temps) ne s'appliquent pas en local.
 • Un rejeu sur données actuelles peut suivre un autre chemin que l'exécution d'origine.
-• On-premises : nécessite un tunnel joignable depuis le serveur ; certains réseaux d'entreprise bloquent les dev tunnels.</value></data>
+• On-premises : nécessite un tunnel joignable depuis le serveur ; certains réseaux d'entreprise bloquent les dev tunnels.
+• Transaction : le code local s'exécute hors de la transaction de l'opération ; ses écritures sont bloquées par défaut et listées.
+• Configuration sécurisée : transmise seulement si votre rôle peut la lire (sinon null, ou une valeur saisie pour la session).
+• Les notifications vers un service endpoint ne sont pas envoyées en local ; l'identité managée et les autres services propres au sandbox renvoient null.
+• L'exécution locale (activités de workflow, plugins principaux de Custom API) s'ajoute toujours à l'exécution réelle.</value></data>
   <data name="Control_CloseConfirm" xml:space="preserve"><value>Une session de débogage est active. La fermeture l'arrête et supprime ses éléments temporaires de l'environnement.
 
 Fermer ?</value></data>

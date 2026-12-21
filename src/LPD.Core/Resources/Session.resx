@@ -87,7 +87,7 @@
   <data name="Engine_UnrecordedStopped" xml:space="preserve"><value>Unrecorded call: replay stopped.</value></data>
   <data name="Engine_UnrecordedStoppedFault" xml:space="preserve"><value>Live Plugin Debugger: replay stopped on an unrecorded call ({0}).</value></data>
   <data name="Engine_UnrecordedExecuted" xml:space="preserve"><value>Unrecorded call: executed for real.</value></data>
-  <data name="Engine_WriteBlocked" xml:space="preserve"><value>Read-only writes: logged, not executed.</value></data>
+  <data name="Engine_WriteBlocked" xml:space="preserve"><value>Write blocked (not sent): listed in "Writes the code would have made".</value></data>
   <data name="Engine_NoConnection" xml:space="preserve"><value>Live Plugin Debugger: no connection to the environment.</value></data>
   <data name="Executor_SystemContext" xml:space="preserve"><value>SYSTEM context: executed as the connected user.</value></data>
   <data name="Executor_ImpersonationUnavailable" xml:space="preserve"><value>Impersonation unavailable for this connection: executed as the connected user.</value></data>

@@ -172,7 +172,11 @@ Make sure this is acceptable for the data of the environments you debug.</value>
 • Comfortable (asynchronous) twins: context after the operation; Target and SharedVariables may contain what the server plugin set; Custom API OutputParameters are empty; each execution creates a system job.
 • Sandbox restrictions (network, time limits) are not applied locally.
 • A replay on current data may follow another path than the original execution.
-• On-premises: needs a tunnel reachable from the server; some corporate networks block dev tunnels.</value></data>
+• On-premises: needs a tunnel reachable from the server; some corporate networks block dev tunnels.
+• Transaction: the local code runs outside the operation's transaction; its writes are blocked by default and listed.
+• Secure configuration: passed only when your role can read it (otherwise null, or a value typed for the session).
+• Service endpoint notifications are not sent locally; managed identity and other sandbox-only services return null.
+• Local execution (workflow activities, Custom API main plugins) always comes in addition to the real run.</value></data>
   <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1}: the original operation is waiting for this execution (60 s limit). Respond now to release it; your local debugging goes on.</value></data>
   <data name="Control_ConnectToDiscoverSteps" xml:space="preserve"><value>DLL loaded. Connect to an environment to find the steps registered for its classes.</value></data>
   <data name="Control_Connect" xml:space="preserve"><value>Connect</value></data>
