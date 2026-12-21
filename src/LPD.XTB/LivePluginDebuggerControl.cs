@@ -57,6 +57,9 @@ namespace LPD.XTB
         private ExecutionFeed _feed;
         private ExecutionDetail _detail;
         private Panel _banner;
+        private Panel _writesWarning;
+        private bool _allowRealWrites;
+        private readonly HashSet<string> _treatedAsRead = new HashSet<string>(StringComparer.Ordinal);
         private Label _bannerText;
         private Button _bannerAction;
         private Button _bannerClose;
@@ -88,6 +91,7 @@ namespace LPD.XTB
             // The host loads the Dataverse SDK provided by XrmToolBox (not bundled with the tool).
             _host = new PluginHostClient(FindHostExecutable(), Path.GetDirectoryName(typeof(IOrganizationService).Assembly.Location));
             _host.Exited += (s, e) => this.InvokeIfNeeded(OnHostExited);
+            _host.SymbolsDirectory = _settings.SymbolsFolder;
 
             _engine = new ExecutionEngine(_host, _captures)
             {
@@ -97,6 +101,8 @@ namespace LPD.XTB
             _engine.ExecutionUpdated += r => this.InvokeIfNeeded(() => OnExecutionUpdated(r));
             _engine.TraceAdded += (r, t) => this.InvokeIfNeeded(() => _detail.MarkDirty(r));
             _engine.CallAdded += (r, c) => this.InvokeIfNeeded(() => _detail.MarkDirty(r));
+            _engine.NotificationNotSent += r => this.InvokeIfNeeded(() =>
+                ShowBanner(Tr.F("Control_NotificationNotSent", r.MessageName, r.EntityName, r.PluginTypeName), BannerKind.Warning));
             _engine.SaveFailed += (r, ex) =>
             {
                 LogError($"Capture not saved ({r.MessageName} {r.EntityName}, {r.Source}): {ex}");
@@ -189,6 +195,14 @@ namespace LPD.XTB
             _banner.Controls.Add(_bannerAction);
             _banner.Controls.Add(_bannerClose);
 
+            // Real writes allowed: visible for as long as the option is on (never saved).
+            _writesWarning = new Panel { Dock = DockStyle.Top, Height = 30, Visible = false, Padding = new Padding(6, 4, 6, 4), BackColor = Color.FromArgb(255, 200, 120) };
+            var writesText = new Label { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true, Text = Tr.T("Control_RealWritesWarning"), Font = new Font(Font, FontStyle.Bold) };
+            var writesBlock = new Button { Dock = DockStyle.Right, AutoSize = true, Text = Tr.T("Control_BlockWritesAgain") };
+            writesBlock.Click += (s, e) => SetAllowRealWrites(false);
+            _writesWarning.Controls.Add(writesText);
+            _writesWarning.Controls.Add(writesBlock);
+
             _configuration = new ConfigurationPanel();
             _configuration.SelectionChanged += (s, e) => UpdateState();
             _configuration.ScopeChanged += (s, e) => ApplyScope();
@@ -204,6 +218,8 @@ namespace LPD.XTB
             _detail.ReplayRequested += (s, mode) => Replay(_detail.Record, mode);
             _detail.ExportRequested += (s, e) => ExportCapture(_detail.Record);
             _detail.PipelineInspectorRequested += (s, e) => OpenPipelineInspector(_detail.Record);
+            _detail.IsTreatedAsRead = message => _treatedAsRead.Contains(message);
+            _detail.TreatAsReadRequested += TreatAsRead;
 
             var right = new SplitContainer { Dock = DockStyle.Fill, SplitterDistance = 300 };
             right.Panel1.Controls.Add(_feed);
@@ -239,6 +255,7 @@ namespace LPD.XTB
             status.Items.AddRange(new ToolStripItem[] { _statusSession, _statusTunnel, _statusHost, _statusEnvironment, _statusOrphans });
 
             Controls.Add(main);
+            Controls.Add(_writesWarning);
             Controls.Add(_banner);
             Controls.Add(toolbar);
             Controls.Add(status);
@@ -251,7 +268,7 @@ namespace LPD.XTB
         /// </summary>
         private void ApplyOptionsToUi()
         {
-            _configuration.ReadOnlyWrites = _settings.ReadOnlyWrites;
+            _configuration.AllowRealWrites = _allowRealWrites;
             _configuration.BreakAtStart = _settings.BreakAtStart;
             _configuration.SimulateStage = _settings.SimulateStage;
             ApplyOptions();
@@ -369,6 +386,8 @@ namespace LPD.XTB
 
         private void OnConnected()
         {
+            // Write choices are tied to the environment: a new connection starts with writes blocked again.
+            ResetWriteChoices();
             _environment = null;
             _executor?.Dispose();
             _executor = null;
@@ -631,8 +650,24 @@ namespace LPD.XTB
                     _steps = (List<StepDefinition>)args.Result;
                     _configuration.ShowAssembly(_load, _steps, _settings.DefaultFidelity, AssemblyWarnings());
                     UpdateState();
+                    SuggestPackage();
                 }
             });
+        }
+
+        /// <summary>
+        /// The steps come from a plugin package but a DLL was loaded: on Dataverse the package is what runs,
+        /// so its .nupkg is the source of truth. Offers to load it when it is found next to the DLL.
+        /// </summary>
+        private void SuggestPackage()
+        {
+            if (_load == null || _load.IsPackage || string.IsNullOrEmpty(_assemblyPath)) return;
+            var package = _steps.Select(s => s.RegisteredPackageName).FirstOrDefault(n => !string.IsNullOrEmpty(n));
+            if (package == null) return;
+
+            var file = PackageLocator.Find(_assemblyPath, package);
+            if (file == null) ShowBanner(Tr.F("Control_PackageRegistered", package), BannerKind.Info);
+            else ShowBanner(Tr.F("Control_PackageFound", package, Path.GetFileName(file)), BannerKind.Info, Tr.T("Control_LoadPackage"), () => LoadAssembly(file));
         }
 
         private IEnumerable<string> AssemblyWarnings()
@@ -800,13 +835,19 @@ namespace LPD.XTB
 
         private void ApplyOptions()
         {
-            _settings.ReadOnlyWrites = _configuration.ReadOnlyWrites;
+            if (_configuration.AllowRealWrites != _allowRealWrites)
+            {
+                SetAllowRealWrites(_configuration.AllowRealWrites);
+                return;
+            }
+
             _settings.BreakAtStart = _configuration.BreakAtStart;
             _settings.SimulateStage = _configuration.SimulateStage;
 
             _engine.Options = new RunOptions
             {
-                ReadOnlyWrites = _settings.ReadOnlyWrites,
+                ReadOnlyWrites = !_allowRealWrites,
+                TreatedAsRead = new HashSet<string>(_treatedAsRead, StringComparer.Ordinal),
                 BreakAtStart = _settings.BreakAtStart,
                 LaunchDebugger = _settings.LaunchDebugger,
                 ReuseInstance = _settings.ReuseInstance,
@@ -814,6 +855,46 @@ namespace LPD.XTB
                 TenantId = _environment?.TenantId ?? Guid.Empty
             };
             TrySaveSettings();
+        }
+
+        /// <summary>
+        /// "Allow real writes": explicit confirmation, warning visible for as long as it is on, never saved
+        /// (a new connection or a new tool starts blocked again). Applies to live debugging and replays alike.
+        /// </summary>
+        private void SetAllowRealWrites(bool allow)
+        {
+            if (allow && !_allowRealWrites &&
+                MessageBox.Show(this, Tr.T("Control_RealWritesConfirm"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                allow = false;
+            }
+
+            _allowRealWrites = allow;
+            _configuration.AllowRealWrites = allow;
+            _writesWarning.Visible = allow;
+            if (allow) LogWarning("Real writes allowed for this session.");
+            ApplyOptions();
+        }
+
+        /// <summary>"Treat this message as a read" (Custom API that only reads), for this session only.</summary>
+        private void TreatAsRead(string message, bool asRead)
+        {
+            if (asRead) _treatedAsRead.Add(message);
+            else _treatedAsRead.Remove(message);
+            ApplyOptions();
+            ShowBanner(Tr.F(asRead ? "Control_TreatedAsRead" : "Control_TreatedAsWrite", message), BannerKind.Info);
+        }
+
+        private void ResetWriteChoices()
+        {
+            _treatedAsRead.Clear();
+            if (_allowRealWrites)
+            {
+                _allowRealWrites = false;
+                _configuration.AllowRealWrites = false;
+                _writesWarning.Visible = false;
+            }
+            ApplyOptions();
         }
 
         private CallerScope BuildScope()
@@ -880,12 +961,10 @@ namespace LPD.XTB
                 TrySaveSettings();
             }
 
-            // Secure configuration unreadable: masked manual entry.
+            // Secure configuration not readable with the user's role: optional masked entry, kept for this session only.
             foreach (var step in selected.Select(s => s.Step).Where(s => s.SecureConfigurationUnreadable && s.SecureConfiguration == null))
             {
-                step.SecureConfiguration = InputDialog.Ask(this, Tr.T("Control_SecureConfigTitle"),
-                    Tr.F("Control_SecureConfigPrompt", step.Name),
-                    password: true) ?? string.Empty;
+                step.SecureConfiguration = AskSecureConfiguration(step);
             }
 
             if (!ConfirmCreation(selected)) return;
@@ -1148,6 +1227,7 @@ namespace LPD.XTB
                 {
                     session.Dispose();
                     _session = null;
+                    ForgetTypedSecureConfigurations();
                     UpdateState();
                     ApplyPendingCaptureSettings();
 
@@ -1194,6 +1274,7 @@ namespace LPD.XTB
             {
                 session.Dispose();
                 _session = null;
+                ForgetTypedSecureConfigurations();
                 Cursor.Current = cursor;
             }
 
@@ -1388,7 +1469,36 @@ namespace LPD.XTB
                 PluginTypeName = record.PluginTypeName
             };
 
+            if (step.SecureConfigurationUnreadable && step.SecureConfiguration == null)
+            {
+                // Outside a session: the typed value is only given to this replay, never kept.
+                step = new StepDefinition
+                {
+                    Id = step.Id,
+                    Name = step.Name,
+                    PluginTypeName = step.PluginTypeName,
+                    UnsecureConfiguration = step.UnsecureConfiguration,
+                    SecureConfiguration = AskSecureConfiguration(step)
+                };
+            }
+
             Task.Run(() => _engine.ReplayAsync(record, step, mode, r => this.InvokeIfNeeded(() => _feed.Add(r, select: true))));
+        }
+
+        /// <summary>
+        /// Secure configuration not readable with the user's role: masked, optional entry. Empty or cancelled = null,
+        /// as the platform passes when there is none. The value is never saved, logged or captured.
+        /// </summary>
+        private string AskSecureConfiguration(StepDefinition step)
+        {
+            var value = InputDialog.Ask(this, Tr.T("Control_SecureConfigTitle"), Tr.F("Control_SecureConfigPrompt", step.Name), password: true);
+            return string.IsNullOrEmpty(value) ? null : value;
+        }
+
+        /// <summary>Typed secure configurations live for one session only.</summary>
+        private void ForgetTypedSecureConfigurations()
+        {
+            foreach (var step in _steps.Where(s => s.SecureConfigurationUnreadable)) step.SecureConfiguration = null;
         }
 
         /// <summary>Unrecorded call during a faithful replay: execute, empty response, or stop.</summary>
@@ -1536,6 +1646,7 @@ namespace LPD.XTB
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 var previousScope = _settings.DefaultScope;
                 CopySettings(dialog.Settings, _settings);
+                _host.SymbolsDirectory = _settings.SymbolsFolder;
                 TrySaveSettings();
                 ApplyOptionsToUi();
 

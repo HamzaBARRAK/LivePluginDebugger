@@ -20,4 +20,15 @@
   <data name="Host_ServiceNotSimulated" xml:space="preserve"><value>Service not simulated: {0} (null returned).</value></data>
   <data name="Host_NotificationSimulated" xml:space="preserve"><value>Notification to {0} {1} ({2}): simulated, not sent.</value></data>
   <data name="Host_NoServiceCallHandler" xml:space="preserve"><value>No handler for the plugin's service calls.</value></data>
+  <data name="Host_ReleaseBuildNamed" xml:space="preserve"><value>{0} built in Release (optimizations on): variables and breakpoints are unreliable. Build in Debug.</value></data>
+  <data name="Host_SdkConflict" xml:space="preserve"><value>Classes implementing IPlugin from another copy of the Dataverse SDK: {0}. The plugin's copy ({1}) was loaded instead of the one XrmToolBox provides ({2}). Remove Microsoft.Xrm.Sdk.dll from the plugin's output folder, or report this case.</value></data>
+  <data name="Host_PackageNoLib" xml:space="preserve"><value>The plugin package contains no .NET Framework assembly (lib/net462, lib/net48…).</value></data>
+  <data name="Host_NoPdbNamed" xml:space="preserve"><value>No PDB found for {0} (next to the package, in its sub-folders or in the symbols folder): breakpoints will not be hit. Build in Debug, or set the symbols folder in the settings.</value></data>
+  <data name="Host_PdbMismatchNamed" xml:space="preserve"><value>No PDB matching {0} (built with another DLL): {1}. Breakpoints will not bind: rebuild, or point the symbols folder to the PDB produced with this DLL.</value></data>
+  <data name="Host_PluginSdkNewer" xml:space="preserve"><value>The plugin was built with Dataverse SDK {0}, newer than the one XrmToolBox provides ({1}). As on Dataverse, the host's SDK is used: a type or method only found in the newer SDK will fail. Update XrmToolBox if that happens.</value></data>
+  <data name="Host_SdkMissingMember" xml:space="preserve"><value>A type or member is missing at run time: the plugin probably uses a part of the Dataverse SDK newer than the one XrmToolBox provides ({0}). Update XrmToolBox.</value></data>
+  <data name="Host_SdkMissingMemberVersions" xml:space="preserve"><value>A type or member is missing at run time: the plugin was built with Dataverse SDK {0}, XrmToolBox provides {1}. Update XrmToolBox.</value></data>
+  <data name="Host_NoUsableConstructor" xml:space="preserve"><value>{0} has no public constructor Dataverse can use ((string unsecure, string secure), (string unsecure) or no parameters). Constructors found: {1}.</value></data>
+  <data name="Host_NotAPlugin" xml:space="preserve"><value>{0} does not implement the IPlugin of the Dataverse SDK provided by XrmToolBox ({1}).</value></data>
+  <data name="Host_ContextPropertyMissing" xml:space="preserve"><value>Context property {0} is not carried by the webhook: its default value is returned.</value></data>
 </root>

@@ -13,9 +13,12 @@ namespace LPD.PluginHost.Services
         private readonly string _environmentId;
         private readonly Guid _tenantId;
         private IPluginExecutionContext _parent;
+        private readonly Action<string> _missingProperty;
+        private readonly System.Collections.Generic.HashSet<string> _reported = new System.Collections.Generic.HashSet<string>();
 
-        public LocalExecutionContext(RemoteExecutionContext inner, string environmentId, Guid tenantId)
+        public LocalExecutionContext(RemoteExecutionContext inner, string environmentId, Guid tenantId, Action<string> missingProperty = null)
         {
+            _missingProperty = missingProperty;
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _environmentId = environmentId;
             _tenantId = tenantId;
@@ -27,7 +30,7 @@ namespace LPD.PluginHost.Services
         public int Stage => _inner.Stage;
 
         public IPluginExecutionContext ParentContext =>
-            _parent ?? (_inner.ParentContext == null ? null : _parent = new LocalExecutionContext(_inner.ParentContext, _environmentId, _tenantId));
+            _parent ?? (_inner.ParentContext == null ? null : _parent = new LocalExecutionContext(_inner.ParentContext, _environmentId, _tenantId, _missingProperty));
 
         // IExecutionContext
         public int Mode => _inner.Mode;
@@ -59,9 +62,9 @@ namespace LPD.PluginHost.Services
         // IPluginExecutionContext2
         public Guid UserAzureActiveDirectoryObjectId => _inner.UserAzureActiveDirectoryObjectId;
         public Guid InitiatingUserAzureActiveDirectoryObjectId => _inner.InitiatingUserAzureActiveDirectoryObjectId;
-        public Guid InitiatingUserApplicationId => Guid.Empty;
-        public Guid PortalsContactId => Guid.Empty;
-        public bool IsPortalsClientCall => false;
+        public Guid InitiatingUserApplicationId => Missing(nameof(InitiatingUserApplicationId), Guid.Empty);
+        public Guid PortalsContactId => Missing(nameof(PortalsContactId), Guid.Empty);
+        public bool IsPortalsClientCall => Missing(nameof(IsPortalsClientCall), false);
 
         // IPluginExecutionContext3
         public Guid AuthenticatedUserId => _inner.InitiatingUserId;
@@ -78,6 +81,16 @@ namespace LPD.PluginHost.Services
         public Guid TenantId => _tenantId;
 
         // IPluginExecutionContext7
-        public bool IsApplicationUser => false;
+        public bool IsApplicationUser => Missing(nameof(IsApplicationUser), false);
+
+        /// <summary>Property the webhook context does not carry: default value, reported once in the log.</summary>
+        private T Missing<T>(string property, T value)
+        {
+            lock (_reported)
+            {
+                if (_reported.Add(property)) _missingProperty?.Invoke(property);
+            }
+            return value;
+        }
     }
 }

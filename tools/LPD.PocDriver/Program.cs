@@ -48,6 +48,8 @@ namespace LPD.PocDriver
   register-demo <dll>
                 Fresh environment: registers LPD.DemoPlugins and the ""LPD POC: Update account"" step
   remove-demo   Deletes the ""LPD POC:"" steps and the LPD.DemoPlugins assembly
+  discover-steps <class>
+                Steps registered for a plugin class, with their plugin package (the tool's StepDiscovery, read only)
   app-user <application id> <role>
                 Application user (second developer) with this single role, created if missing
   remove-app-user <application id>
@@ -100,6 +102,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
                     case "remove-demo": driver.RemoveDemo(); break;
+                    case "discover-steps" when args.Length == 3: driver.DiscoverSteps(args[2]); break;
                     case "app-user" when args.Length == 4: driver.AppUser(Guid.Parse(args[2]), args[3]); break;
                     case "remove-app-user" when args.Length == 3: driver.RemoveAppUser(Guid.Parse(args[2])); break;
                     default:
@@ -307,6 +310,19 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     });
                 }
                 Console.WriteLine("Update account step: " + step);
+            }
+
+            /// <summary>Steps of a plugin class as the tool finds them, plugin package included (read only).</summary>
+            public void DiscoverSteps(string typeName)
+            {
+                var discovery = new LPD.Core.Registration.StepDiscovery(_service);
+                var steps = discovery.Discover(new[] { typeName });
+                Console.WriteLine($"{steps.Count} step(s) for {typeName} (plugin packages supported: {discovery.PackagesSupported})");
+                foreach (var step in steps)
+                {
+                    Console.WriteLine($"  {step.DisplayLabel} | assembly {step.RegisteredAssemblyName} {step.RegisteredAssemblyVersion}" +
+                                      $" | package {step.RegisteredPackageName ?? "-"} {step.RegisteredPackageVersion}");
+                }
             }
 
             /// <summary>Deletes the "LPD POC:" steps, the plugin types and the LPD.DemoPlugins assembly.</summary>

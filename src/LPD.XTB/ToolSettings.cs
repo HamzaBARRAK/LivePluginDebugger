@@ -64,11 +64,6 @@ namespace LPD.XTB
         [TypeConverter(typeof(TrEnumConverter))]
         public CallerScopeMode DefaultScope { get; set; } = CallerScopeMode.Mine;
 
-        [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ReadOnlyWrites"),
-         TrDescription("Settings_ReadOnlyWritesDescription")]
-        [DefaultValue(true)]
-        public bool ReadOnlyWrites { get; set; } = true;
-
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_ProductionWarning"),
          TrDescription("Settings_ProductionWarningDescription")]
         [DefaultValue(true)]
@@ -104,6 +99,11 @@ namespace LPD.XTB
          TrDescription("Settings_ReuseInstanceDescription")]
         [DefaultValue(false)]
         public bool ReuseInstance { get; set; }
+
+        [TrCategory("Settings_CategoryDebugging"), TrDisplayName("Settings_SymbolsFolder"),
+         TrDescription("Settings_SymbolsFolderDescription")]
+        [DefaultValue(null)]
+        public string SymbolsFolder { get; set; }
 
         [TrCategory("Settings_CategoryCaptures"), TrDisplayName("Settings_CaptureFolder"),
          TrDescription("Settings_CaptureFolderDescription")]

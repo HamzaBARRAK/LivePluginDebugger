@@ -22,8 +22,6 @@
   <data name="Settings_DefaultFidelity" xml:space="preserve"><value>Default fidelity</value></data>
   <data name="Settings_DefaultFidelityDescription" xml:space="preserve"><value>Comfortable: asynchronous twin in PostOperation, no time limit. Faithful: synchronous twin at the same stage, 60 seconds limit.</value></data>
   <data name="Settings_DefaultScope" xml:space="preserve"><value>Default caller scope</value></data>
-  <data name="Settings_ReadOnlyWrites" xml:space="preserve"><value>Read-only writes</value></data>
-  <data name="Settings_ReadOnlyWritesDescription" xml:space="preserve"><value>Writes made by the local plugin are logged but not executed, so the server plugin's effects are not duplicated.</value></data>
   <data name="Settings_ProductionWarning" xml:space="preserve"><value>Production warning</value></data>
   <data name="Settings_ProductionWarningDescription" xml:space="preserve"><value>Ask for confirmation before starting a session on a production environment.</value></data>
   <data name="Settings_SimulateStage" xml:space="preserve"><value>Simulate original stage</value></data>
@@ -96,4 +94,8 @@
   <data name="Executor_NoImpersonationPrivilege" xml:space="preserve"><value>The connected account cannot act on behalf of another user (prvActOnBehalfOfAnotherUser): executed as the connected user.</value></data>
   <data name="Settings_DefaultScopeDescription" xml:space="preserve"><value>Caller scope proposed when the tool opens: My calls only, Selected users or All calls. It can be changed at any time, also during a session.</value></data>
   <data name="Settings_ReloadBehaviorDescription" xml:space="preserve"><value>When the DLL is rebuilt during a session: Prompt (banner with Reload), Automatic (reloaded at once) or Never.</value></data>
+  <data name="Settings_SymbolsFolder" xml:space="preserve"><value>Symbols folder</value></data>
+  <data name="Settings_SymbolsFolderDescription" xml:space="preserve"><value>Extra folder searched for the PDB files (and its sub-folders), after the DLL's folder or the plugin package's folder. Only a PDB that matches the loaded DLL is used. Applies to the next load.</value></data>
+  <data name="Engine_NotificationNotSent" xml:space="preserve"><value>The plugin called IServiceEndpointNotificationService: in local execution the message is not sent to the service endpoint (empty response returned, the execution goes on).</value></data>
+  <data name="Engine_TreatedAsRead" xml:space="preserve"><value>Treated as a read for this session (your choice): sent to Dataverse.</value></data>
 </root>

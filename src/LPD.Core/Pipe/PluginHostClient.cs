@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using LPD.Core.Localization;
@@ -26,6 +27,8 @@ namespace LPD.Core.Pipe
         private PipeChannel _channel;
         private TaskCompletionSource<HelloMessage> _hello;
         private bool _stopping;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> _shadowDirectories =
+            new System.Collections.Concurrent.ConcurrentDictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         public PluginHostClient(string hostPath, string sdkDirectory)
         {
@@ -88,6 +91,8 @@ namespace LPD.Core.Pipe
             process.StartInfo.EnvironmentVariables[LanguageVariable] = Tr.IsFrench ? "fr" : "en";
             process.Exited += (s, e) =>
             {
+                DeleteShadowDirectories(SafeId(process));
+
                 // Host stopped or killed on request (Stop, Kill), possibly already replaced: no event.
                 var current = _process;
                 if (!_stopping && (current == null || ReferenceEquals(current, process))) Exited?.Invoke(this, EventArgs.Empty);
@@ -125,8 +130,16 @@ namespace LPD.Core.Pipe
             }
         }
 
-        public Task<LoadResult> LoadAsync(string assemblyPath, CancellationToken cancellationToken = default) =>
-            RequireChannel().RequestAsync<LoadRequest, LoadResult>(MessageKinds.Load, new LoadRequest { AssemblyPath = assemblyPath }, cancellationToken);
+        /// <summary>Extra folder searched for the PDBs (settings), passed with every load.</summary>
+        public string SymbolsDirectory { get; set; }
+
+        public async Task<LoadResult> LoadAsync(string assemblyPath, CancellationToken cancellationToken = default)
+        {
+            var request = new LoadRequest { AssemblyPath = assemblyPath, SymbolsDirectory = SymbolsDirectory };
+            var result = await RequireChannel().RequestAsync<LoadRequest, LoadResult>(MessageKinds.Load, request, cancellationToken).ConfigureAwait(false);
+            if (!string.IsNullOrEmpty(result?.ShadowDirectory)) _shadowDirectories[result.ShadowDirectory] = ProcessId;
+            return result;
+        }
 
         /// <summary>Runs the plugin; the task stays pending while Visual Studio is stopped at a breakpoint.</summary>
         public Task<RunResult> RunAsync(RunRequest request, CancellationToken cancellationToken = default) =>
@@ -214,7 +227,9 @@ namespace LPD.Core.Pipe
             }
             finally
             {
+                var id = SafeId(process);
                 process.Dispose();
+                DeleteShadowDirectories(id);
             }
         }
 
@@ -246,13 +261,51 @@ namespace LPD.Core.Pipe
                 }
                 finally
                 {
+                    var id = SafeId(process);
                     process.Dispose();
+                    DeleteShadowDirectories(id);
                 }
             }
 
             var channel = _channel;
             _channel = null;
             channel?.Dispose();
+        }
+
+        /// <summary>
+        /// Deletes the temporary folders of the stopped host (copied DLLs, extracted plugin package). A folder still
+        /// locked is left to the cleanup the next host performs at load time.
+        /// </summary>
+        private void DeleteShadowDirectories(int hostProcessId)
+        {
+            if (hostProcessId == 0) return;
+            var root = Path.Combine(Path.GetTempPath(), "LivePluginDebugger", "shadow");
+            foreach (var directory in _shadowDirectories.Where(d => d.Value == hostProcessId).Select(d => d.Key).ToList())
+            {
+                _shadowDirectories.TryRemove(directory, out _);
+                try
+                {
+                    var full = Path.GetFullPath(directory);
+                    if (!full.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (Directory.Exists(full)) Directory.Delete(full, true);
+                }
+                catch (Exception)
+                {
+                    // Still locked: deleted by the next host.
+                }
+            }
+        }
+
+        private static int SafeId(Process process)
+        {
+            try
+            {
+                return process.Id;
+            }
+            catch (InvalidOperationException)
+            {
+                return 0;
+            }
         }
 
         public void Dispose() => Stop();

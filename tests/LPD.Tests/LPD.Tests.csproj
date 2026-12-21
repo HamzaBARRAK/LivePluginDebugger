@@ -21,6 +21,22 @@
     <ProjectReference Include="..\..\src\LPD.XTB\LPD.XTB.csproj" />
   </ItemGroup>
 
+  <!-- Plugin fixtures: built but not referenced; their output folders are copied as they are (SDK copies included),
+       like the bin folder a developer selects. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\PacTemplatePlugin\PacTemplatePlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\samples\DevToolkitPlugin\DevToolkitPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CopyPluginFixtures" AfterTargets="Build">
+    <ItemGroup>
+      <PacFixture Include="..\..\samples\PacTemplatePlugin\bin\$(Configuration)\**\*" />
+      <DevToolkitFixture Include="..\..\samples\DevToolkitPlugin\bin\$(Configuration)\net462\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PacFixture)" DestinationFiles="@(PacFixture->'$(OutDir)Fixtures\PacTemplatePlugin\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(DevToolkitFixture)" DestinationFolder="$(OutDir)Fixtures\DevToolkitPlugin" SkipUnchangedFiles="true" />
+  </Target>
+
   <ItemGroup>
     <Reference Include="System.ComponentModel.Composition" />
     <Reference Include="System.Net.Http" />

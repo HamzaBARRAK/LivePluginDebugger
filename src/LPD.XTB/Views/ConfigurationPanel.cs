@@ -24,7 +24,7 @@ namespace LPD.XTB.Views
         private readonly ComboBox _scope;
         private readonly Button _users;
         private readonly Label _scopeNote;
-        private readonly CheckBox _readOnly;
+        private readonly CheckBox _allowWrites;
         private readonly CheckBox _breakAtStart;
         private readonly CheckBox _simulateStage;
         private readonly TextBox _warnings;
@@ -67,10 +67,11 @@ namespace LPD.XTB.Views
             _users.Click += (s, e) => UsersRequested?.Invoke(this, EventArgs.Empty);
             _scopeNote = new Label { AutoSize = true, MaximumSize = new Size(320, 0), ForeColor = Ui.Muted };
 
-            _readOnly = new CheckBox { Text = Tr.T("Config_ReadOnly"), AutoSize = true };
+            _allowWrites = new CheckBox { Text = Tr.T("Config_AllowRealWrites"), AutoSize = true };
+            _allowWrites.CheckedChanged += (s, e) => _allowWrites.ForeColor = _allowWrites.Checked ? Color.FromArgb(180, 80, 0) : SystemColors.ControlText;
             _breakAtStart = new CheckBox { Text = Tr.T("Config_BreakAtStart"), AutoSize = true };
             _simulateStage = new CheckBox { Text = Tr.T("Config_SimulateStage"), AutoSize = true };
-            foreach (var box in new[] { _readOnly, _breakAtStart, _simulateStage })
+            foreach (var box in new[] { _allowWrites, _breakAtStart, _simulateStage })
             {
                 box.CheckedChanged += (s, e) =>
                 {
@@ -79,7 +80,7 @@ namespace LPD.XTB.Views
             }
 
             var tips = new ToolTip();
-            tips.SetToolTip(_readOnly, Tr.T("Config_ReadOnly_Tip1") + "\n" + Tr.T("Config_ReadOnly_Tip2"));
+            tips.SetToolTip(_allowWrites, Tr.T("Config_AllowRealWrites_Tip1") + "\n" + Tr.T("Config_AllowRealWrites_Tip2"));
             tips.SetToolTip(_breakAtStart, Tr.T("Config_BreakAtStart_Tip"));
             tips.SetToolTip(_simulateStage, Tr.T("Config_SimulateStage_Tip1") + "\n" + Tr.T("Config_SimulateStage_Tip2"));
 
@@ -91,7 +92,7 @@ namespace LPD.XTB.Views
             sessionFlow.Controls.Add(new Label { Text = Tr.T("Config_CallerScope"), AutoSize = true });
             sessionFlow.Controls.Add(scopeRow);
             sessionFlow.Controls.Add(_scopeNote);
-            sessionFlow.Controls.Add(_readOnly);
+            sessionFlow.Controls.Add(_allowWrites);
             sessionFlow.Controls.Add(_breakAtStart);
             sessionFlow.Controls.Add(_simulateStage);
 
@@ -151,10 +152,11 @@ namespace LPD.XTB.Views
             }
         }
 
-        public bool ReadOnlyWrites
+        /// <summary>Unchecked by default: the local code's writes are blocked and listed.</summary>
+        public bool AllowRealWrites
         {
-            get => _readOnly.Checked;
-            set => SetQuietly(_readOnly, value);
+            get => _allowWrites.Checked;
+            set => SetQuietly(_allowWrites, value);
         }
 
         public bool BreakAtStart
@@ -299,6 +301,7 @@ namespace LPD.XTB.Views
             {
                 lines.Add(Tr.F("Config_Images", string.Join(", ", step.Images.Select(i => $"{i.EntityAlias} ({(ImageType)i.ImageType})"))));
             }
+            if (!string.IsNullOrEmpty(step.RegisteredPackageName)) lines.Add(Tr.F("Config_Package", step.RegisteredPackageName, step.RegisteredPackageVersion));
             if (step.ImpersonatingUserId.HasValue) lines.Add(Tr.F("Config_RunsAs", step.ImpersonatingUserId));
             if (!string.IsNullOrEmpty(step.UnsecureConfiguration)) lines.Add(Tr.F("Config_UnsecureConfig", Truncate(step.UnsecureConfiguration, 80)));
             if (step.SecureConfigurationId.HasValue)

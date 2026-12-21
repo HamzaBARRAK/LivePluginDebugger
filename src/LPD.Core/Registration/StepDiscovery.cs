@@ -13,6 +13,12 @@ namespace LPD.Core.Registration
     {
         private const int BatchSize = 100;
         private readonly IOrganizationService _service;
+        private bool _packagesSupported = true;
+
+        /// <summary>False once the environment refused the plugin package link (on-premises, older versions).</summary>
+        public bool PackagesSupported => _packagesSupported;
+
+        private const string PackageLink = "<link-entity name='pluginpackage' from='pluginpackageid' to='packageid' link-type='outer' alias='pp'><attribute name='name' /><attribute name='uniquename' /><attribute name='version' /></link-entity>";
 
         public StepDiscovery(IOrganizationService service)
         {
@@ -27,7 +33,7 @@ namespace LPD.Core.Registration
             for (var i = 0; i < names.Count; i += BatchSize)
             {
                 var batch = names.Skip(i).Take(BatchSize).ToList();
-                foreach (var entity in RetrieveAll(BuildStepQuery(batch)))
+                foreach (var entity in RetrieveSteps(batch))
                 {
                     steps.Add(MapStep(entity));
                 }
@@ -45,7 +51,29 @@ namespace LPD.Core.Registration
                 .ToList();
         }
 
-        internal static string BuildStepQuery(IList<string> typeNames)
+        /// <summary>
+        /// Steps with their plugin package (plugintype → pluginassembly → pluginpackage). Environments without plugin
+        /// packages (on-premises, older versions) refuse the link: the query is then made without it.
+        /// </summary>
+        private IEnumerable<Entity> RetrieveSteps(IList<string> typeNames)
+        {
+            if (_packagesSupported)
+            {
+                List<Entity> withPackage = null;
+                try
+                {
+                    withPackage = RetrieveAll(BuildStepQuery(typeNames, true)).ToList();
+                }
+                catch (System.ServiceModel.FaultException)
+                {
+                    _packagesSupported = false;
+                }
+                if (withPackage != null) return withPackage;
+            }
+            return RetrieveAll(BuildStepQuery(typeNames, false)).ToList();
+        }
+
+        internal static string BuildStepQuery(IList<string> typeNames, bool includePackage = true)
         {
             var values = string.Concat(typeNames.Select(n => $"<value>{SecurityElement.Escape(n)}</value>"));
             return $@"<fetch>
@@ -71,6 +99,7 @@ namespace LPD.Core.Registration
       <link-entity name='pluginassembly' from='pluginassemblyid' to='pluginassemblyid' link-type='outer' alias='pa'>
         <attribute name='name' />
         <attribute name='version' />
+        {(includePackage ? PackageLink : string.Empty)}
       </link-entity>
     </link-entity>
     <link-entity name='sdkmessage' from='sdkmessageid' to='sdkmessageid' alias='msg'>
@@ -104,7 +133,9 @@ namespace LPD.Core.Registration
                 MessageName = Aliased<string>(e, "msg.name"),
                 PrimaryEntity = Aliased<object>(e, "flt.primaryobjecttypecode")?.ToString(),
                 RegisteredAssemblyName = Aliased<string>(e, "pa.name"),
-                RegisteredAssemblyVersion = Aliased<string>(e, "pa.version")
+                RegisteredAssemblyVersion = Aliased<string>(e, "pa.version"),
+                RegisteredPackageName = Aliased<string>(e, "pp.uniquename") ?? Aliased<string>(e, "pp.name"),
+                RegisteredPackageVersion = Aliased<string>(e, "pp.version")
             };
         }
 

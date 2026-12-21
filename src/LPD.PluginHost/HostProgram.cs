@@ -121,7 +121,7 @@ namespace LPD.PluginHost
             _activator.Clear();
             try
             {
-                return _loader.Load(request.AssemblyPath);
+                return _loader.Load(request);
             }
             catch (Exception ex)
             {
@@ -135,7 +135,7 @@ namespace LPD.PluginHost
 
             if (_loader.Assembly == null) return HostFailure(result, Tr.T("Host_NoDllLoaded"));
 
-            var type = _loader.Assembly.GetType(request.TypeName, false);
+            var type = _loader.FindType(request.TypeName);
             if (type == null) return HostFailure(result, Tr.F("Host_ClassNotFound", request.TypeName));
 
             RemoteExecutionContext remote;
@@ -149,7 +149,8 @@ namespace LPD.PluginHost
             }
 
             var tracing = new TracingRelay(_channel, request.RunId);
-            var context = new LocalExecutionContext(remote, request.EnvironmentId, request.TenantId);
+            var context = new LocalExecutionContext(remote, request.EnvironmentId, request.TenantId,
+                property => tracing.Send(TraceEntry.KindSystem, Tr.F("Host_ContextPropertyMissing", property)));
             var services = new LocalServiceProvider(context, tracing, new RelayOrganizationServiceFactory(_channel, request.RunId));
 
             if (request.LaunchDebugger && !Debugger.IsAttached)
@@ -186,6 +187,8 @@ namespace LPD.PluginHost
                 result.ExceptionType = actual.GetType().FullName;
                 result.Message = actual.Message;
                 result.StackTrace = actual.ToString();
+                var hint = SdkHint(actual);
+                if (hint != null) result.Message += Environment.NewLine + hint;
             }
             finally
             {
@@ -203,6 +206,20 @@ namespace LPD.PluginHost
             }
 
             return result;
+        }
+
+        /// <summary>
+        /// A type, method or field missing at run time usually means the plugin was built against a newer SDK than the
+        /// one XrmToolBox provides (the host never loads the plugin's copy, as on Dataverse).
+        /// </summary>
+        private string SdkHint(Exception exception)
+        {
+            if (!(exception is TypeLoadException || exception is MissingMemberException)) return null;
+            var load = _loader.LastResult;
+            var host = load?.HostSdkVersion ?? PluginAssemblyLoader.FileVersionOf(typeof(IPlugin).Assembly.Location);
+            return string.IsNullOrEmpty(load?.PluginSdkVersion)
+                ? Tr.F("Host_SdkMissingMember", host)
+                : Tr.F("Host_SdkMissingMemberVersions", load.PluginSdkVersion, host);
         }
 
         private static RunResult HostFailure(RunResult result, string message)

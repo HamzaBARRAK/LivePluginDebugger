@@ -22,8 +22,6 @@
   <data name="Settings_DefaultFidelity" xml:space="preserve"><value>Fidélité par défaut</value></data>
   <data name="Settings_DefaultFidelityDescription" xml:space="preserve"><value>Confortable : step jumeau asynchrone en PostOperation, sans limite de durée. Fidèle : step jumeau synchrone à la même étape, limite de 60 secondes.</value></data>
   <data name="Settings_DefaultScope" xml:space="preserve"><value>Périmètre des appels par défaut</value></data>
-  <data name="Settings_ReadOnlyWrites" xml:space="preserve"><value>Écritures en lecture seule</value></data>
-  <data name="Settings_ReadOnlyWritesDescription" xml:space="preserve"><value>Les écritures du plugin local sont journalisées mais pas exécutées, pour ne pas dupliquer les effets du plugin serveur.</value></data>
   <data name="Settings_ProductionWarning" xml:space="preserve"><value>Avertissement production</value></data>
   <data name="Settings_ProductionWarningDescription" xml:space="preserve"><value>Demander confirmation avant de démarrer une session sur un environnement de production.</value></data>
   <data name="Settings_SimulateStage" xml:space="preserve"><value>Simuler l'étape d'origine</value></data>
@@ -96,4 +94,8 @@
   <data name="Executor_NoImpersonationPrivilege" xml:space="preserve"><value>Le compte connecté ne peut pas agir au nom d'un autre utilisateur (prvActOnBehalfOfAnotherUser) : exécuté sous l'utilisateur connecté.</value></data>
   <data name="Settings_DefaultScopeDescription" xml:space="preserve"><value>Périmètre des appels proposé à l'ouverture de l'outil : Mes appels, Utilisateurs choisis ou Tous les appels. Il se change à tout moment, même en session.</value></data>
   <data name="Settings_ReloadBehaviorDescription" xml:space="preserve"><value>Quand la DLL est recompilée pendant une session : Prompt (bandeau avec Recharger), Automatic (rechargée aussitôt) ou Never (jamais).</value></data>
+  <data name="Settings_SymbolsFolder" xml:space="preserve"><value>Dossier de symboles</value></data>
+  <data name="Settings_SymbolsFolderDescription" xml:space="preserve"><value>Dossier supplémentaire où chercher les fichiers PDB (et ses sous-dossiers), après le dossier de la DLL ou du package de plugins. Seul un PDB qui correspond à la DLL chargée est utilisé. S'applique au prochain chargement.</value></data>
+  <data name="Engine_NotificationNotSent" xml:space="preserve"><value>Le plugin a appelé IServiceEndpointNotificationService : en exécution locale, le message n'est pas envoyé au service endpoint (réponse vide renvoyée, l'exécution continue).</value></data>
+  <data name="Engine_TreatedAsRead" xml:space="preserve"><value>Traité comme une lecture pendant cette session (votre choix) : envoyé à Dataverse.</value></data>
 </root>

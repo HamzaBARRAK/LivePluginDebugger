@@ -45,6 +45,9 @@ namespace LPD.Core.Pipe
     public sealed class LoadRequest
     {
         [DataMember] public string AssemblyPath { get; set; }
+
+        /// <summary>Extra folder searched for the PDBs (plugin package, symbols kept apart).</summary>
+        [DataMember] public string SymbolsDirectory { get; set; }
     }
 
     [DataContract]
@@ -68,6 +71,25 @@ namespace LPD.Core.Pipe
         [DataMember] public string ShadowPath { get; set; }
         [DataMember] public List<string> Warnings { get; set; } = new List<string>();
         [DataMember] public List<PluginTypeInfo> PluginTypes { get; set; } = new List<PluginTypeInfo>();
+
+        /// <summary>Temporary folder of the session (copied DLLs or extracted package), deleted when the host stops.</summary>
+        [DataMember] public string ShadowDirectory { get; set; }
+
+        /// <summary>PDB actually used (next to the DLL, near the package or in the symbols folder).</summary>
+        [DataMember] public string SymbolsPath { get; set; }
+
+        /// <summary>File version of the Dataverse SDK provided by the host (XrmToolBox).</summary>
+        [DataMember] public string HostSdkVersion { get; set; }
+
+        /// <summary>File version of the SDK found next to the plugin, if any (never loaded).</summary>
+        [DataMember] public string PluginSdkVersion { get; set; }
+
+        [DataMember] public bool IsPackage { get; set; }
+        [DataMember] public string PackageId { get; set; }
+        [DataMember] public string PackageVersion { get; set; }
+
+        /// <summary>lib folder used in the package (net462, net48…).</summary>
+        [DataMember] public string PackageFramework { get; set; }
     }
 
     [DataContract]

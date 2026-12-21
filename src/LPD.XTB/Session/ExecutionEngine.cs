@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.ServiceModel;
@@ -26,7 +27,11 @@ namespace LPD.XTB.Session
     /// <summary>Execution settings that do not depend on the execution itself.</summary>
     public sealed class RunOptions
     {
+        /// <summary>Writes are blocked unless the user allowed real writes (confirmation, never saved).</summary>
         public bool ReadOnlyWrites { get; set; } = true;
+
+        /// <summary>Messages the user chose to treat as reads for this session (never saved).</summary>
+        public ICollection<string> TreatedAsRead { get; set; } = new HashSet<string>(StringComparer.Ordinal);
         public bool BreakAtStart { get; set; }
         public bool LaunchDebugger { get; set; }
         public bool ReuseInstance { get; set; }
@@ -75,6 +80,9 @@ namespace LPD.XTB.Session
         public event Action<ExecutionRecord> ExecutionUpdated;
         public event Action<ExecutionRecord, TraceEntry> TraceAdded;
         public event Action<ExecutionRecord, RecordedCall> CallAdded;
+
+        /// <summary>The plugin called IServiceEndpointNotificationService: nothing was sent (raised once per execution).</summary>
+        public event Action<ExecutionRecord> NotificationNotSent;
 
         /// <summary>The capture could not be written to disk (it remains available in memory).</summary>
         public event Action<ExecutionRecord, Exception> SaveFailed;
@@ -228,6 +236,19 @@ namespace LPD.XTB.Session
             var entry = new TraceEntry { Kind = message.Kind, Text = message.Text, OffsetMs = state.Offset };
             lock (state.Record.Traces) state.Record.Traces.Add(entry);
             TraceAdded?.Invoke(state.Record, entry);
+
+            if (message.Kind == TraceEntry.KindNotification)
+            {
+                // The session goes on (the plugin receives an empty response), but the user must see it.
+                var warning = Tr.T("Engine_NotificationNotSent");
+                bool first;
+                lock (state.Record.Warnings)
+                {
+                    first = !state.Record.Warnings.Contains(warning);
+                    if (first) state.Record.Warnings.Add(warning);
+                }
+                if (first) NotificationNotSent?.Invoke(state.Record);
+            }
         }
 
         private ServiceCallResult HandleServiceCall(ServiceCallMessage call)
@@ -290,11 +311,15 @@ namespace LPD.XTB.Session
                 }
             }
 
-            if (Options.ReadOnlyWrites && !RequestClassifier.IsRead(request.RequestName))
+            if (Options.ReadOnlyWrites && !RequestClassifier.IsRead(request, Options.TreatedAsRead))
             {
                 recorded.Blocked = true;
                 recorded.Note = Tr.T("Engine_WriteBlocked");
                 return Response(RequestClassifier.FakeResponse(request));
+            }
+            if (Options.ReadOnlyWrites && !RequestClassifier.IsRead(request, null))
+            {
+                recorded.Note = Tr.T("Engine_TreatedAsRead");
             }
 
             var executor = Executor;

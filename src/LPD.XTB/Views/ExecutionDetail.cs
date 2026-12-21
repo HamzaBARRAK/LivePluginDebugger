@@ -27,6 +27,10 @@ namespace LPD.XTB.Views
         private readonly ListView _traces;
         private readonly ListView _calls;
         private readonly TextBox _callDetail;
+        private readonly ListView _writes;
+        private readonly ListView _writeValues;
+        private readonly TabPage _writesPage;
+        private readonly ContextMenuStrip _callMenu;
         private readonly TimelineView _timeline;
         private readonly TextBox _raw;
         private readonly TabControl _tabs;
@@ -83,6 +87,20 @@ namespace LPD.XTB.Views
             callsSplit.Panel1.Controls.Add(_calls);
             callsSplit.Panel2.Controls.Add(_callDetail);
 
+            // Writes the code would have made (blocked, not sent): message, table, record, then columns and values.
+            _writes = Ui.DetailsList(("#", 35), (Tr.T("Detail_Col_Message"), 200), (Tr.T("Detail_Col_Table"), 140), (Tr.T("Detail_Col_Record"), 260));
+            _writes.SelectedIndexChanged += (s, e) => ShowWriteValues();
+            _writeValues = Ui.DetailsList((Tr.T("Detail_Col_Column"), 200), (Tr.T("Detail_Col_Value"), 500));
+            var writesSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
+            writesSplit.Panel1.Controls.Add(_writes);
+            writesSplit.Panel2.Controls.Add(_writeValues);
+
+            // "Treat this message as a read" (Custom API that only reads): for this session, never saved.
+            _callMenu = new ContextMenuStrip();
+            _callMenu.Opening += OnCallMenuOpening;
+            _calls.ContextMenuStrip = _callMenu;
+            _writes.ContextMenuStrip = _callMenu;
+
             _timeline = new TimelineView();
             var timelineHost = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.White };
             timelineHost.Controls.Add(_timeline);
@@ -94,6 +112,7 @@ namespace LPD.XTB.Views
             AddTab(Tr.T("Detail_Tab_Target"), _target);
             AddTab(Tr.T("Detail_Tab_Tracing"), _traces);
             AddTab(Tr.T("Detail_Tab_Calls"), callsSplit);
+            _writesPage = AddTab(Tr.T("Detail_Tab_Writes"), writesSplit);
             AddTab(Tr.T("Detail_Tab_Timeline"), timelineHost);
             AddTab(Tr.T("Detail_Tab_Raw"), _raw);
             _tabs.SelectedIndexChanged += (s, e) => _dirty = true;
@@ -156,6 +175,9 @@ namespace LPD.XTB.Views
             _traces.Items.Clear();
             _calls.Items.Clear();
             _callDetail.Clear();
+            _writes.Items.Clear();
+            _writeValues.Items.Clear();
+            _writesPage.Text = Tr.T("Detail_Tab_Writes");
 
             var enabled = record != null;
             _replay.Enabled = enabled && !string.IsNullOrEmpty(record.ExecutedContextJson);
@@ -198,11 +220,12 @@ namespace LPD.XTB.Views
             RefreshLive();
         }
 
-        private void AddTab(string title, Control content)
+        private TabPage AddTab(string title, Control content)
         {
             var page = new TabPage(title);
             page.Controls.Add(content);
             _tabs.TabPages.Add(page);
+            return page;
         }
 
         private void RefreshHeader()
@@ -369,10 +392,80 @@ namespace LPD.XTB.Views
                 }
                 _calls.EndUpdate();
                 _shownCalls = calls.Count;
+                ShowWrites();
             }
 
             _timeline.Record = _record;
             _timeline.Invalidate();
+        }
+
+        /// <summary>"Writes the code would have made": the blocked calls, one line per write.</summary>
+        private void ShowWrites()
+        {
+            var writes = BlockedWrites.From(_record);
+            _writesPage.Text = writes.Count == 0 ? Tr.T("Detail_Tab_Writes") : Tr.F("Detail_Tab_WritesCount", writes.Count);
+
+            var selected = _writes.SelectedIndices.Count > 0 ? _writes.SelectedIndices[0] : -1;
+            _writes.BeginUpdate();
+            _writes.Items.Clear();
+            foreach (var write in writes)
+            {
+                _writes.Items.Add(new ListViewItem(new[] { write.Sequence.ToString(), write.Message, write.Table ?? "", write.RecordId ?? "" })
+                {
+                    Tag = write,
+                    BackColor = Ui.WarningBack
+                });
+            }
+            _writes.EndUpdate();
+            if (selected >= 0 && selected < _writes.Items.Count) _writes.Items[selected].Selected = true;
+            else ShowWriteValues();
+        }
+
+        private void ShowWriteValues()
+        {
+            _writeValues.BeginUpdate();
+            _writeValues.Items.Clear();
+            if (_writes.SelectedItems.Count > 0 && _writes.SelectedItems[0].Tag is BlockedWrite write)
+            {
+                foreach (var value in write.Values) _writeValues.Items.Add(new ListViewItem(new[] { value.Key, value.Value }));
+            }
+            _writeValues.EndUpdate();
+        }
+
+        /// <summary>Message names the user chose to treat as reads for this session (Custom API that only reads).</summary>
+        public Func<string, bool> IsTreatedAsRead { get; set; } = _ => false;
+
+        /// <summary>Asks to treat a message as a read (true) or as a write again (false), for this session only.</summary>
+        public event Action<string, bool> TreatAsReadRequested;
+
+        private void OnCallMenuOpening(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            _callMenu.Items.Clear();
+            var list = _callMenu.SourceControl as ListView;
+            string message = null;
+            if (list?.SelectedItems.Count > 0)
+            {
+                switch (list.SelectedItems[0].Tag)
+                {
+                    case RecordedCall call:
+                        message = call.RequestName;
+                        break;
+                    case BlockedWrite write:
+                        message = write.Message.Split(new[] { " › " }, StringSplitOptions.None).Last();
+                        break;
+                }
+            }
+
+            // Only Custom API and unknown messages: SDK messages are reads or writes by definition.
+            if (!LPD.Core.Service.RequestClassifier.CanBeTreatedAsRead(message))
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            var treated = IsTreatedAsRead(message);
+            _callMenu.Items.Add(Tr.F(treated ? "Detail_TreatAsWrite" : "Detail_TreatAsRead", message), null,
+                (s, a) => TreatAsReadRequested?.Invoke(message, !treated));
         }
 
         private void ShowCallDetail()

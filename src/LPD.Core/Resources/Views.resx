@@ -112,11 +112,8 @@
   <data name="Config_Scope_Users" xml:space="preserve"><value>Selected users</value></data>
   <data name="Config_Scope_All" xml:space="preserve"><value>All calls</value></data>
   <data name="Config_UsersButton" xml:space="preserve"><value>Users…</value></data>
-  <data name="Config_ReadOnly" xml:space="preserve"><value>Read-only writes</value></data>
   <data name="Config_BreakAtStart" xml:space="preserve"><value>Break at start of each execution</value></data>
   <data name="Config_SimulateStage" xml:space="preserve"><value>Simulate original stage</value></data>
-  <data name="Config_ReadOnly_Tip1" xml:space="preserve"><value>Create, Update, Delete… made by the local plugin are logged with their content but not executed:</value></data>
-  <data name="Config_ReadOnly_Tip2" xml:space="preserve"><value>the server plugin already ran, its effects are not duplicated.</value></data>
   <data name="Config_BreakAtStart_Tip" xml:space="preserve"><value>The host calls Debugger.Break() just before Execute (Visual Studio must be attached).</value></data>
   <data name="Config_SimulateStage_Tip1" xml:space="preserve"><value>Comfortable mode receives the context after the operation:</value></data>
   <data name="Config_SimulateStage_Tip2" xml:space="preserve"><value>present the original Stage and Mode to the plugin.</value></data>
@@ -130,7 +127,7 @@
   <data name="Config_Images" xml:space="preserve"><value>Images: {0}</value></data>
   <data name="Config_RunsAs" xml:space="preserve"><value>Runs in the context of user {0}</value></data>
   <data name="Config_UnsecureConfig" xml:space="preserve"><value>Unsecure configuration: {0}</value></data>
-  <data name="Config_SecureConfigUnreadable" xml:space="preserve"><value>Secure configuration: not readable with your rights (you will be asked for it).</value></data>
+  <data name="Config_SecureConfigUnreadable" xml:space="preserve"><value>Secure configuration: not readable with your role (you can type it when the session starts; otherwise null is passed).</value></data>
   <data name="Config_SecureConfigRead" xml:space="preserve"><value>Secure configuration: read.</value></data>
   <data name="Config_Note_NaturallyFaithful" xml:space="preserve"><value>Asynchronous PostOperation step: already faithful in comfortable mode.</value></data>
   <data name="Config_Note_Faithful" xml:space="preserve"><value>The original operation waits for your breakpoint: it fails after 60 seconds.</value></data>
@@ -177,4 +174,16 @@
   <data name="Detail_StackTraceTip" xml:space="preserve"><value>Click a line with a file to copy "file:line". The first frame of your plugin is in bold.</value></data>
   <data name="Detail_StackTraceCopied" xml:space="preserve"><value>Copied: {0}</value></data>
   <data name="Detail_Ctx_OriginalAndTwin" xml:space="preserve"><value>Original step: {0} {1} · twin: {2} {3}</value></data>
+  <data name="Config_Package" xml:space="preserve"><value>Plugin package: {0} {1}</value></data>
+  <data name="Detail_Col_Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Detail_Col_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="Detail_Col_Record" xml:space="preserve"><value>Record</value></data>
+  <data name="Detail_Col_Value" xml:space="preserve"><value>Value</value></data>
+  <data name="Detail_Tab_Writes" xml:space="preserve"><value>Writes the code would have made</value></data>
+  <data name="Detail_Tab_WritesCount" xml:space="preserve"><value>Writes the code would have made ({0})</value></data>
+  <data name="Detail_TreatAsRead" xml:space="preserve"><value>Treat {0} as a read for this session (sent to Dataverse)</value></data>
+  <data name="Detail_TreatAsWrite" xml:space="preserve"><value>Treat {0} as a write again (blocked)</value></data>
+  <data name="Config_AllowRealWrites" xml:space="preserve"><value>Allow real writes</value></data>
+  <data name="Config_AllowRealWrites_Tip1" xml:space="preserve"><value>Unchecked (default): Create, Update, Delete, Custom API… made by the local code are blocked, not sent, and listed with their values (tab "Writes the code would have made").</value></data>
+  <data name="Config_AllowRealWrites_Tip2" xml:space="preserve"><value>The real code already ran in Dataverse: allowing writes duplicates its effects. Asks for confirmation, never saved.</value></data>
 </root>

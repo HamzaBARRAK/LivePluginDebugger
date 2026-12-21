@@ -38,12 +38,12 @@
   <data name="Control_EnvironmentReadFailed" xml:space="preserve"><value>Impossible de lire l'environnement : {0}</value></data>
   <data name="Control_UnknownType" xml:space="preserve"><value>type inconnu</value></data>
   <data name="Control_BrowseTitle" xml:space="preserve"><value>Assembly de plugins à déboguer</value></data>
-  <data name="Control_BrowseFilter" xml:space="preserve"><value>Assembly de plugins (*.dll)|*.dll</value></data>
+  <data name="Control_BrowseFilter" xml:space="preserve"><value>Assembly ou package de plugins (*.dll;*.nupkg)|*.dll;*.nupkg|Assembly de plugins (*.dll)|*.dll|Package de plugins (*.nupkg)|*.nupkg</value></data>
   <data name="Control_StopBeforeChangingDll" xml:space="preserve"><value>Arrêtez la session avant de changer de DLL.</value></data>
   <data name="Control_Loading" xml:space="preserve"><value>Chargement de {0}…</value></data>
   <data name="Control_DllLoadFailed" xml:space="preserve"><value>Impossible de charger la DLL :
 {0}</value></data>
-  <data name="Control_NoPluginClass" xml:space="preserve"><value>Aucune classe publique implémentant Microsoft.Xrm.Sdk.IPlugin n'a été trouvée dans cette DLL.</value></data>
+  <data name="Control_NoPluginClass" xml:space="preserve"><value>Aucune classe de plugin trouvée : aucune classe publique, non abstraite, implémentant Microsoft.Xrm.Sdk.IPlugin avec un constructeur public utilisable par Dataverse. Voir les avertissements du panneau de configuration.</value></data>
   <data name="Control_HostRestarted" xml:space="preserve"><value>Le processus hôte a été redémarré (PID {0}) : rattachez Visual Studio.</value></data>
   <data name="Control_LookingForSteps" xml:space="preserve"><value>Recherche des steps enregistrés…</value></data>
   <data name="Control_StepsReadFailed" xml:space="preserve"><value>Impossible de lire les steps : {0}</value></data>
@@ -69,8 +69,8 @@ Astuce : le paramètre « Lancer le débogueur » permet plutôt de choisir l'in
 
 Vérifiez que c'est acceptable pour les données de cet environnement. Continuer ?</value></data>
   <data name="Control_SecureConfigTitle" xml:space="preserve"><value>Configuration sécurisée</value></data>
-  <data name="Control_SecureConfigPrompt" xml:space="preserve"><value>La configuration sécurisée de « {0} » n'est pas lisible avec vos droits.
-Saisissez-la pour la transmettre au plugin, ou laissez vide :</value></data>
+  <data name="Control_SecureConfigPrompt" xml:space="preserve"><value>Configuration sécurisée de « {0} » non lisible avec votre rôle.
+Saisissez-la pour la transmettre au plugin pendant cette session seulement (jamais enregistrée, journalisée ni capturée), ou laissez vide pour transmettre null :</value></data>
   <data name="Control_StartingSession" xml:space="preserve"><value>Démarrage de la session…</value></data>
   <data name="Control_NoteFaithfulWait" xml:space="preserve"><value>les steps fidèles font attendre l'opération d'origine sur vos points d'arrêt (60 s max)</value></data>
   <data name="Control_NoteSystemJobs" xml:space="preserve"><value>chaque exécution crée une tâche système (jumeaux asynchrones, tous les appels)</value></data>
@@ -176,4 +176,17 @@ Fermer ?</value></data>
   <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1} : l'opération d'origine attend cette exécution (60 s au plus). Répondez maintenant pour la libérer ; votre débogage local continue.</value></data>
   <data name="Control_ConnectToDiscoverSteps" xml:space="preserve"><value>DLL chargée. Connectez-vous à un environnement pour trouver les steps enregistrés pour ses classes.</value></data>
   <data name="Control_Connect" xml:space="preserve"><value>Se connecter</value></data>
+  <data name="Control_PackageFound" xml:space="preserve"><value>Ces steps appartiennent au package de plugins {0}. Sur Dataverse, c'est le package qui s'exécute : chargez {1} pour que le code local lui corresponde.</value></data>
+  <data name="Control_PackageRegistered" xml:space="preserve"><value>Ces steps appartiennent au package de plugins {0}. Vous pouvez charger son fichier .nupkg à la place de la DLL (c'est le package qui s'exécute sur Dataverse).</value></data>
+  <data name="Control_LoadPackage" xml:space="preserve"><value>Charger le package</value></data>
+  <data name="Control_NotificationNotSent" xml:space="preserve"><value>{0} {1} · {2} : le plugin a envoyé un message à un service endpoint (IServiceEndpointNotificationService). Le message n'a PAS été envoyé par l'exécution locale ; la session de débogage continue.</value></data>
+  <data name="Control_RealWritesConfirm" xml:space="preserve"><value>Autoriser les écritures réelles ?
+
+Les Create, Update, Delete, Associate et autres écritures du code local (Custom API comprises) seront envoyés à Dataverse. Le vrai code a déjà tourné dans Dataverse : ses effets seront doublés (enregistrements créés deux fois, mises à jour appliquées deux fois…).
+
+Ce choix n'est pas enregistré : il dure jusqu'à ce que vous bloquiez de nouveau les écritures, changiez de connexion ou fermiez l'outil.</value></data>
+  <data name="Control_RealWritesWarning" xml:space="preserve"><value>⚠ ÉCRITURES RÉELLES AUTORISÉES : les Create, Update, Delete… du code local sont envoyés à Dataverse et doublent les effets du code déjà exécuté.</value></data>
+  <data name="Control_BlockWritesAgain" xml:space="preserve"><value>Bloquer de nouveau les écritures</value></data>
+  <data name="Control_TreatedAsRead" xml:space="preserve"><value>{0} est traité comme une lecture pendant cette session : ses appels sont envoyés à Dataverse. Clic droit sur un appel pour annuler.</value></data>
+  <data name="Control_TreatedAsWrite" xml:space="preserve"><value>{0} est de nouveau traité comme une écriture : ses appels sont bloqués.</value></data>
 </root>

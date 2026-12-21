@@ -112,11 +112,8 @@
   <data name="Config_Scope_Users" xml:space="preserve"><value>Utilisateurs choisis</value></data>
   <data name="Config_Scope_All" xml:space="preserve"><value>Tous les appels</value></data>
   <data name="Config_UsersButton" xml:space="preserve"><value>Utilisateurs…</value></data>
-  <data name="Config_ReadOnly" xml:space="preserve"><value>Écritures en lecture seule</value></data>
   <data name="Config_BreakAtStart" xml:space="preserve"><value>Arrêt au début de chaque exécution</value></data>
   <data name="Config_SimulateStage" xml:space="preserve"><value>Simuler la phase d'origine</value></data>
-  <data name="Config_ReadOnly_Tip1" xml:space="preserve"><value>Les Create, Update, Delete… du plugin local sont journalisés avec leur contenu mais pas exécutés :</value></data>
-  <data name="Config_ReadOnly_Tip2" xml:space="preserve"><value>le plugin serveur s'est déjà exécuté, ses effets ne sont pas dupliqués.</value></data>
   <data name="Config_BreakAtStart_Tip" xml:space="preserve"><value>L'hôte appelle Debugger.Break() juste avant Execute (Visual Studio doit être attaché).</value></data>
   <data name="Config_SimulateStage_Tip1" xml:space="preserve"><value>Le mode confortable reçoit le contexte après l'opération :</value></data>
   <data name="Config_SimulateStage_Tip2" xml:space="preserve"><value>présenter au plugin le Stage et le Mode d'origine.</value></data>
@@ -130,7 +127,7 @@
   <data name="Config_Images" xml:space="preserve"><value>Images : {0}</value></data>
   <data name="Config_RunsAs" xml:space="preserve"><value>S'exécute dans le contexte de l'utilisateur {0}</value></data>
   <data name="Config_UnsecureConfig" xml:space="preserve"><value>Configuration non sécurisée : {0}</value></data>
-  <data name="Config_SecureConfigUnreadable" xml:space="preserve"><value>Configuration sécurisée : illisible avec vos droits (elle vous sera demandée).</value></data>
+  <data name="Config_SecureConfigUnreadable" xml:space="preserve"><value>Configuration sécurisée : non lisible avec votre rôle (vous pourrez la saisir au démarrage de la session ; sinon null est transmis).</value></data>
   <data name="Config_SecureConfigRead" xml:space="preserve"><value>Configuration sécurisée : lue.</value></data>
   <data name="Config_Note_NaturallyFaithful" xml:space="preserve"><value>Step PostOperation asynchrone : déjà fidèle en mode confortable.</value></data>
   <data name="Config_Note_Faithful" xml:space="preserve"><value>L'opération d'origine attend votre point d'arrêt : elle échoue au bout de 60 secondes.</value></data>
@@ -177,4 +174,16 @@
   <data name="Detail_StackTraceTip" xml:space="preserve"><value>Cliquez sur une ligne avec un fichier pour copier « fichier:ligne ». La première frame de votre plugin est en gras.</value></data>
   <data name="Detail_StackTraceCopied" xml:space="preserve"><value>Copié : {0}</value></data>
   <data name="Detail_Ctx_OriginalAndTwin" xml:space="preserve"><value>Step d'origine : {0} {1} · jumeau : {2} {3}</value></data>
+  <data name="Config_Package" xml:space="preserve"><value>Package de plugins : {0} {1}</value></data>
+  <data name="Detail_Col_Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Detail_Col_Table" xml:space="preserve"><value>Table</value></data>
+  <data name="Detail_Col_Record" xml:space="preserve"><value>Enregistrement</value></data>
+  <data name="Detail_Col_Value" xml:space="preserve"><value>Valeur</value></data>
+  <data name="Detail_Tab_Writes" xml:space="preserve"><value>Écritures que le code aurait faites</value></data>
+  <data name="Detail_Tab_WritesCount" xml:space="preserve"><value>Écritures que le code aurait faites ({0})</value></data>
+  <data name="Detail_TreatAsRead" xml:space="preserve"><value>Traiter {0} comme une lecture pendant cette session (envoyé à Dataverse)</value></data>
+  <data name="Detail_TreatAsWrite" xml:space="preserve"><value>Traiter de nouveau {0} comme une écriture (bloqué)</value></data>
+  <data name="Config_AllowRealWrites" xml:space="preserve"><value>Autoriser les écritures réelles</value></data>
+  <data name="Config_AllowRealWrites_Tip1" xml:space="preserve"><value>Décoché (par défaut) : les Create, Update, Delete, Custom API… du code local sont bloqués, non envoyés, et listés avec leurs valeurs (onglet « Écritures que le code aurait faites »).</value></data>
+  <data name="Config_AllowRealWrites_Tip2" xml:space="preserve"><value>Le vrai code a déjà tourné dans Dataverse : autoriser les écritures double ses effets. Demande une confirmation, jamais enregistré.</value></data>
 </root>

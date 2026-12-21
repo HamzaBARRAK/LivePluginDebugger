@@ -30,6 +30,35 @@ namespace LPD.Core.Service
             !string.IsNullOrEmpty(requestName) &&
             (ReadRequests.Contains(requestName) || requestName.StartsWith("Retrieve", StringComparison.OrdinalIgnoreCase));
 
+        /// <summary>
+        /// Read for this request: a known read, a message the user chose to treat as a read for this session
+        /// (<paramref name="treatedAsRead"/>: Custom API that only reads), or an ExecuteMultiple / ExecuteTransaction
+        /// whose nested requests are all reads. Anything else, Custom API and unknown messages included, is a write.
+        /// </summary>
+        public static bool IsRead(OrganizationRequest request, ICollection<string> treatedAsRead)
+        {
+            if (request == null) return false;
+            if (IsRead(request.RequestName) || treatedAsRead != null && treatedAsRead.Contains(request.RequestName)) return true;
+
+            if (request.RequestName == "ExecuteMultiple" || request.RequestName == "ExecuteTransaction")
+            {
+                var nested = NestedRequests(request).ToList();
+                return nested.Count > 0 && nested.All(r => IsRead(r, treatedAsRead));
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// "Treat as a read" is only offered for Custom API and unknown messages (no request class in the SDK):
+        /// Create, Update, Assign, WinOpportunity… are writes by definition, batches follow their nested requests.
+        /// </summary>
+        public static bool CanBeTreatedAsRead(string requestName) =>
+            !string.IsNullOrEmpty(requestName) && !IsRead(requestName) &&
+            requestName != "ExecuteMultiple" && requestName != "ExecuteTransaction" &&
+            ResponseTypes.GetOrAdd(requestName, FindResponseType) == null &&
+            typeof(CreateRequest).Assembly.GetType("Microsoft.Xrm.Sdk.Messages." + requestName + "Request", false) == null &&
+            typeof(Microsoft.Crm.Sdk.Messages.SetStateRequest).Assembly.GetType("Microsoft.Crm.Sdk.Messages." + requestName + "Request", false) == null;
+
         public static bool IsAllColumns(OrganizationRequest request)
         {
             switch (request.RequestName)

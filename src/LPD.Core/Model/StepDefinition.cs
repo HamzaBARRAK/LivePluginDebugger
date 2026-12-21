@@ -47,6 +47,10 @@ namespace LPD.Core.Model
         [DataMember] public Guid? SecureConfigurationId { get; set; }
         [DataMember] public string RegisteredAssemblyName { get; set; }
         [DataMember] public string RegisteredAssemblyVersion { get; set; }
+
+        /// <summary>Plugin package the assembly was registered with (unique name, version); null for a plain assembly.</summary>
+        [DataMember] public string RegisteredPackageName { get; set; }
+        [DataMember] public string RegisteredPackageVersion { get; set; }
         [DataMember] public List<StepImageDefinition> Images { get; set; } = new List<StepImageDefinition>();
 
         /// <summary>

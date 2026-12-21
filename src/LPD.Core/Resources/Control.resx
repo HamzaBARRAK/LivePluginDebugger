@@ -38,12 +38,12 @@
   <data name="Control_EnvironmentReadFailed" xml:space="preserve"><value>Environment could not be read: {0}</value></data>
   <data name="Control_UnknownType" xml:space="preserve"><value>unknown type</value></data>
   <data name="Control_BrowseTitle" xml:space="preserve"><value>Plugin assembly to debug</value></data>
-  <data name="Control_BrowseFilter" xml:space="preserve"><value>Plugin assembly (*.dll)|*.dll</value></data>
+  <data name="Control_BrowseFilter" xml:space="preserve"><value>Plugin assembly or package (*.dll;*.nupkg)|*.dll;*.nupkg|Plugin assembly (*.dll)|*.dll|Plugin package (*.nupkg)|*.nupkg</value></data>
   <data name="Control_StopBeforeChangingDll" xml:space="preserve"><value>Stop the session before changing the DLL.</value></data>
   <data name="Control_Loading" xml:space="preserve"><value>Loading {0}…</value></data>
   <data name="Control_DllLoadFailed" xml:space="preserve"><value>The DLL could not be loaded:
 {0}</value></data>
-  <data name="Control_NoPluginClass" xml:space="preserve"><value>No public class implementing Microsoft.Xrm.Sdk.IPlugin was found in this DLL.</value></data>
+  <data name="Control_NoPluginClass" xml:space="preserve"><value>No plugin class found: no public, non-abstract class implementing Microsoft.Xrm.Sdk.IPlugin with a public constructor Dataverse can use. See the warnings of the configuration panel.</value></data>
   <data name="Control_HostRestarted" xml:space="preserve"><value>The host process was restarted (PID {0}): reattach Visual Studio.</value></data>
   <data name="Control_LookingForSteps" xml:space="preserve"><value>Looking for registered steps…</value></data>
   <data name="Control_StepsReadFailed" xml:space="preserve"><value>Steps could not be read: {0}</value></data>
@@ -69,8 +69,8 @@ Tip: the "Launch debugger" setting lets you pick the Visual Studio instance on t
 
 Make sure this is acceptable for the data of this environment. Continue?</value></data>
   <data name="Control_SecureConfigTitle" xml:space="preserve"><value>Secure configuration</value></data>
-  <data name="Control_SecureConfigPrompt" xml:space="preserve"><value>The secure configuration of "{0}" cannot be read with your rights.
-Type it to pass it to the plugin, or leave empty:</value></data>
+  <data name="Control_SecureConfigPrompt" xml:space="preserve"><value>Secure configuration of "{0}" not readable with your role.
+Type it to pass it to the plugin for this session only (never saved, logged or captured), or leave empty to pass null:</value></data>
   <data name="Control_StartingSession" xml:space="preserve"><value>Starting the session…</value></data>
   <data name="Control_NoteFaithfulWait" xml:space="preserve"><value>faithful steps make the original operation wait for your breakpoints (60 s max)</value></data>
   <data name="Control_NoteSystemJobs" xml:space="preserve"><value>every execution creates a system job (asynchronous twins, all calls)</value></data>
@@ -176,4 +176,17 @@ Make sure this is acceptable for the data of the environments you debug.</value>
   <data name="Control_OperationHeld" xml:space="preserve"><value>{0} {1}: the original operation is waiting for this execution (60 s limit). Respond now to release it; your local debugging goes on.</value></data>
   <data name="Control_ConnectToDiscoverSteps" xml:space="preserve"><value>DLL loaded. Connect to an environment to find the steps registered for its classes.</value></data>
   <data name="Control_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Control_PackageFound" xml:space="preserve"><value>These steps belong to the plugin package {0}. On Dataverse, the package is what runs: load {1} so the local code matches it.</value></data>
+  <data name="Control_PackageRegistered" xml:space="preserve"><value>These steps belong to the plugin package {0}. You can load its .nupkg file instead of the DLL (the package is what runs on Dataverse).</value></data>
+  <data name="Control_LoadPackage" xml:space="preserve"><value>Load the package</value></data>
+  <data name="Control_NotificationNotSent" xml:space="preserve"><value>{0} {1} · {2}: the plugin posted to a service endpoint (IServiceEndpointNotificationService). The message was NOT sent from the local execution; the debugging session goes on.</value></data>
+  <data name="Control_RealWritesConfirm" xml:space="preserve"><value>Allow real writes?
+
+The local code's Create, Update, Delete, Associate and other writes (Custom API included) will be sent to Dataverse. The real code has already run in Dataverse: its effects will be duplicated (records created twice, updates applied twice…).
+
+This choice is not saved: it lasts until you block writes again, change connection or close the tool.</value></data>
+  <data name="Control_RealWritesWarning" xml:space="preserve"><value>⚠ REAL WRITES ALLOWED: the local code's Create, Update, Delete… are sent to Dataverse and duplicate the effects of the code that already ran.</value></data>
+  <data name="Control_BlockWritesAgain" xml:space="preserve"><value>Block writes again</value></data>
+  <data name="Control_TreatedAsRead" xml:space="preserve"><value>{0} is treated as a read for this session: its calls are sent to Dataverse. Right-click a call to undo.</value></data>
+  <data name="Control_TreatedAsWrite" xml:space="preserve"><value>{0} is treated as a write again: its calls are blocked.</value></data>
 </root>

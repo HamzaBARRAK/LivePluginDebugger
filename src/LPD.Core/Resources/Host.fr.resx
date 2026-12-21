@@ -20,4 +20,15 @@
   <data name="Host_ServiceNotSimulated" xml:space="preserve"><value>Service non simulé : {0} (null renvoyé).</value></data>
   <data name="Host_NotificationSimulated" xml:space="preserve"><value>Notification vers {0} {1} ({2}) : simulée, non envoyée.</value></data>
   <data name="Host_NoServiceCallHandler" xml:space="preserve"><value>Aucun gestionnaire pour les appels de service du plugin.</value></data>
+  <data name="Host_ReleaseBuildNamed" xml:space="preserve"><value>{0} compilée en Release (optimisations actives) : variables et points d'arrêt peu fiables. Compilez en Debug.</value></data>
+  <data name="Host_SdkConflict" xml:space="preserve"><value>Classes qui implémentent IPlugin d'une autre copie du SDK Dataverse : {0}. La copie du plugin ({1}) a été chargée à la place de celle fournie par XrmToolBox ({2}). Retirez Microsoft.Xrm.Sdk.dll du dossier de sortie du plugin, ou signalez ce cas.</value></data>
+  <data name="Host_PackageNoLib" xml:space="preserve"><value>Le package de plugins ne contient aucune assembly .NET Framework (lib/net462, lib/net48…).</value></data>
+  <data name="Host_NoPdbNamed" xml:space="preserve"><value>Aucun PDB trouvé pour {0} (à côté du package, dans ses sous-dossiers ou dans le dossier de symboles) : les points d'arrêt ne seront pas atteints. Compilez en Debug, ou indiquez le dossier de symboles dans les paramètres.</value></data>
+  <data name="Host_PdbMismatchNamed" xml:space="preserve"><value>Aucun PDB ne correspond à {0} (produit avec une autre DLL) : {1}. Les points d'arrêt ne seront pas liés : recompilez, ou indiquez comme dossier de symboles celui du PDB produit avec cette DLL.</value></data>
+  <data name="Host_PluginSdkNewer" xml:space="preserve"><value>Le plugin a été compilé avec le SDK Dataverse {0}, plus récent que celui fourni par XrmToolBox ({1}). Comme sur Dataverse, c'est le SDK de l'hôte qui est utilisé : un type ou une méthode présent seulement dans le SDK récent échouera. Mettez XrmToolBox à jour si cela arrive.</value></data>
+  <data name="Host_SdkMissingMember" xml:space="preserve"><value>Un type ou un membre est introuvable à l'exécution : le plugin utilise probablement une partie du SDK Dataverse plus récente que celle fournie par XrmToolBox ({0}). Mettez XrmToolBox à jour.</value></data>
+  <data name="Host_SdkMissingMemberVersions" xml:space="preserve"><value>Un type ou un membre est introuvable à l'exécution : le plugin a été compilé avec le SDK Dataverse {0}, XrmToolBox fournit {1}. Mettez XrmToolBox à jour.</value></data>
+  <data name="Host_NoUsableConstructor" xml:space="preserve"><value>{0} n'a aucun constructeur public utilisable par Dataverse ((string unsecure, string secure), (string unsecure) ou sans paramètre). Constructeurs trouvés : {1}.</value></data>
+  <data name="Host_NotAPlugin" xml:space="preserve"><value>{0} n'implémente pas l'IPlugin du SDK Dataverse fourni par XrmToolBox ({1}).</value></data>
+  <data name="Host_ContextPropertyMissing" xml:space="preserve"><value>La propriété {0} du contexte n'est pas transmise par le webhook : sa valeur par défaut est renvoyée.</value></data>
 </root>
