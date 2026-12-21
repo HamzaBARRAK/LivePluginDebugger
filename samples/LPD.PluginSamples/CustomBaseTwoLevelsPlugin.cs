@@ -18,26 +18,26 @@ namespace LPD.PluginSamples
         protected abstract void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing);
     }
 
-    /// <summary>Second level, generic: gives the derived class a typed Target.</summary>
-    public abstract class MyCompanyBase<T> : MyCompanyCore where T : Entity, new()
+    /// <summary>
+    /// Second level: gives the derived class the Target. Not generic on purpose: Dataverse refuses to register a plugin class
+    /// with a generic type anywhere in its inheritance chain ("PluginType not found in PluginAssembly", checked on 2026-12-21).
+    /// </summary>
+    public abstract class MyCompanyBase : MyCompanyCore
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService tracing)
         {
             if (!(context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity target)) return;
-            var typed = new T { LogicalName = target.LogicalName, Id = target.Id };
-            typed.Attributes.AddRange(target.Attributes);
-            Handle(typed, context, tracing);
-            foreach (var attribute in typed.Attributes) target[attribute.Key] = attribute.Value;
+            Handle(target, context, tracing);
         }
 
-        protected abstract void Handle(T target, IPluginExecutionContext context, ITracingService tracing);
+        protected abstract void Handle(Entity target, IPluginExecutionContext context, ITracingService tracing);
     }
 
     /// <summary>
-    /// Derived from MyCompanyBase&lt;Entity&gt; : MyCompanyCore : IPlugin. Register on Update of account,
+    /// Derived from MyCompanyBase : MyCompanyCore : IPlugin. Register on Update of account,
     /// PreOperation, synchronous: it writes a short text into the description.
     /// </summary>
-    public sealed class CustomBaseTwoLevelsPlugin : MyCompanyBase<Entity>
+    public sealed class CustomBaseTwoLevelsPlugin : MyCompanyBase
     {
         protected override void Handle(Entity target, IPluginExecutionContext context, ITracingService tracing)
         {

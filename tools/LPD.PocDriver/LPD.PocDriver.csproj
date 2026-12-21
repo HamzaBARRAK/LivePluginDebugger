@@ -18,4 +18,9 @@
     <ProjectReference Include="..\..\src\LPD.Core\LPD.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+  </ItemGroup>
+
 </Project>

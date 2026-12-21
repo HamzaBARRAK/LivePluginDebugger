@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Plugins in the shapes the debugger must support: custom base class on two levels (one generic), constructor with
+  <!-- Plugins in the shapes the debugger must support: custom base class on two levels, constructor with
        the step configurations, ILogger. Signed: Dataverse only registers strong-named plugin assemblies. -->
   <PropertyGroup>
     <TargetFramework>net462</TargetFramework>

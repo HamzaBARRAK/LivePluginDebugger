@@ -54,10 +54,34 @@ namespace LPD.PocDriver
                 Calls <prefix>_LpdMain with Input = text
   remove-main-api
                 Deletes <prefix>_LpdMain
+  register-assembly <dll>
+                Registers (or updates) a signed plugin assembly, its plugin types and workflow activities
+  register-package <nupkg>
+                Registers (or updates) a plugin package as <prefix>_<package id>
+  add-step <class> <message> <table|none> <stage> <mode 0|1> [filtering|-] [unsecure|-] [secure|-]
+                Step ""LPD POC: <class> <message> <table>"" (recreated if it exists)
+  remove-assembly <name>
+                Deletes a registered assembly and its plugin types
+  remove-samples
+                Deletes the sample assemblies and packages and the ""LPD POC:"" steps
   custom-apis <class | *>
                 Custom APIs whose main plugin is the class (read only)
   workflows-using <class>
                 Classic workflows whose XAML names a custom activity class (read only)
+  main-api-steps
+                Steps on the <prefix>_LpdMain message (temporary capture steps, main operation)
+  discount-workflow-trigger <columns>
+                Draft ""LPD Discount"" workflow (made in the designer) starts on change of these columns
+  discount-workflow-on-demand <true|false>
+                ""LPD Discount"" available on demand or not (deactivated, changed, activated again)
+  update-revenue <amount>
+                Revenue of the test account (starts ""LPD Discount"")
+  run-discount-workflow
+                Runs ""LPD Discount"" on demand on the test account
+  remove-discount-workflow
+                Deletes the ""LPD Discount"" workflow
+  dump-workflows <text> <folder>
+                Writes the XAML of the classic workflows containing the text (read only)
   discover-steps <class>
                 Steps registered for a plugin class, with their plugin package (the tool's StepDiscovery, read only)
   app-user <application id> <role>
@@ -77,7 +101,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
 
         private static int Main(string[] args)
         {
-            if (args.Length < 2 || args.Length > 4)
+            if (args.Length < 2 || args.Length > 10)
             {
                 Console.WriteLine(Usage);
                 return 2;
@@ -115,6 +139,18 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "register-main-api" when args.Length == 3: driver.RegisterMainApi(int.Parse(args[2])); break;
                     case "call-main-api" when args.Length == 3: driver.CallMainApi(args[2]); break;
                     case "remove-main-api": driver.RemoveMainApi(); break;
+                    case "main-api-steps": driver.MainApiSteps(); break;
+                    case "remove-discount-workflow": driver.RemoveDiscountWorkflow(); break;
+                    case "update-revenue" when args.Length == 3: driver.UpdateRevenue(decimal.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)); break;
+                    case "run-discount-workflow": driver.RunDiscountWorkflow(); break;
+                    case "discount-workflow-on-demand" when args.Length == 3: driver.SetDiscountWorkflowOnDemand(bool.Parse(args[2])); break;
+                    case "discount-workflow-trigger" when args.Length == 3: driver.SetDiscountWorkflowTrigger(args[2]); break;
+                    case "dump-workflows" when args.Length == 4: driver.DumpWorkflows(args[2], args[3]); break;
+                    case "register-assembly" when args.Length == 3: driver.RegisterAssembly(args[2]); break;
+                    case "register-package" when args.Length == 3: driver.RegisterPackage(args[2]); break;
+                    case "add-step" when args.Length >= 7: driver.AddStep(args[2], args[3], args[4], int.Parse(args[5]), int.Parse(args[6]), args.ElementAtOrDefault(7), args.ElementAtOrDefault(8), args.ElementAtOrDefault(9)); break;
+                    case "remove-samples": driver.RemoveSamples(); break;
+                    case "remove-assembly" when args.Length == 3: driver.RemoveAssembly(args[2]); break;
                     case "custom-apis" when args.Length == 3: driver.CustomApisFor(args[2]); break;
                     case "workflows-using" when args.Length == 3: driver.WorkflowsUsing(args[2]); break;
                     case "discover-steps" when args.Length == 3: driver.DiscoverSteps(args[2]); break;
@@ -327,6 +363,89 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 Console.WriteLine("Update account step: " + step);
             }
 
+            private const string DiscountWorkflowName = "LPD Discount";
+
+            /// <summary>
+            /// Draft definition of "LPD Discount" (made in the designer): starts on change of the given columns.
+            /// Only a draft can be changed; the user activates it afterwards.
+            /// </summary>
+            public void SetDiscountWorkflowTrigger(string columns)
+            {
+                var drafts = _service.RetrieveMultiple(Query("workflow", "name", DiscountWorkflowName, columns: "statecode,type,triggeronupdateattributelist,ondemand,primaryentity")).Entities
+                    .Where(w => w.GetAttributeValue<OptionSetValue>("type")?.Value == 1).ToList();
+                if (drafts.Count == 0) { Console.WriteLine("No \"" + DiscountWorkflowName + "\" definition: save it in the designer first."); return; }
+                foreach (var workflow in drafts)
+                {
+                    Console.WriteLine($"{workflow.Id}: state {workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value}, table {workflow.GetAttributeValue<string>("primaryentity")}, " +
+                                      $"on demand {workflow.GetAttributeValue<bool>("ondemand")}, update columns \"{workflow.GetAttributeValue<string>("triggeronupdateattributelist")}\"");
+                    if (workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value != 0) { Console.WriteLine("  activated: deactivate it first"); continue; }
+                    _service.Update(new Entity("workflow", workflow.Id) { ["triggeronupdateattributelist"] = columns });
+                    Console.WriteLine("  start on change of: " + columns);
+                }
+            }
+
+            /// <summary>"LPD Discount" available on demand or not (deactivated, changed, activated again).</summary>
+            public void SetDiscountWorkflowOnDemand(bool onDemand)
+            {
+                var workflow = _service.RetrieveMultiple(Query("workflow", "name", DiscountWorkflowName, columns: "type,statecode")).Entities
+                    .First(w => w.GetAttributeValue<OptionSetValue>("type")?.Value == 1);
+                var active = workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value == 1;
+                if (active) _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(0), Status = new OptionSetValue(1) });
+                _service.Update(new Entity("workflow", workflow.Id) { ["ondemand"] = onDemand });
+                var saved = _service.Retrieve("workflow", workflow.Id, new ColumnSet("ondemand", "statecode"));
+                Console.WriteLine($"  after update (draft): on demand {saved.GetAttributeValue<bool>("ondemand")}");
+                if (active) _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(1), Status = new OptionSetValue(2) });
+                Console.WriteLine($"\"{DiscountWorkflowName}\" on demand: {onDemand}" + (active ? " (activated again)" : ""));
+            }
+
+            /// <summary>Changes the revenue of the test account: starts "LPD Discount" (triggered on revenue).</summary>
+            public void UpdateRevenue(decimal revenue)
+            {
+                var id = TestAccountId();
+                _service.Update(new Entity("account", id) { ["revenue"] = new Money(revenue) });
+                Console.WriteLine($"Revenue of the test account {id} set to {revenue}");
+            }
+
+            /// <summary>Runs "LPD Discount" on demand on the test account (ExecuteWorkflow).</summary>
+            public void RunDiscountWorkflow()
+            {
+                var workflow = _service.RetrieveMultiple(Query("workflow", "name", DiscountWorkflowName, columns: "type,statecode")).Entities
+                    .First(w => w.GetAttributeValue<OptionSetValue>("type")?.Value == 1);
+                var id = TestAccountId();
+                _service.Execute(new Microsoft.Crm.Sdk.Messages.ExecuteWorkflowRequest { WorkflowId = workflow.Id, EntityId = id });
+                Console.WriteLine($"\"{DiscountWorkflowName}\" started on demand on the test account {id}");
+            }
+
+            public void RemoveDiscountWorkflow()
+            {
+                foreach (var workflow in _service.RetrieveMultiple(Query("workflow", "name", DiscountWorkflowName, columns: "statecode,type")).Entities)
+                {
+                    if (workflow.GetAttributeValue<OptionSetValue>("type")?.Value != 1) continue;
+                    if (workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value == 1)
+                    {
+                        _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(0), Status = new OptionSetValue(1) });
+                    }
+                    _service.Delete("workflow", workflow.Id);
+                    Console.WriteLine("Workflow deleted: " + workflow.Id);
+                }
+            }
+
+            /// <summary>Writes the XAML of the classic workflow definitions whose XAML contains the text to a folder (read only).</summary>
+            public void DumpWorkflows(string text, string folder)
+            {
+                var query = new QueryExpression("workflow") { ColumnSet = new ColumnSet("name", "primaryentity", "xaml") };
+                query.Criteria.AddCondition("type", ConditionOperator.Equal, 1);
+                query.Criteria.AddCondition("category", ConditionOperator.Equal, 0);
+                query.Criteria.AddCondition("xaml", ConditionOperator.Like, "%" + text + "%");
+                Directory.CreateDirectory(folder);
+                foreach (var workflow in _service.RetrieveMultiple(query).Entities.Take(20))
+                {
+                    var file = Path.Combine(folder, workflow.Id + ".xaml");
+                    File.WriteAllText(file, workflow.GetAttributeValue<string>("xaml"));
+                    Console.WriteLine($"{workflow.GetAttributeValue<string>("name")} ({workflow.GetAttributeValue<string>("primaryentity")}) -> {file}");
+                }
+            }
+
             /// <summary>Custom APIs whose main plugin is the class, with the columns the tool reads (read only).</summary>
             public void CustomApisFor(string typeName)
             {
@@ -499,7 +618,8 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 foreach (var type in loaded.Where(t => t.IsClass && !t.IsAbstract && t.IsPublic))
                 {
                     var activity = IsCodeActivity(type);
-                    if (!activity && !typeof(IPlugin).IsAssignableFrom(type)) continue;
+                    // By interface name: an assembly built against another SDK (copied next to it) has its own IPlugin type.
+                    if (!activity && !ImplementsIPlugin(type)) continue;
                     if (_service.RetrieveMultiple(Query("plugintype", "typename", type.FullName)).Entities.Any()) continue;
 
                     var pluginType = new Entity("plugintype")
@@ -511,8 +631,28 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     };
                     // Custom workflow activity: shown in the workflow designer under this group.
                     if (activity) pluginType["workflowactivitygroupname"] = $"{name.Name} ({name.Version})";
-                    _service.Create(pluginType);
-                    Console.WriteLine((activity ? "Workflow activity created: " : "Plugin type created: ") + type.FullName);
+                    try
+                    {
+                        _service.Create(pluginType);
+                        Console.WriteLine((activity ? "Workflow activity created: " : "Plugin type created: ") + type.FullName);
+                    }
+                    catch (System.ServiceModel.FaultException<OrganizationServiceFault> ex)
+                    {
+                        // Dataverse analyses the assembly itself: report the classes it refuses and go on.
+                        Console.WriteLine("Refused by Dataverse: " + type.FullName + " - " + ex.Detail.Message);
+                    }
+                }
+            }
+
+            private static bool ImplementsIPlugin(System.Type type)
+            {
+                try
+                {
+                    return type.GetInterfaces().Any(i => i.FullName == "Microsoft.Xrm.Sdk.IPlugin");
+                }
+                catch (Exception)
+                {
+                    return false;
                 }
             }
 
@@ -654,6 +794,19 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
             {
                 var response = _service.Execute(new OrganizationRequest(MainApiName) { ["Input"] = input });
                 Console.WriteLine("Response: " + (response.Results.TryGetValue("Output", out var output) ? output : "(no Output)"));
+            }
+
+            /// <summary>Steps registered on the <prefix>_LpdMain message (temporary capture steps, the main operation's own step).</summary>
+            public void MainApiSteps()
+            {
+                var message = _service.RetrieveMultiple(Query("sdkmessage", "name", MainApiName)).Entities.FirstOrDefault();
+                if (message == null) { Console.WriteLine("No message " + MainApiName); return; }
+                var stepQuery = Query("sdkmessageprocessingstep", "sdkmessageid", message.Id); stepQuery.ColumnSet = new ColumnSet("name", "stage", "mode", "eventhandler", "ishidden", "customizationlevel", "statecode"); var steps = _service.RetrieveMultiple(stepQuery);
+                foreach (var step in steps.Entities)
+                {
+                    Console.WriteLine($"  {step.Id} \"{step.GetAttributeValue<string>("name")}\" stage {step.GetAttributeValue<OptionSetValue>("stage")?.Value} mode {step.GetAttributeValue<OptionSetValue>("mode")?.Value} " +
+                                      $"handler {step.GetAttributeValue<EntityReference>("eventhandler")?.LogicalName} hidden {step.GetAttributeValue<BooleanManagedProperty>("ishidden")?.Value} level {step.GetAttributeValue<int>("customizationlevel")}");
+                }
             }
 
             public void RemoveMainApi()
@@ -1042,6 +1195,135 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 ((RetrieveEntityResponse)_service.Execute(new RetrieveEntityRequest { LogicalName = entity, EntityFilters = EntityFilters.Attributes }))
                 .EntityMetadata.Attributes;
 
+            /// <summary>Registers (or updates) a signed plugin assembly and creates its plugin types and workflow activities.</summary>
+            public void RegisterAssembly(string path)
+            {
+                var file = Path.GetFullPath(path);
+                var name = System.Reflection.AssemblyName.GetAssemblyName(file);
+                if (!_service.RetrieveMultiple(Query("pluginassembly", "name", name.Name)).Entities.Any())
+                {
+                    _service.Create(new Entity("pluginassembly")
+                    {
+                        ["name"] = name.Name,
+                        ["content"] = Convert.ToBase64String(File.ReadAllBytes(file)),
+                        ["version"] = name.Version.ToString(),
+                        ["culture"] = "neutral",
+                        ["publickeytoken"] = BitConverter.ToString(name.GetPublicKeyToken()).Replace("-", "").ToLowerInvariant(),
+                        ["isolationmode"] = new OptionSetValue(2), // sandbox
+                        ["sourcetype"] = new OptionSetValue(0)     // database
+                    });
+                    Console.WriteLine($"Assembly {name.Name} {name.Version} registered.");
+                }
+                UpdateAssembly(file);
+            }
+
+            /// <summary>
+            /// Registers (or updates) a plugin package: Dataverse extracts its assemblies and creates their plugin types.
+            /// The unique name is the publisher prefix of the default solution followed by the package id.
+            /// </summary>
+            public void RegisterPackage(string path)
+            {
+                var file = Path.GetFullPath(path);
+                string id, version;
+                using (var zip = System.IO.Compression.ZipFile.OpenRead(file))
+                using (var stream = zip.Entries.First(e => !e.FullName.Contains("/") && e.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)).Open())
+                {
+                    var metadata = System.Xml.Linq.XDocument.Load(stream).Root.Elements().First(e => e.Name.LocalName == "metadata");
+                    id = metadata.Elements().First(e => e.Name.LocalName == "id").Value;
+                    version = metadata.Elements().First(e => e.Name.LocalName == "version").Value;
+                }
+
+                var uniqueName = Prefix + "_" + id;
+                var content = Convert.ToBase64String(File.ReadAllBytes(file));
+                var existing = _service.RetrieveMultiple(Query("pluginpackage", "uniquename", uniqueName)).Entities.FirstOrDefault();
+                if (existing == null)
+                {
+                    _service.Create(new Entity("pluginpackage") { ["name"] = uniqueName, ["uniquename"] = uniqueName, ["version"] = version, ["content"] = content });
+                    Console.WriteLine($"Plugin package {uniqueName} {version} registered.");
+                }
+                else
+                {
+                    _service.Update(new Entity("pluginpackage", existing.Id) { ["version"] = version, ["content"] = content });
+                    Console.WriteLine($"Plugin package {uniqueName} {version} updated.");
+                }
+
+                var package = _service.RetrieveMultiple(Query("pluginpackage", "uniquename", uniqueName)).Entities.Single();
+                foreach (var assembly in _service.RetrieveMultiple(Query("pluginassembly", "packageid", package.Id, columns: "name")).Entities)
+                {
+                    var types = _service.RetrieveMultiple(Query("plugintype", "pluginassemblyid", assembly.Id, columns: "typename")).Entities;
+                    Console.WriteLine($"  assembly {assembly.GetAttributeValue<string>("name")}: {string.Join(", ", types.Select(t => t.GetAttributeValue<string>("typename")))}");
+                }
+            }
+
+            /// <summary>
+            /// Step "LPD POC: <class> <message> <table>" (removed by remove-demo and cleanup): stage 20 / 40, mode 0 sync / 1 async,
+            /// optional filtering attributes and configurations (the secure one in its own table).
+            /// </summary>
+            public void AddStep(string typeName, string messageName, string entity, int stage, int mode, string filtering, string unsecure, string secure)
+            {
+                var name = $"{StepPrefix}{typeName.Split('.').Last()} {messageName} {entity}";
+                foreach (var old in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", name)).Entities) _service.Delete("sdkmessageprocessingstep", old.Id);
+
+                var pluginType = _service.RetrieveMultiple(Query("plugintype", "typename", typeName)).Entities.FirstOrDefault()
+                                 ?? throw new InvalidOperationException($"{typeName} is not registered.");
+                var message = _service.RetrieveMultiple(Query("sdkmessage", "name", messageName)).Entities.Single();
+                var step = new Entity("sdkmessageprocessingstep")
+                {
+                    ["name"] = name,
+                    ["eventhandler"] = pluginType.ToEntityReference(),
+                    ["sdkmessageid"] = message.ToEntityReference(),
+                    ["stage"] = new OptionSetValue(stage),
+                    ["mode"] = new OptionSetValue(mode),
+                    ["rank"] = 1,
+                    ["supporteddeployment"] = new OptionSetValue(0),
+                    ["asyncautodelete"] = mode == 1
+                };
+                if (entity != "none")
+                {
+                    var filter = new QueryExpression("sdkmessagefilter") { ColumnSet = new ColumnSet(false) };
+                    filter.Criteria.AddCondition("sdkmessageid", ConditionOperator.Equal, message.Id);
+                    filter.Criteria.AddCondition("primaryobjecttypecode", ConditionOperator.Equal, entity);
+                    step["sdkmessagefilterid"] = _service.RetrieveMultiple(filter).Entities.Single().ToEntityReference();
+                }
+                if (!string.IsNullOrEmpty(filtering) && filtering != "-") step["filteringattributes"] = filtering;
+                if (!string.IsNullOrEmpty(unsecure) && unsecure != "-") step["configuration"] = unsecure;
+                if (!string.IsNullOrEmpty(secure) && secure != "-")
+                {
+                    var secureId = _service.Create(new Entity("sdkmessageprocessingstepsecureconfig") { ["secureconfig"] = secure });
+                    step["sdkmessageprocessingstepsecureconfigid"] = new EntityReference("sdkmessageprocessingstepsecureconfig", secureId);
+                }
+                Console.WriteLine($"Step \"{name}\": {_service.Create(step)}");
+            }
+
+            /// <summary>Deletes the sample assemblies and plugin packages (their "LPD POC:" steps first).</summary>
+            public void RemoveSamples()
+            {
+                foreach (var step in _service.RetrieveMultiple(Query("sdkmessageprocessingstep", "name", StepPrefix + "%", ConditionOperator.Like)).Entities)
+                {
+                    _service.Delete("sdkmessageprocessingstep", step.Id);
+                }
+                foreach (var assemblyName in new[] { "DevToolkitPlugin", "LPD.PluginSamples", "MergedPlugin" }) RemoveAssembly(assemblyName);
+                foreach (var id in new[] { "PacTemplatePlugin", "PackagePlugin" })
+                {
+                    foreach (var package in _service.RetrieveMultiple(Query("pluginpackage", "uniquename", Prefix + "_" + id)).Entities)
+                    {
+                        _service.Delete("pluginpackage", package.Id);
+                        Console.WriteLine("Deleted plugin package " + Prefix + "_" + id);
+                    }
+                }
+            }
+
+            /// <summary>Deletes a registered assembly and its plugin types (their steps must be deleted first).</summary>
+            public void RemoveAssembly(string assemblyName)
+            {
+                foreach (var assembly in _service.RetrieveMultiple(Query("pluginassembly", "name", assemblyName)).Entities)
+                {
+                    foreach (var type in _service.RetrieveMultiple(Query("plugintype", "pluginassemblyid", assembly.Id)).Entities) _service.Delete("plugintype", type.Id);
+                    _service.Delete("pluginassembly", assembly.Id);
+                    Console.WriteLine("Deleted assembly " + assemblyName);
+                }
+            }
+
             private string DefaultPublisherPrefix()
             {
                 var solution = _service.RetrieveMultiple(Query("solution", "uniquename", "Default", columns: "publisherid")).Entities.Single();
@@ -1052,7 +1334,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
             private static QueryExpression Query(string entity, string attribute, object value,
                 ConditionOperator op = ConditionOperator.Equal, string columns = null)
             {
-                var query = new QueryExpression(entity) { ColumnSet = columns == null ? new ColumnSet(false) : new ColumnSet(columns) };
+                var query = new QueryExpression(entity) { ColumnSet = columns == null ? new ColumnSet(false) : new ColumnSet(columns.Split(',')) };
                 query.Criteria.AddCondition(attribute, op, value);
                 return query;
             }
