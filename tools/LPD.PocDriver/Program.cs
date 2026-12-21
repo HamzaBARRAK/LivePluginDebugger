@@ -78,6 +78,8 @@ namespace LPD.PocDriver
                 Revenue of the test account (starts ""LPD Discount"")
   run-discount-workflow
                 Runs ""LPD Discount"" on demand on the test account
+  activate-discount-workflow
+                Activates the ""LPD Discount"" definition
   remove-discount-workflow
                 Deletes the ""LPD Discount"" workflow
   dump-workflows <text> <folder>
@@ -143,6 +145,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "remove-discount-workflow": driver.RemoveDiscountWorkflow(); break;
                     case "update-revenue" when args.Length == 3: driver.UpdateRevenue(decimal.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "run-discount-workflow": driver.RunDiscountWorkflow(); break;
+                    case "activate-discount-workflow": driver.ActivateDiscountWorkflow(); break;
                     case "discount-workflow-on-demand" when args.Length == 3: driver.SetDiscountWorkflowOnDemand(bool.Parse(args[2])); break;
                     case "discount-workflow-trigger" when args.Length == 3: driver.SetDiscountWorkflowTrigger(args[2]); break;
                     case "dump-workflows" when args.Length == 4: driver.DumpWorkflows(args[2], args[3]); break;
@@ -396,6 +399,18 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 Console.WriteLine($"  after update (draft): on demand {saved.GetAttributeValue<bool>("ondemand")}");
                 if (active) _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(1), Status = new OptionSetValue(2) });
                 Console.WriteLine($"\"{DiscountWorkflowName}\" on demand: {onDemand}" + (active ? " (activated again)" : ""));
+            }
+
+            /// <summary>Activates the "LPD Discount" definition (made in the designer).</summary>
+            public void ActivateDiscountWorkflow()
+            {
+                var workflow = _service.RetrieveMultiple(Query("workflow", "name", DiscountWorkflowName, columns: "type,statecode")).Entities
+                    .First(w => w.GetAttributeValue<OptionSetValue>("type")?.Value == 1);
+                if (workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value != 1)
+                {
+                    _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(1), Status = new OptionSetValue(2) });
+                }
+                Console.WriteLine($"\"{DiscountWorkflowName}\" activated");
             }
 
             /// <summary>Changes the revenue of the test account: starts "LPD Discount" (triggered on revenue).</summary>
