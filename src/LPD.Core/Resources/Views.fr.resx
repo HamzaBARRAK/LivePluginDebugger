@@ -224,4 +224,24 @@
   <data name="Local_Origin_Manual" xml:space="preserve"><value>Saisie</value></data>
   <data name="Local_Origin_NotSet" xml:space="preserve"><value>Non renseigné</value></data>
   <data name="Local_Origin_Default" xml:space="preserve"><value>Valeur par défaut</value></data>
+  <data name="Local_ApiTargetRequired" xml:space="preserve"><value>Cette Custom API est liée à {0} : indiquez l'enregistrement.</value></data>
+  <data name="Local_ApiNoSteps" xml:space="preserve"><value>{0} n'autorise aucun step d'un autre code (AllowedCustomProcessingStepType = None) : ses requêtes ne peuvent pas être capturées, saisissez les paramètres.</value></data>
+  <data name="Local_RealOutputs" xml:space="preserve"><value>Sorties du vrai plugin principal (déjà exécuté dans Dataverse) : {0}.</value></data>
+  <data name="Local_RunInAddition" xml:space="preserve"><value>Exécution locale en plus de la réelle : le plugin principal s'est déjà exécuté dans Dataverse et l'appelant a reçu son résultat.</value></data>
+  <data name="Local_OutputMissing" xml:space="preserve"><value>La sortie {0} déclarée par la Custom API n'a pas été renseignée.</value></data>
+  <data name="Local_OutputWrongType" xml:space="preserve"><value>La sortie {0} est de type {1}, la Custom API déclare {2}.</value></data>
+  <data name="Local_OutputUndeclared" xml:space="preserve"><value>La sortie {0} n'est pas déclarée par la Custom API : Dataverse la refuserait.</value></data>
+  <data name="Local_Col_Parameter" xml:space="preserve"><value>Paramètre</value></data>
+  <data name="Local_Col_Required" xml:space="preserve"><value>Obligatoire</value></data>
+  <data name="Local_CustomApi" xml:space="preserve"><value>Custom API</value></data>
+  <data name="Local_ApiTarget" xml:space="preserve"><value>Enregistrement (API liée)</value></data>
+  <data name="Local_Tab_CustomApi" xml:space="preserve"><value>Custom API</value></data>
+  <data name="Local_ApiHelp" xml:space="preserve"><value>Exécute le plugin principal d'une Custom API (stage 30) de la DLL chargée dans l'hôte local. « Exécuter » : saisissez les paramètres de la requête, les sorties sont affichées et comparées à la définition. « Capturer le déclencheur » : un step temporaire sur le message de la Custom API transmet chaque vraie requête au plugin local. Dans les deux cas, le vrai plugin principal s'exécute aussi dans Dataverse : l'exécution locale s'ajoute, elle ne le remplace jamais.</value></data>
+  <data name="Local_NoCustomApi" xml:space="preserve"><value>Aucune Custom API de cet environnement n'a une classe de cette DLL comme plugin principal.</value></data>
+  <data name="Local_ApiCaptureSync" xml:space="preserve"><value>Capture : step synchrone PreOperation (AllowedCustomProcessingStepType = SyncAndAsync) ; Dataverse reçoit sa réponse immédiatement.</value></data>
+  <data name="Local_ApiCaptureAsync" xml:space="preserve"><value>Capture : step asynchrone PostOperation (AllowedCustomProcessingStepType = AsyncOnly) ; les vraies sorties sont listées avec les sorties locales.</value></data>
+  <data name="Local_ApiCaptureNone" xml:space="preserve"><value>Pas de capture : AllowedCustomProcessingStepType = None interdit les steps d'un autre code. Saisissez les paramètres.</value></data>
+  <data name="Local_ApiInfo" xml:space="preserve"><value>Plugin principal : {0} · liaison : {1} · steps autorisés : {2} · sorties : {3}</value></data>
+  <data name="Local_ApiGlobal" xml:space="preserve"><value>globale</value></data>
+  <data name="Local_ApiNotTypable" xml:space="preserve"><value>(capture uniquement)</value></data>
 </root>

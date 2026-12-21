@@ -224,4 +224,24 @@
   <data name="Local_Origin_Manual" xml:space="preserve"><value>Typed</value></data>
   <data name="Local_Origin_NotSet" xml:space="preserve"><value>Not set</value></data>
   <data name="Local_Origin_Default" xml:space="preserve"><value>Default value</value></data>
+  <data name="Local_ApiTargetRequired" xml:space="preserve"><value>This Custom API is bound to {0}: type the record.</value></data>
+  <data name="Local_ApiNoSteps" xml:space="preserve"><value>{0} allows no step from other code (AllowedCustomProcessingStepType = None): its requests cannot be captured, type the parameters.</value></data>
+  <data name="Local_RealOutputs" xml:space="preserve"><value>Outputs of the real main plugin (already run in Dataverse): {0}.</value></data>
+  <data name="Local_RunInAddition" xml:space="preserve"><value>Local execution in addition to the real one: the main plugin already ran in Dataverse and the caller received its result.</value></data>
+  <data name="Local_OutputMissing" xml:space="preserve"><value>Output {0} declared by the Custom API was not set.</value></data>
+  <data name="Local_OutputWrongType" xml:space="preserve"><value>Output {0} is a {1}, the Custom API declares a {2}.</value></data>
+  <data name="Local_OutputUndeclared" xml:space="preserve"><value>Output {0} is not declared by the Custom API: Dataverse would reject it.</value></data>
+  <data name="Local_Col_Parameter" xml:space="preserve"><value>Parameter</value></data>
+  <data name="Local_Col_Required" xml:space="preserve"><value>Required</value></data>
+  <data name="Local_CustomApi" xml:space="preserve"><value>Custom API</value></data>
+  <data name="Local_ApiTarget" xml:space="preserve"><value>Record (bound API)</value></data>
+  <data name="Local_Tab_CustomApi" xml:space="preserve"><value>Custom API</value></data>
+  <data name="Local_ApiHelp" xml:space="preserve"><value>Runs the main plugin of a Custom API (stage 30) of the loaded DLL in the local host. "Run now": type the request parameters, the outputs are shown and checked against the definition. "Capture the trigger": a temporary step on the Custom API's message hands each real request to the local plugin. In both cases the real main plugin also runs in Dataverse: the local execution comes in addition, never instead.</value></data>
+  <data name="Local_NoCustomApi" xml:space="preserve"><value>No Custom API of this environment has a class of this DLL as main plugin.</value></data>
+  <data name="Local_ApiCaptureSync" xml:space="preserve"><value>Capture: synchronous PreOperation step (AllowedCustomProcessingStepType = SyncAndAsync); Dataverse gets its answer at once.</value></data>
+  <data name="Local_ApiCaptureAsync" xml:space="preserve"><value>Capture: asynchronous PostOperation step (AllowedCustomProcessingStepType = AsyncOnly); the real outputs are listed with the local ones.</value></data>
+  <data name="Local_ApiCaptureNone" xml:space="preserve"><value>No capture: AllowedCustomProcessingStepType = None forbids steps from other code. Type the parameters.</value></data>
+  <data name="Local_ApiInfo" xml:space="preserve"><value>Main plugin: {0} · binding: {1} · steps allowed: {2} · outputs: {3}</value></data>
+  <data name="Local_ApiGlobal" xml:space="preserve"><value>global</value></data>
+  <data name="Local_ApiNotTypable" xml:space="preserve"><value>(capture only)</value></data>
 </root>

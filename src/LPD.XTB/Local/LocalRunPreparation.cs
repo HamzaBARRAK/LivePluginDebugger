@@ -23,6 +23,9 @@ namespace LPD.XTB.Local
         public bool Capture { get; set; }
 
         public List<StepDefinition> CaptureSteps { get; set; } = new List<StepDefinition>();
+
+        /// <summary>Faithful: synchronous capture step (Custom API allowing synchronous steps); otherwise asynchronous.</summary>
+        public FidelityMode CaptureFidelity { get; set; } = FidelityMode.Comfortable;
     }
 
     /// <summary>Preparation of a workflow activity run: for the chosen record, or for a captured one.</summary>

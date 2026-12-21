@@ -382,6 +382,14 @@ namespace LPD.XTB.Session
         private static ServiceCallResult Response(OrganizationResponse response) =>
             new ServiceCallResult { ResponseXml = XrmSerializer.SerializeResponse(response) };
 
+        /// <summary>Warnings found after the run (Custom API outputs): added, saved, shown.</summary>
+        public void AddWarnings(ExecutionRecord record, IEnumerable<string> warnings)
+        {
+            lock (record.Warnings) record.Warnings.AddRange(warnings);
+            TrySave(record);
+            ExecutionUpdated?.Invoke(record);
+        }
+
         /// <summary>An execution that could not even start (local capture with invalid inputs): failed, saved, shown.</summary>
         public void Fail(ExecutionRecord record, string message)
         {

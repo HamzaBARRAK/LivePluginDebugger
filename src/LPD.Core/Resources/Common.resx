@@ -20,4 +20,6 @@
   <data name="Enum_UiLanguage_Auto" xml:space="preserve"><value>Auto (Windows language)</value></data>
   <data name="Enum_UiLanguage_English" xml:space="preserve"><value>English</value></data>
   <data name="Enum_UiLanguage_French" xml:space="preserve"><value>Français</value></data>
+  <data name="Common_Yes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Common_No" xml:space="preserve"><value>No</value></data>
 </root>

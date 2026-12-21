@@ -46,6 +46,9 @@ namespace LPD.Core.Model
         // Custom API
         [DataMember] public string CustomApiName { get; set; }
 
+        /// <summary>Response properties of the Custom API definition: the outputs of the run are checked against them.</summary>
+        [DataMember] public List<LocalRunOutput> ExpectedOutputs { get; set; } = new List<LocalRunOutput>();
+
         /// <summary>Arguments typed or overridden by the user, applied again to each captured record (not saved).</summary>
         [IgnoreDataMember] public Dictionary<string, string> ManualValues { get; set; } = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -65,6 +68,17 @@ namespace LPD.Core.Model
         private void OnDeserialized(StreamingContext context)
         {
             if (ManualValues == null) ManualValues = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (ExpectedOutputs == null) ExpectedOutputs = new List<LocalRunOutput>();
         }
+    }
+
+    /// <summary>Output declared by a Custom API (response property): name and type of the value.</summary>
+    [DataContract]
+    public sealed class LocalRunOutput
+    {
+        [DataMember] public string Name { get; set; }
+
+        /// <summary>Full name of the expected value type (System.String, Microsoft.Xrm.Sdk.EntityReference…).</summary>
+        [DataMember] public string TypeName { get; set; }
     }
 }

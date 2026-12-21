@@ -1357,13 +1357,29 @@ namespace LPD.XTB
         private Task RunLocal(ExecutionRecord record)
         {
             if (record.Local.Kind == LocalRunKind.WorkflowActivity) return _engine.RunActivityAsync(record);
-            return _engine.RunAsync(record, new StepDefinition { Id = record.StepId, Name = record.StepName, PluginTypeName = record.Local.TypeName });
+            return _engine.RunAsync(record, new StepDefinition { Id = record.StepId, Name = record.StepName, PluginTypeName = record.Local.TypeName })
+                .ContinueWith(_ => CheckCustomApiOutputs(record), TaskScheduler.Default);
+        }
+
+        /// <summary>Outputs of a Custom API main plugin compared with the response properties of its definition.</summary>
+        private void CheckCustomApiOutputs(ExecutionRecord record)
+        {
+            if (record.Status != ExecutionStatus.Success || string.IsNullOrEmpty(record.ContextAfterJson)) return;
+            try
+            {
+                var problems = CustomApiPreparation.CheckOutputs(record.Local, ContextSerializer.Deserialize(record.ContextAfterJson));
+                if (problems.Count > 0) _engine.AddWarnings(record, problems);
+            }
+            catch (Exception ex)
+            {
+                LogWarning("Custom API outputs not checked: " + ex.Message);
+            }
         }
 
         private void StartLocalCapture(LocalRunChoice choice)
         {
             if (!AcknowledgeDataWarning()) return;
-            BeginSession(choice.CaptureSteps.Select(s => new SelectedStep { Step = s, Fidelity = FidelityMode.Comfortable }).ToList());
+            BeginSession(choice.CaptureSteps.Select(s => new SelectedStep { Step = s, Fidelity = choice.CaptureFidelity }).ToList());
         }
 
         /// <summary>

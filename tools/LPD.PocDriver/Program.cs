@@ -48,6 +48,8 @@ namespace LPD.PocDriver
   register-demo <dll>
                 Fresh environment: registers LPD.DemoPlugins and the ""LPD POC: Update account"" step
   remove-demo   Deletes the ""LPD POC:"" steps and the LPD.DemoPlugins assembly
+  custom-apis <class | *>
+                Custom APIs whose main plugin is the class (read only)
   workflows-using <class>
                 Classic workflows whose XAML names a custom activity class (read only)
   discover-steps <class>
@@ -104,6 +106,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "check-privileges" when args.Length == 3: driver.CheckPrivileges(args[2]); break;
                     case "register-demo" when args.Length == 3: driver.RegisterDemo(args[2]); break;
                     case "remove-demo": driver.RemoveDemo(); break;
+                    case "custom-apis" when args.Length == 3: driver.CustomApisFor(args[2]); break;
                     case "workflows-using" when args.Length == 3: driver.WorkflowsUsing(args[2]); break;
                     case "discover-steps" when args.Length == 3: driver.DiscoverSteps(args[2]); break;
                     case "app-user" when args.Length == 4: driver.AppUser(Guid.Parse(args[2]), args[3]); break;
@@ -313,6 +316,28 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     });
                 }
                 Console.WriteLine("Update account step: " + step);
+            }
+
+            /// <summary>Custom APIs whose main plugin is the class, with the columns the tool reads (read only).</summary>
+            public void CustomApisFor(string typeName)
+            {
+                var query = new QueryExpression("customapi")
+                {
+                    ColumnSet = new ColumnSet("uniquename", "bindingtype", "boundentitylogicalname", "allowedcustomprocessingsteptype", "isfunction", "sdkmessageid")
+                };
+                var type = query.AddLink("plugintype", "plugintypeid", "plugintypeid");
+                type.EntityAlias = "pt";
+                type.Columns = new ColumnSet("typename");
+                if (typeName != "*") type.LinkCriteria.AddCondition("typename", ConditionOperator.Equal, typeName);
+                var found = _service.RetrieveMultiple(query).Entities;
+                Console.WriteLine($"{found.Count} Custom API(s) for {typeName}");
+                foreach (var api in found.Take(10))
+                {
+                    var parameters = _service.RetrieveMultiple(Query("customapirequestparameter", "customapiid", api.Id)).Entities.Count;
+                    var outputs = _service.RetrieveMultiple(Query("customapiresponseproperty", "customapiid", api.Id)).Entities.Count;
+                    Console.WriteLine($"  {api.GetAttributeValue<string>("uniquename")} ({(api.GetAttributeValue<AliasedValue>("pt.typename")?.Value)}) " +
+                                      $"steps {api.GetAttributeValue<OptionSetValue>("allowedcustomprocessingsteptype")?.Value}, {parameters} in, {outputs} out");
+                }
             }
 
             /// <summary>Workflow definitions whose XAML names the class, with the tool's xaml filter (read only).</summary>
