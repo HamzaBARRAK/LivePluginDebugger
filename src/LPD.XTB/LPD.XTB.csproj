@@ -14,6 +14,10 @@
     <PackageReference Include="XrmToolBoxPackage" Version="$(XrmToolBoxVersion)" />
     <!-- XrmToolBox 1.2026.9 is compiled against this version (its nuspec declares 1.2025.7.63) -->
     <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" />
+    <!-- Workflow XAML reader and value evaluator: merged into LivePluginDebugger.dll (see MergeWorkflowCore), never
+         shipped as a separate DLL, so it cannot clash with the copy another XrmToolBox tool installs. -->
+    <PackageReference Include="HamzaBarrak.Xrm.Workflow.Core" Version="1.2026.12.21" />
+    <PackageReference Include="ILRepack" Version="2.0.48" PrivateAssets="all" IncludeAssets="none" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +37,19 @@
     <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.ServiceModel" />
   </ItemGroup>
+
+  <!--
+    Merges Xrm.Workflow.Core into the tool's DLL with its types made internal. The input is always the compiled
+    assembly in obj (never the merged one in bin), so an incremental build merges the same input again.
+  -->
+  <Target Name="MergeWorkflowCore" AfterTargets="CopyFilesToOutputDirectory">
+    <PropertyGroup>
+      <ILRepackExe>$(PkgILRepack)\tools\ILRepack.exe</ILRepackExe>
+      <MergeInput>@(IntermediateAssembly->'%(FullPath)')</MergeInput>
+      <MergeLib>$(OutDir.TrimEnd('\'))</MergeLib>
+    </PropertyGroup>
+    <Exec Command="&quot;$(ILRepackExe)&quot; /internalize /lib:&quot;$(MergeLib)&quot; /out:&quot;$(OutDir)$(AssemblyName).dll&quot; &quot;$(MergeInput)&quot; &quot;$(OutDir)Xrm.Workflow.Core.dll&quot;" StandardOutputImportance="low" />
+  </Target>
 
   <!--
     Layout expected by XrmToolBox (specification, section 22.1):
