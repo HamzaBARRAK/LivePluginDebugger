@@ -21,6 +21,12 @@
     <InternalsVisibleTo Include="LPD.Tests" />
   </ItemGroup>
 
+  <!-- Relay plugin: built first, embedded as a resource and registered in Dataverse from there (never shipped as a file) -->
+  <ItemGroup>
+    <ProjectReference Include="..\LPD.RelayPlugin\LPD.RelayPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <EmbeddedResource Include="..\LPD.RelayPlugin\bin\$(Configuration)\net462\LPD.RelayPlugin.dll" LogicalName="LPD.Core.Relay.LPD.RelayPlugin.dll" Visible="false" />
+  </ItemGroup>
+
   <!-- UI strings: English and French embedded in the assembly itself (no satellite assembly), read by Localization/Tr.cs -->
   <ItemGroup>
     <EmbeddedResource Update="Resources\*.resx" WithCulture="false" LogicalName="LPD.Core.Resources.%(Filename).resources" />

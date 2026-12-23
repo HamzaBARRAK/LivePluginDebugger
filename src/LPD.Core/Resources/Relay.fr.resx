@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Enum_TunnelKind_DataverseRelay" xml:space="preserve"><value>Relais Dataverse</value></data>
+  <data name="Settings_RelayPollSeconds" xml:space="preserve"><value>Relais : lecture toutes les (secondes)</value></data>
+  <data name="Settings_RelayPollSecondsDescription" xml:space="preserve"><value>Mode relais Dataverse : fréquence de lecture de la table du relais (1 seconde par défaut).</value></data>
+  <data name="Core_RelayRows" xml:space="preserve"><value>Messages du relais ({0})</value></data>
+  <data name="Detail_RelayDelay" xml:space="preserve"><value>Reçu par le relais Dataverse {0} s après l'opération.</value></data>
+  <data name="Feed_Badge_Relay" xml:space="preserve"><value>relais, {0} s</value></data>
+  <data name="Dialog_Cleanup_TypeRelaySolution" xml:space="preserve"><value>Solution de session du relais</value></data>
+  <data name="Dialog_Cleanup_TypeRelayRows" xml:space="preserve"><value>Messages du relais</value></data>
+  <data name="Dialog_Cleanup_TypeRelayInfrastructure" xml:space="preserve"><value>Infrastructure du relais</value></data>
+  <data name="Dialog_Cleanup_StatusShared" xml:space="preserve"><value>Partagée par les sessions relais</value></data>
+  <data name="Dialog_Cleanup_RemoveRelayInfrastructure" xml:space="preserve"><value>Supprimer l'infrastructure du relais de cet environnement : plugin relais, table hbtools_relaymessage avec ses lignes, solution hbtools_LpdRelayInfra (et l'éditeur si aucune autre solution ne l'utilise) ?
+
+Les sessions relais encore actives sur d'autres postes ne recevraient plus les exécutions. Elle est recréée, après confirmation, à la prochaine session relais.</value></data>
+  <data name="Relay_Checking" xml:space="preserve"><value>Vérification du relais Dataverse…</value></data>
+  <data name="Relay_CheckFailed" xml:space="preserve"><value>Le relais Dataverse n'a pas pu être vérifié : {0}</value></data>
+  <data name="Relay_Blocked" xml:space="preserve"><value>Le relais Dataverse ne peut pas être utilisé dans cet environnement : {0}
+
+Rien n'a été créé ni modifié.</value></data>
+  <data name="Relay_SuggestCleanup" xml:space="preserve"><value>Utilisez « Nettoyer l'environnement » pour supprimer l'infrastructure du relais, puis relancez une session relais : elle sera recréée après confirmation.</value></data>
+  <data name="Relay_PrefixTaken" xml:space="preserve"><value>le préfixe « {0} » appartient à un autre éditeur ({1})</value></data>
+  <data name="Relay_PublisherOtherPrefix" xml:space="preserve"><value>l'éditeur {0} utilise le préfixe « {1} » au lieu de « {2} »</value></data>
+  <data name="Relay_TableNotOurs" xml:space="preserve"><value>une table {0} existe mais n'a pas été créée par Live Plugin Debugger</value></data>
+  <data name="Relay_SchemaIncompatible" xml:space="preserve"><value>la table {0} est en version de schéma {1}, cette version de l'outil attend la {2}</value></data>
+  <data name="Relay_TableSettings" xml:space="preserve"><value>la table {0} doit appartenir à un utilisateur, sans audit ni suivi des modifications</value></data>
+  <data name="Relay_ColumnIncompatible" xml:space="preserve"><value>la colonne {0} de la table {1} a un autre type ou une taille plus petite</value></data>
+  <data name="Relay_ConfirmIntro" xml:space="preserve"><value>Relais Dataverse : les éléments suivants vont être créés dans {0}, une seule fois pour cet environnement, et réutilisés par les prochaines sessions relais :</value></data>
+  <data name="Relay_ConfirmPublisher" xml:space="preserve"><value>• éditeur {0} (préfixe {1})</value></data>
+  <data name="Relay_ConfirmSolution" xml:space="preserve"><value>• solution {0} ({1})</value></data>
+  <data name="Relay_ConfirmTable" xml:space="preserve"><value>• table {0} : propriété utilisateur, sans audit ni suivi des modifications ; ses lignes sont chiffrées pour la session qui les lit</value></data>
+  <data name="Relay_ConfirmColumns" xml:space="preserve"><value>• colonnes manquantes : {0}</value></data>
+  <data name="Relay_ConfirmPlugin" xml:space="preserve"><value>• plugin relais {0} (sandbox, aucune logique métier)</value></data>
+  <data name="Relay_ConfirmPluginUpdate" xml:space="preserve"><value>• nouvelle version du plugin relais {0}</value></data>
+  <data name="Relay_ConfirmOutro" xml:space="preserve"><value>La création d'une table prend environ une minute. « Nettoyer l'environnement » supprime tout.
+
+Continuer ?</value></data>
+  <data name="Relay_ConfirmSession" xml:space="preserve"><value>Relais Dataverse : les steps appellent le plugin relais et sont rangés dans une solution de session ; les messages chiffrés de la session sont supprimés dès leur lecture, et à la fin de la session.</value></data>
+  <data name="Relay_Installing" xml:space="preserve"><value>Installation du relais Dataverse…</value></data>
+  <data name="Relay_InstallFailed" xml:space="preserve"><value>Le relais Dataverse n'a pas pu être installé : {0}</value></data>
+  <data name="Relay_Installed" xml:space="preserve"><value>Relais Dataverse installé.</value></data>
+  <data name="Relay_CreatingPublisher" xml:space="preserve"><value>Création de l'éditeur {0}…</value></data>
+  <data name="Relay_CreatingSolution" xml:space="preserve"><value>Création de la solution {0}…</value></data>
+  <data name="Relay_CreatingTable" xml:space="preserve"><value>Création de la table du relais (environ une minute)…</value></data>
+  <data name="Relay_CreatingColumn" xml:space="preserve"><value>Création de la colonne {0}…</value></data>
+  <data name="Relay_RegisteringPlugin" xml:space="preserve"><value>Enregistrement du plugin relais…</value></data>
+  <data name="Relay_DeletingTable" xml:space="preserve"><value>Suppression de la table du relais (environ une minute)…</value></data>
+  <data name="Relay_SolutionDescription" xml:space="preserve"><value>Live Plugin Debugger : relais Dataverse (table et plugin). Supprimé par « Nettoyer l'environnement ».</value></data>
+  <data name="Relay_NotInstalled" xml:space="preserve"><value>Le relais Dataverse n'est pas installé dans cet environnement.</value></data>
+  <data name="Relay_CreatingSessionSolution" xml:space="preserve"><value>Création de la solution de session…</value></data>
+  <data name="Relay_SessionStarted" xml:space="preserve"><value>Session relais Dataverse démarrée (solution {0}).</value></data>
+  <data name="Relay_DeletingRows" xml:space="preserve"><value>Suppression des messages du relais de la session…</value></data>
+  <data name="Relay_StatusMode" xml:space="preserve"><value>Relais Dataverse</value></data>
+  <data name="Relay_NoteWaiting" xml:space="preserve"><value>relais Dataverse : en attente du service asynchrone de Dataverse, les exécutions arrivent quelques secondes après chaque opération</value></data>
+  <data name="Relay_NoteComfortable" xml:space="preserve"><value>le réglage fidèle n'est pas encore disponible en mode relais : les steps s'exécutent en asynchrone, en PostOperation</value></data>
+  <data name="Relay_ScopeNotUpdated" xml:space="preserve"><value>Le périmètre d'appels d'un step relais n'a pas pu être mis à jour : {0}</value></data>
+  <data name="Relay_ReadFailedLog" xml:space="preserve"><value>Table du relais non lue (tentative {0}) : {1}</value></data>
+  <data name="Relay_ReadFailed" xml:space="preserve"><value>La table du relais ne peut pas être lue : {0}. Les exécutions attendent dans Dataverse.</value></data>
+  <data name="Relay_ReadRecovered" xml:space="preserve"><value>La table du relais peut de nouveau être lue.</value></data>
+  <data name="Relay_TooLarge" xml:space="preserve"><value>Un contexte d'exécution de {0} Ko dépasse la limite du relais ({1} Mo) : il n'a pas été reçu. Utilisez le mode Tunnel pour cette opération.</value></data>
+  <data name="Relay_Unreadable" xml:space="preserve"><value>Un message du relais n'a pas pu être lu : {0}</value></data>
+</root>

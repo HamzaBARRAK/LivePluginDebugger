@@ -43,7 +43,7 @@ namespace LPD.RelayStudy
         {
             if (args.Length < 2)
             {
-                Console.WriteLine("LPD.RelayStudy <environment url> study | roundtrip <LPD.RelayStudy.Plugin.dll> <report.md> | cleanup | verify");
+                Console.WriteLine("LPD.RelayStudy <environment url> study | roundtrip <LPD.RelayStudy.Plugin.dll> <report.md> | relay-smoke <report.md> | cleanup | verify");
                 return 2;
             }
             try
@@ -85,6 +85,22 @@ namespace LPD.RelayStudy
                             Verify();
                             File.WriteAllText(args[3], string.Join(Environment.NewLine, Report) + Environment.NewLine);
                             Console.WriteLine("Report: " + args[3]);
+                        }
+                        break;
+                    case "relay-smoke":
+                        try
+                        {
+                            RelaySmoke();
+                        }
+                        catch (Exception ex)
+                        {
+                            Line("**Smoke test stopped:** " + Flat(ex.ToString()));
+                        }
+                        finally
+                        {
+                            RelaySmokeCleanup();
+                            File.WriteAllText(args[2], string.Join(Environment.NewLine, Report) + Environment.NewLine);
+                            Console.WriteLine("Report: " + args[2]);
                         }
                         break;
                     case "account-update-steps":

@@ -46,6 +46,9 @@ namespace LPD.Core.Model
         /// <summary>The received message exceeded 256 KB and was truncated by Dataverse.</summary>
         [DataMember] public bool Oversize { get; set; }
 
+        /// <summary>Received through the Dataverse relay: seconds between the operation and the arrival of its context.</summary>
+        [DataMember] public double? RelayDelaySeconds { get; set; }
+
         /// <summary>The Target and images were rebuilt by re-reading them.</summary>
         [DataMember] public bool Rebuilt { get; set; }
 

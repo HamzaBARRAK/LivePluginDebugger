@@ -14,6 +14,7 @@ using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Pipe;
 using LPD.Core.Registration;
+using LPD.Core.Relay;
 using LPD.Core.Serialization;
 using LPD.Core.Session;
 using LPD.Listener.Tunnels;
@@ -300,7 +301,7 @@ namespace LPD.XTB
                     : twins.All(t => t.Plan.Fidelity == FidelityMode.Faithful) ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityMixed");
                 _statusSession.Text = Tr.F("Control_StatusSessionActive", twins.Count, fidelity, _session.Scope.Describe());
                 _statusSession.ForeColor = Color.FromArgb(22, 120, 46);
-                _statusTunnel.Text = _session.PublicUrl?.ToString() ?? string.Empty;
+                _statusTunnel.Text = _session.IsRelay ? Tr.T("Relay_StatusMode") : _session.PublicUrl?.ToString() ?? string.Empty;
                 _statusTunnel.ToolTipText = Tr.T("Control_TunnelCopyTip");
             }
             else
@@ -980,8 +981,15 @@ namespace LPD.XTB
         }
 
         /// <summary>Confirmation, then twin steps (or capture steps of a local execution), tunnel and listener.</summary>
-        private void BeginSession(IList<SelectedStep> selected)
+        private void BeginSession(IList<SelectedStep> selected) => BeginSession(selected, false);
+
+        private void BeginSession(IList<SelectedStep> selected, bool relayChecked)
         {
+            if (_settings.TunnelType == TunnelKind.DataverseRelay && !relayChecked)
+            {
+                EnsureRelayInfrastructure(() => BeginSession(selected, true));
+                return;
+            }
             if (!ConfirmCreation(selected)) return;
 
             var service = Service;
@@ -1030,6 +1038,8 @@ namespace LPD.XTB
 
                     var notes = new List<string>();
                     if (session.HasSynchronousTwins) notes.Add(Tr.T("Control_NoteFaithfulWait"));
+                    if (session.IsRelay) notes.Add(Tr.T("Relay_NoteWaiting"));
+                    if (session.RelayForcedComfortable) notes.Add(Tr.T("Relay_NoteComfortable"));
                     if (session.Scope.Mode == CallerScopeMode.All && session.Twins.Any(t => !t.Plan.IsSynchronous))
                     {
                         notes.Add(Tr.T("Control_NoteSystemJobs"));
@@ -1042,12 +1052,88 @@ namespace LPD.XTB
             });
         }
 
+        /// <summary>
+        /// Dataverse relay: the infrastructure (publisher, solution, table, relay plugin) is checked before each session.
+        /// Ready: the session starts. Missing or incomplete: created or completed after the user's confirmation.
+        /// Something that is not ours in the way, or an incompatible table: nothing is touched, the reason is shown.
+        /// </summary>
+        private void EnsureRelayInfrastructure(Action next)
+        {
+            var service = Service;
+            WorkAsync(new WorkAsyncInfo
+            {
+                Message = Tr.T("Relay_Checking"),
+                Work = (worker, args) => args.Result = RelayInfrastructure.Evaluate(new RelayInfrastructure(service).ReadState()),
+                PostWorkCallBack = args =>
+                {
+                    if (args.Error != null)
+                    {
+                        MessageBox.Show(this, Tr.F("Relay_CheckFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+                    var plan = (RelayInfraPlan)args.Result;
+                    switch (plan.Status)
+                    {
+                        case RelayInfraStatus.Ready:
+                            next();
+                            return;
+                        case RelayInfraStatus.Blocked:
+                            MessageBox.Show(this, Tr.F("Relay_Blocked", plan.Reason) + (plan.SuggestCleanup ? "\n\n" + Tr.T("Relay_SuggestCleanup") : string.Empty),
+                                ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            return;
+                    }
+
+                    if (MessageBox.Show(this, DescribeRelayPlan(plan), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                            MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                    {
+                        return;
+                    }
+                    WorkAsync(new WorkAsyncInfo
+                    {
+                        Message = Tr.T("Relay_Installing"),
+                        Work = (worker, installArgs) =>
+                        {
+                            var missing = PrivilegeChecker.FindMissing(service, _environment.UserId, PrivilegeChecker.RelayInstallPrivileges);
+                            if (missing != null && missing.Count > 0) throw new MissingPrivilegesException(missing);
+                            new RelayInfrastructure(service).Apply(plan, text => worker.ReportProgress(0, text));
+                        },
+                        ProgressChanged = progressArgs => SetWorkingMessage(progressArgs.UserState as string),
+                        PostWorkCallBack = installArgs =>
+                        {
+                            if (installArgs.Error != null)
+                            {
+                                MessageBox.Show(this, Tr.F("Relay_InstallFailed", installArgs.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                return;
+                            }
+                            LogInfo(Tr.T("Relay_Installed"));
+                            next();
+                        }
+                    });
+                }
+            });
+        }
+
+        /// <summary>What will be created in the environment, before the user confirms.</summary>
+        private string DescribeRelayPlan(RelayInfraPlan plan)
+        {
+            var lines = new List<string> { Tr.F("Relay_ConfirmIntro", _environment.FriendlyName), "" };
+            if (plan.CreatePublisher) lines.Add(Tr.F("Relay_ConfirmPublisher", RelayContract.PublisherDisplayName, RelayContract.Prefix));
+            if (plan.CreateSolution) lines.Add(Tr.F("Relay_ConfirmSolution", RelayContract.InfraSolutionDisplayName, RelayContract.InfraSolution));
+            if (plan.CreateTable) lines.Add(Tr.F("Relay_ConfirmTable", RelayContract.Table));
+            else if (plan.MissingColumns.Count > 0) lines.Add(Tr.F("Relay_ConfirmColumns", string.Join(", ", plan.MissingColumns.Select(c => c.LogicalName))));
+            if (plan.RegisterAssembly) lines.Add(Tr.F("Relay_ConfirmPlugin", RelayContract.AssemblyName));
+            else if (plan.UpdateAssembly) lines.Add(Tr.F("Relay_ConfirmPluginUpdate", RelayContract.AssemblyName));
+            lines.Add("");
+            lines.Add(Tr.T("Relay_ConfirmOutro"));
+            return string.Join("\n", lines);
+        }
+
         /// <summary>Summary shown before anything is created (specification, sections 8.1 and 13.2).</summary>
         private bool ConfirmCreation(IList<SelectedStep> selected)
         {
             var images = selected.Sum(s =>
             {
-                var plan = TwinStepCalculator.Compute(s.Step, s.Fidelity);
+                var plan = TwinStepCalculator.Compute(s.Step, _settings.TunnelType == TunnelKind.DataverseRelay ? FidelityMode.Comfortable : s.Fidelity);
                 return s.Step.Images.Count(i => TwinStepCalculator.TwinImageType(i, plan).HasValue);
             });
 
@@ -1059,12 +1145,15 @@ namespace LPD.XTB
             };
             foreach (var s in selected)
             {
-                var plan = TwinStepCalculator.Compute(s.Step, s.Fidelity);
-                var fidelity = s.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
+                // Relay: asynchronous PostOperation for every step for now.
+                var relay = _settings.TunnelType == TunnelKind.DataverseRelay;
+                var plan = TwinStepCalculator.Compute(s.Step, relay ? FidelityMode.Comfortable : s.Fidelity);
+                var fidelity = !relay && s.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
                 lines.Add(Tr.F("Control_ConfirmStepLine", s.Step.Name, EnumText.Stage(plan.Stage), EnumText.Mode(plan.Mode), plan.Rank, fidelity));
             }
             lines.Add("");
             lines.Add(Tr.T("Control_ConfirmNamedRemoved"));
+            if (_settings.TunnelType == TunnelKind.DataverseRelay) lines.Add(Tr.T("Relay_ConfirmSession"));
 
             var production = _environment.IsProduction && _settings.ProductionWarning;
             if (production)
@@ -1105,7 +1194,8 @@ namespace LPD.XTB
         private void PreflightChecks(IOrganizationService service, BackgroundWorker worker)
         {
             worker.ReportProgress(0, Tr.T("Control_CheckingPrivileges"));
-            var missing = PrivilegeChecker.FindMissing(service, _environment.UserId);
+            var missing = PrivilegeChecker.FindMissing(service, _environment.UserId,
+                _settings.TunnelType == TunnelKind.DataverseRelay ? PrivilegeChecker.RelaySessionPrivileges : PrivilegeChecker.SessionPrivileges);
             if (missing != null && missing.Count > 0) throw new MissingPrivilegesException(missing);
 
             if (_settings.TunnelType != TunnelKind.DevTunnels) return;

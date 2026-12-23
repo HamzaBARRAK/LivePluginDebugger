@@ -12,7 +12,10 @@ namespace LPD.XTB
     public enum TunnelKind
     {
         DevTunnels = 0,
-        ManualUrl = 1
+        ManualUrl = 1,
+
+        /// <summary>No tunnel: a relay plugin writes the contexts into a Dataverse table read through the connection.</summary>
+        DataverseRelay = 2
     }
 
     public enum ReloadBehavior
@@ -51,6 +54,11 @@ namespace LPD.XTB
          TrDescription("Settings_ListenerPortDescription")]
         [DefaultValue(5055)]
         public int ListenerPort { get; set; } = 5055;
+
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_RelayPollSeconds"),
+         TrDescription("Settings_RelayPollSecondsDescription")]
+        [DefaultValue(1)]
+        public int RelayPollSeconds { get; set; } = 1;
 
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultFidelity"),
          TrDescription("Settings_DefaultFidelityDescription")]

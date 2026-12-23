@@ -24,12 +24,36 @@ namespace LPD.Core.Registration
         /// Missing privileges; empty list if everything is granted. Null if the check is not possible
         /// (insufficient read permissions, old on-premises version…): creation will then report what is missing.
         /// </summary>
-        public static List<string> FindMissing(IOrganizationService service, Guid userId)
+        /// <summary>Dataverse relay session: its steps and images, its own solution (no service endpoint).</summary>
+        public static readonly string[] RelaySessionPrivileges =
+        {
+            "prvCreateSdkMessageProcessingStep",
+            "prvDeleteSdkMessageProcessingStep",
+            "prvCreateSdkMessageProcessingStepImage",
+            "prvDeleteSdkMessageProcessingStepImage",
+            "prvCreateSolution",
+            "prvDeleteSolution"
+        };
+
+        /// <summary>Installation of the relay infrastructure: publisher, table and columns, plugin.</summary>
+        public static readonly string[] RelayInstallPrivileges =
+        {
+            "prvCreatePublisher",
+            "prvCreateEntity",
+            "prvCreateAttribute",
+            "prvCreatePluginAssembly",
+            "prvCreatePluginType",
+            "prvWritePluginAssembly"
+        };
+
+        public static List<string> FindMissing(IOrganizationService service, Guid userId) => FindMissing(service, userId, SessionPrivileges);
+
+        public static List<string> FindMissing(IOrganizationService service, Guid userId, string[] privileges)
         {
             try
             {
                 var query = new QueryExpression("privilege") { ColumnSet = new ColumnSet("name") };
-                query.Criteria.AddCondition("name", ConditionOperator.In, SessionPrivileges.Cast<object>().ToArray());
+                query.Criteria.AddCondition("name", ConditionOperator.In, privileges.Cast<object>().ToArray());
                 var byId = service.RetrieveMultiple(query).Entities.ToDictionary(e => e.Id, e => e.GetAttributeValue<string>("name"));
 
                 var response = (RetrieveUserPrivilegesResponse)service.Execute(new RetrieveUserPrivilegesRequest { UserId = userId });

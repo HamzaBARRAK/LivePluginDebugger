@@ -37,13 +37,17 @@ namespace LPD.Core.Session
         [DataMember(Name = "twinSteps")] public List<TwinStepEntry> TwinSteps { get; set; } = new List<TwinStepEntry>();
         [DataMember(Name = "status")] public string Status { get; set; }
 
+        /// <summary>Dataverse relay session: its rows in the relay table and its own solution are cleaned up too.</summary>
+        [DataMember(Name = "relay")] public bool IsRelay { get; set; }
+        [DataMember(Name = "relaySolutionId")] public Guid? RelaySolutionId { get; set; }
+
         /// <summary>XrmToolBox process that owns the session (PID and start time, to guard against PID reuse).</summary>
         [DataMember(Name = "processId")] public int ProcessId { get; set; }
         [DataMember(Name = "processStartTicks")] public long ProcessStartTicks { get; set; }
 
         [IgnoreDataMember] public string FilePath { get; set; }
 
-        public bool IsEmpty => !ServiceEndpointId.HasValue && TwinSteps.Count == 0;
+        public bool IsEmpty => !ServiceEndpointId.HasValue && TwinSteps.Count == 0 && !IsRelay;
 
         public void SetOwner(Process owner)
         {

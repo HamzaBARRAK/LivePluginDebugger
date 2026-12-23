@@ -35,6 +35,12 @@ namespace LPD.Core.Session
         public static string TwinStepName(string originalName) =>
             Truncate($"{Prefix} {originalName}", DataverseConstants.StepNameMaxLength);
 
+        /// <summary>Solution of a relay session (a unique name allows letters, digits and _ only).</summary>
+        public static string RelaySolutionName(SessionIdentity session) => Relay.RelayContract.SessionSolutionPrefix + session.SessionId.ToString("N");
+
+        public static string RelaySolutionDisplayName(SessionIdentity session) =>
+            $"{Relay.RelayContract.SessionSolutionDisplayPrefix}{session.Machine} {session.StartedAt.ToLocalTime():yyyy-MM-dd HH:mm}";
+
         public static string Description(SessionIdentity session, Guid? originalStepId = null)
         {
             var text = $"LPD {KeySession}={session.SessionId}; {KeyMachine}={session.Machine}; {KeyUser}={session.User}; " +

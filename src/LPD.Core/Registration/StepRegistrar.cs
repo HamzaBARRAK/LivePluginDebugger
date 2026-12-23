@@ -37,13 +37,21 @@ namespace LPD.Core.Registration
             _service.Create(endpoint);
         }
 
-        public void CreateTwinStep(Guid id, StepDefinition original, TwinStepPlan plan, Guid serviceEndpointId, string name, string description)
+        public void CreateTwinStep(Guid id, StepDefinition original, TwinStepPlan plan, Guid serviceEndpointId, string name, string description) =>
+            CreateTwinStep(id, original, plan, new EntityReference("serviceendpoint", serviceEndpointId), name, description);
+
+        /// <summary>
+        /// Twin step whose handler is a webhook or the relay plugin (with its unsecure configuration), optionally
+        /// created in a solution (relay sessions keep their steps in their own solution).
+        /// </summary>
+        public void CreateTwinStep(Guid id, StepDefinition original, TwinStepPlan plan, EntityReference handler, string name, string description,
+            string configuration = null, string solutionUniqueName = null)
         {
             var step = new Entity("sdkmessageprocessingstep", id)
             {
                 ["name"] = name,
                 ["description"] = description,
-                ["eventhandler"] = new EntityReference("serviceendpoint", serviceEndpointId),
+                ["eventhandler"] = handler,
                 ["sdkmessageid"] = new EntityReference("sdkmessage", original.MessageId),
                 ["stage"] = new OptionSetValue(plan.Stage),
                 ["mode"] = new OptionSetValue(plan.Mode),
@@ -66,9 +74,11 @@ namespace LPD.Core.Registration
                 step["impersonatinguserid"] = new EntityReference("systemuser", original.ImpersonatingUserId.Value);
             }
 
+            if (!string.IsNullOrEmpty(configuration)) step["configuration"] = configuration;
+
             try
             {
-                _service.Create(step);
+                CreateIn(step, solutionUniqueName);
             }
             catch (FaultException<OrganizationServiceFault> ex) when (plan.Rank == 0 && IsRankFault(ex))
             {
@@ -76,8 +86,20 @@ namespace LPD.Core.Registration
                 plan.Rank = 1;
                 plan.RankOrderNotGuaranteed = true;
                 step["rank"] = plan.Rank;
-                _service.Create(step);
+                CreateIn(step, solutionUniqueName);
             }
+        }
+
+        private void CreateIn(Entity entity, string solutionUniqueName)
+        {
+            if (string.IsNullOrEmpty(solutionUniqueName))
+            {
+                _service.Create(entity);
+                return;
+            }
+            var request = new Microsoft.Xrm.Sdk.Messages.CreateRequest { Target = entity };
+            request.Parameters["SolutionUniqueName"] = solutionUniqueName;
+            _service.Execute(request);
         }
 
         public void CreateImage(Guid id, Guid twinStepId, StepImageDefinition image, int imageType)

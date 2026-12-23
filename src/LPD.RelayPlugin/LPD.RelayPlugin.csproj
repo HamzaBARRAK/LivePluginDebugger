@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Relay plugin registered in Dataverse by the "Dataverse relay" mode (sandbox, .NET Framework 4.6.2). Embedded as a
+    resource in LPD.Core.dll and registered from there: it is never shipped as a separate file in XrmToolBox.
+    Its logic is shared with the tool as linked sources, so the tests run the same code.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net462</TargetFramework>
+    <RootNamespace>LPD.Relay</RootNamespace>
+    <AssemblyName>LPD.RelayPlugin</AssemblyName>
+    <SignAssembly>true</SignAssembly>
+    <AssemblyOriginatorKeyFile>LPD.RelayPlugin.snk</AssemblyOriginatorKeyFile>
+    <!-- Fixed: Dataverse refuses to update an assembly whose major or minor version changes. The tool compares
+         the content, not the version, to know whether the registered relay must be updated. -->
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="$(CrmSdkVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\LPD.Core\Relay\RelayContract.cs" Link="Shared\RelayContract.cs" />
+    <Compile Include="..\LPD.Core\Relay\RelayEnvelope.cs" Link="Shared\RelayEnvelope.cs" />
+    <Compile Include="..\LPD.Core\Relay\RelayStepConfiguration.cs" Link="Shared\RelayStepConfiguration.cs" />
+    <Compile Include="..\LPD.Core\Relay\RelayCapture.cs" Link="Shared\RelayCapture.cs" />
+    <Compile Include="..\LPD.Core\Serialization\ContextKnownTypes.cs" Link="Shared\ContextKnownTypes.cs" />
+  </ItemGroup>
+
+</Project>

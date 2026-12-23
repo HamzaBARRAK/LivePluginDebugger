@@ -247,6 +247,7 @@ namespace LPD.XTB.Views
                     : $"{r.ExceptionType}: {r.ExceptionMessage}");
             }
             if (r.StageSimulated) lines.Add(Tr.F("Detail_SimulatedStage", EnumText.Stage(r.TwinStage), EnumText.Mode(r.TwinMode), EnumText.Stage(r.OriginalStage), EnumText.Mode(r.OriginalMode)));
+            if (r.RelayDelaySeconds.HasValue) lines.Add(Tr.F("Detail_RelayDelay", r.RelayDelaySeconds.Value.ToString("0.0")));
             lines.AddRange(r.Warnings.Select(w => "⚠ " + w));
 
             _messages.Text = string.Join(Environment.NewLine, lines);

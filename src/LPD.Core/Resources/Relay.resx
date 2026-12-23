@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Enum_TunnelKind_DataverseRelay" xml:space="preserve"><value>Dataverse relay</value></data>
+  <data name="Settings_RelayPollSeconds" xml:space="preserve"><value>Relay: read every (seconds)</value></data>
+  <data name="Settings_RelayPollSecondsDescription" xml:space="preserve"><value>Dataverse relay mode: how often the tool reads the relay table (1 second by default).</value></data>
+  <data name="Core_RelayRows" xml:space="preserve"><value>Relay messages ({0})</value></data>
+  <data name="Detail_RelayDelay" xml:space="preserve"><value>Received through the Dataverse relay {0} s after the operation.</value></data>
+  <data name="Feed_Badge_Relay" xml:space="preserve"><value>relay, {0} s</value></data>
+  <data name="Dialog_Cleanup_TypeRelaySolution" xml:space="preserve"><value>Relay session solution</value></data>
+  <data name="Dialog_Cleanup_TypeRelayRows" xml:space="preserve"><value>Relay messages</value></data>
+  <data name="Dialog_Cleanup_TypeRelayInfrastructure" xml:space="preserve"><value>Relay infrastructure</value></data>
+  <data name="Dialog_Cleanup_StatusShared" xml:space="preserve"><value>Shared by the relay sessions</value></data>
+  <data name="Dialog_Cleanup_RemoveRelayInfrastructure" xml:space="preserve"><value>Remove the relay infrastructure from this environment: relay plugin, table hbtools_relaymessage with its rows, solution hbtools_LpdRelayInfra (and the publisher if no other solution uses it)?
+
+Relay sessions still running on other machines would stop receiving executions. It is created again, after confirmation, at the next relay session.</value></data>
+  <data name="Relay_Checking" xml:space="preserve"><value>Checking the Dataverse relay…</value></data>
+  <data name="Relay_CheckFailed" xml:space="preserve"><value>The Dataverse relay could not be checked: {0}</value></data>
+  <data name="Relay_Blocked" xml:space="preserve"><value>The Dataverse relay cannot be used in this environment: {0}
+
+Nothing was created or modified.</value></data>
+  <data name="Relay_SuggestCleanup" xml:space="preserve"><value>Use "Clean up the environment" to remove the relay infrastructure, then start a relay session again: it will be created again after confirmation.</value></data>
+  <data name="Relay_PrefixTaken" xml:space="preserve"><value>the prefix "{0}" belongs to another publisher ({1})</value></data>
+  <data name="Relay_PublisherOtherPrefix" xml:space="preserve"><value>the publisher {0} uses the prefix "{1}" instead of "{2}"</value></data>
+  <data name="Relay_TableNotOurs" xml:space="preserve"><value>a table {0} exists but was not created by Live Plugin Debugger</value></data>
+  <data name="Relay_SchemaIncompatible" xml:space="preserve"><value>the table {0} has schema version {1}, this version of the tool expects {2}</value></data>
+  <data name="Relay_TableSettings" xml:space="preserve"><value>the table {0} must be user-owned, without audit or change tracking</value></data>
+  <data name="Relay_ColumnIncompatible" xml:space="preserve"><value>the column {0} of the table {1} has another type or a smaller size</value></data>
+  <data name="Relay_ConfirmIntro" xml:space="preserve"><value>Dataverse relay: the following items will be created in {0}, once for this environment, and reused by the next relay sessions:</value></data>
+  <data name="Relay_ConfirmPublisher" xml:space="preserve"><value>• publisher {0} (prefix {1})</value></data>
+  <data name="Relay_ConfirmSolution" xml:space="preserve"><value>• solution {0} ({1})</value></data>
+  <data name="Relay_ConfirmTable" xml:space="preserve"><value>• table {0}: user-owned, without audit or change tracking; its rows are encrypted for the session that reads them</value></data>
+  <data name="Relay_ConfirmColumns" xml:space="preserve"><value>• missing columns: {0}</value></data>
+  <data name="Relay_ConfirmPlugin" xml:space="preserve"><value>• relay plugin {0} (sandbox, no business logic)</value></data>
+  <data name="Relay_ConfirmPluginUpdate" xml:space="preserve"><value>• newer version of the relay plugin {0}</value></data>
+  <data name="Relay_ConfirmOutro" xml:space="preserve"><value>Creating a table takes about a minute. "Clean up the environment" removes everything.
+
+Continue?</value></data>
+  <data name="Relay_ConfirmSession" xml:space="preserve"><value>Dataverse relay: the steps call the relay plugin and are kept in a session solution; the encrypted messages of the session are deleted as soon as they are read, and at the end of the session.</value></data>
+  <data name="Relay_Installing" xml:space="preserve"><value>Installing the Dataverse relay…</value></data>
+  <data name="Relay_InstallFailed" xml:space="preserve"><value>The Dataverse relay could not be installed: {0}</value></data>
+  <data name="Relay_Installed" xml:space="preserve"><value>Dataverse relay installed.</value></data>
+  <data name="Relay_CreatingPublisher" xml:space="preserve"><value>Creating the publisher {0}…</value></data>
+  <data name="Relay_CreatingSolution" xml:space="preserve"><value>Creating the solution {0}…</value></data>
+  <data name="Relay_CreatingTable" xml:space="preserve"><value>Creating the relay table (about a minute)…</value></data>
+  <data name="Relay_CreatingColumn" xml:space="preserve"><value>Creating the column {0}…</value></data>
+  <data name="Relay_RegisteringPlugin" xml:space="preserve"><value>Registering the relay plugin…</value></data>
+  <data name="Relay_DeletingTable" xml:space="preserve"><value>Deleting the relay table (about a minute)…</value></data>
+  <data name="Relay_SolutionDescription" xml:space="preserve"><value>Live Plugin Debugger: Dataverse relay (table and plugin). Removed by "Clean up the environment".</value></data>
+  <data name="Relay_NotInstalled" xml:space="preserve"><value>The Dataverse relay is not installed in this environment.</value></data>
+  <data name="Relay_CreatingSessionSolution" xml:space="preserve"><value>Creating the session solution…</value></data>
+  <data name="Relay_SessionStarted" xml:space="preserve"><value>Dataverse relay session started (solution {0}).</value></data>
+  <data name="Relay_DeletingRows" xml:space="preserve"><value>Deleting the session's relay messages…</value></data>
+  <data name="Relay_StatusMode" xml:space="preserve"><value>Dataverse relay</value></data>
+  <data name="Relay_NoteWaiting" xml:space="preserve"><value>Dataverse relay: waiting for the Dataverse asynchronous service, executions arrive a few seconds after each operation</value></data>
+  <data name="Relay_NoteComfortable" xml:space="preserve"><value>the faithful setting is not available in relay mode yet: the steps run asynchronously in PostOperation</value></data>
+  <data name="Relay_ScopeNotUpdated" xml:space="preserve"><value>The call scope of a relay step could not be updated: {0}</value></data>
+  <data name="Relay_ReadFailedLog" xml:space="preserve"><value>Relay table not read (attempt {0}): {1}</value></data>
+  <data name="Relay_ReadFailed" xml:space="preserve"><value>The relay table cannot be read: {0}. Executions are waiting in Dataverse.</value></data>
+  <data name="Relay_ReadRecovered" xml:space="preserve"><value>The relay table can be read again.</value></data>
+  <data name="Relay_TooLarge" xml:space="preserve"><value>An execution context of {0} KB is over the relay limit ({1} MB): it was not received. Use the Tunnel mode for this operation.</value></data>
+  <data name="Relay_Unreadable" xml:space="preserve"><value>A relay message could not be read: {0}</value></data>
+</root>

@@ -144,6 +144,7 @@ namespace LPD.XTB.Views
             var badges = new List<string>();
             if (record.StageSimulated) badges.Add(Tr.T("Feed_Badge_SimulatedStage"));
             if (record.Rebuilt) badges.Add(Tr.T("Feed_Badge_Rebuilt"));
+            if (record.RelayDelaySeconds.HasValue) badges.Add(Tr.F("Feed_Badge_Relay", record.RelayDelaySeconds.Value.ToString("0.0")));
             if (record.Warnings.Count > 0) badges.Add(Tr.F("Feed_Badge_Warnings", record.Warnings.Count));
             item.ToolTipText = badges.Count > 0 ? string.Join(" · ", badges) : null;
         }

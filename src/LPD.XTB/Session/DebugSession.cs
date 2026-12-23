@@ -10,6 +10,7 @@ using LPD.Core.Filtering;
 using LPD.Core.Localization;
 using LPD.Core.Model;
 using LPD.Core.Registration;
+using LPD.Core.Relay;
 using LPD.Core.Serialization;
 using LPD.Core.Session;
 using LPD.Listener;
@@ -49,7 +50,7 @@ namespace LPD.XTB.Session
     /// Listen mode session (specification, sections 4 and 8): tunnel, listener, webhook and twin steps
     /// created on start and deleted on stop; each execution received is filtered, then run locally.
     /// </summary>
-    internal sealed class DebugSession : IDisposable
+    internal sealed partial class DebugSession : IDisposable
     {
         private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(25);
         private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
@@ -76,6 +77,10 @@ namespace LPD.XTB.Session
         private volatile bool _accepting;
         private int _ignored;
         private int _reconnecting;
+        private RelaySessionKey _relayKey;
+        private RelayMailbox _mailbox;
+        private CancellationTokenSource _relayLoop;
+        private EntityReference _relayPluginType;
 
         public DebugSession(IOrganizationService service, EnvironmentInfo environment, ToolSettings settings,
             ExecutionEngine engine, SessionRegistry registry, CallerScope scope)
@@ -85,6 +90,7 @@ namespace LPD.XTB.Session
             _environment = environment;
             _settings = settings;
             _simulateStage = settings.SimulateStage;
+            IsRelay = settings.TunnelType == TunnelKind.DataverseRelay;
             _engine = engine;
             _registry = registry;
             _scope = scope;
@@ -141,12 +147,25 @@ namespace LPD.XTB.Session
         internal static bool CreatesSystemJobsForAllCalls(CallerScope scope, IEnumerable<TwinStepPlan> plans) =>
             scope?.Mode == CallerScopeMode.All && plans.Any(p => p != null && !p.IsSynchronous);
 
-        /// <summary>Can be changed at any time, without restarting the session or recreating the twin steps.</summary>
+        /// <summary>
+        /// Can be changed at any time, without restarting the session or recreating the twin steps. In relay mode the
+        /// relay plugin applies the scope itself: the configuration of the relay steps is updated in the background.
+        /// </summary>
         public CallerScope Scope
         {
             get => _scope;
-            set => _scope = value ?? throw new ArgumentNullException(nameof(value));
+            set
+            {
+                _scope = value ?? throw new ArgumentNullException(nameof(value));
+                if (IsRelay && IsActive) Task.Run(() => UpdateRelayScope());
+            }
         }
+
+        /// <summary>Dataverse relay session (no tunnel, no listener): fixed when the session is created.</summary>
+        public bool IsRelay { get; }
+
+        /// <summary>Relay session asked for the faithful setting: its steps run asynchronously for now.</summary>
+        public bool RelayForcedComfortable { get; private set; }
 
         public event Action<ExecutionRecord> ExecutionReceived;
 
@@ -165,6 +184,12 @@ namespace LPD.XTB.Session
         public void Start(IList<SelectedStep> steps, Action<string> progress, CancellationToken cancellationToken)
         {
             if (steps == null || steps.Count == 0) throw new InvalidOperationException(Tr.T("Session_SelectStep"));
+
+            if (IsRelay)
+            {
+                StartRelay(steps, progress, cancellationToken);
+                return;
+            }
 
             try
             {
@@ -264,15 +289,17 @@ namespace LPD.XTB.Session
             }
         }
 
-        /// <summary>Stop: images, twin steps, service endpoint, then tunnel and listener.</summary>
+        /// <summary>Stop: images, twin steps, service endpoint, then tunnel and listener (relay: rows and session solution).</summary>
         public List<DeletedArtifact> Stop(Action<string> progress)
         {
             IsActive = false;
             StopHealthMonitor();
+            StopRelayPolling();
             _entry.Status = SessionStatus.Stopping;
             TrySaveEntry();
 
             var results = new StepRegistrar(_service).DeleteSessionArtifacts(_entry, progress);
+            results.AddRange(DeleteRelayArtifacts(progress));
 
             progress?.Invoke(Tr.T("Session_ClosingTunnel"));
             CloseTransport();
@@ -459,18 +486,30 @@ namespace LPD.XTB.Session
                 return HttpResponseData.Ok();
             }
 
+            await ProcessAsync(context, request.BodyText, request.Headers, null).ConfigureAwait(false);
+
+            // Local InvalidPluginExecutionException: not returned to Dataverse, the real plugin takes care of that.
+            return HttpResponseData.Ok();
+        }
+
+        /// <summary>
+        /// A context received from Dataverse (webhook or relay): execution record, then local run. Returns once the
+        /// run is done for a synchronous twin that waits for it, at once otherwise.
+        /// </summary>
+        private async Task ProcessAsync(RemoteExecutionContext context, string receivedText, IDictionary<string, string> headers, double? relayDelaySeconds)
+        {
             var twin = FindTwin(context);
             if (twin == null)
             {
                 Log?.Invoke(Tr.F("Session_UnknownStep", context.MessageName, context.PrimaryEntityName));
-                return HttpResponseData.Ok();
+                return;
             }
 
             // Out of scope: immediate 200, with no execution and no capture.
             if (!_scope.IsInScope(context))
             {
                 IgnoredCountChanged?.Invoke(Interlocked.Increment(ref _ignored));
-                return HttpResponseData.Ok();
+                return;
             }
 
             var record = new ExecutionRecord
@@ -487,10 +526,11 @@ namespace LPD.XTB.Session
                 InitiatingUserName = UserName(context.InitiatingUserId),
                 CorrelationId = context.CorrelationId,
                 Depth = context.Depth,
-                ReceivedContextJson = request.BodyText
+                ReceivedContextJson = receivedText,
+                RelayDelaySeconds = relayDelaySeconds
             };
 
-            foreach (var header in request.Headers)
+            foreach (var header in headers ?? new Dictionary<string, string>())
             {
                 // The session key must never appear in a capture.
                 if (string.Equals(header.Key, DataverseConstants.KeyHeaderName, StringComparison.OrdinalIgnoreCase)) continue;
@@ -508,7 +548,7 @@ namespace LPD.XTB.Session
                 _engine.TrySave(record);
                 ExecutionReceived?.Invoke(record);
                 LocalCaptureReceived?.Invoke(record, context);
-                return HttpResponseData.Ok();
+                return;
             }
 
             if (twin.Plan.RankOrderNotGuaranteed)
@@ -530,7 +570,7 @@ namespace LPD.XTB.Session
             ExecutionReceived?.Invoke(record);
 
             var run = _engine.RunAsync(record, twin.Original);
-            if (!waitForRun) return HttpResponseData.Ok();
+            if (!waitForRun) return;
 
             await run.ConfigureAwait(false);
             if (DateTime.UtcNow > record.SyncDeadlineUtc)
@@ -539,9 +579,6 @@ namespace LPD.XTB.Session
                 _engine.TrySave(record);
             }
             record.SyncDeadlineUtc = null;
-
-            // Local InvalidPluginExecutionException: not returned to Dataverse, the real plugin takes care of that.
-            return HttpResponseData.Ok();
         }
 
         private ActiveTwin FindTwin(RemoteExecutionContext context)
@@ -638,9 +675,11 @@ namespace LPD.XTB.Session
         private void Rollback()
         {
             _accepting = false;
+            StopRelayPolling();
             try
             {
                 var results = new StepRegistrar(_service).DeleteSessionArtifacts(_entry);
+                results.AddRange(DeleteRelayArtifacts(null));
                 if (results.All(r => r.Outcome != DeleteOutcome.Failed)) _registry.Remove(_entry.SessionId);
             }
             catch (Exception ex)
@@ -687,6 +726,8 @@ namespace LPD.XTB.Session
         public void Dispose()
         {
             CloseTransport();
+            StopRelayPolling();
+            _relayKey?.Dispose();
         }
     }
 }

@@ -163,14 +163,16 @@ namespace LPD.XTB.Views
                 // Session running here or in another XrmToolBox instance on this machine: never deleted from here.
                 var current = activeSessionId.HasValue && artifact.SessionId == activeSessionId;
                 var active = artifact.SessionId.HasValue && runningSessionIds.Contains(artifact.SessionId.Value);
-                var status = current ? Tr.T("Dialog_Cleanup_StatusCurrent")
+                var infrastructure = artifact.LogicalName == OrphanFinder.RelayInfrastructure;
+                var status = infrastructure ? Tr.T("Dialog_Cleanup_StatusShared")
+                    : current ? Tr.T("Dialog_Cleanup_StatusCurrent")
                     : active ? Tr.T("Dialog_Cleanup_StatusRunningElsewhere")
                     : artifact.IsProbablyOrphan(now) ? Tr.T("Dialog_Cleanup_StatusOrphan")
                     : artifact.IsFromThisMachine(machine) ? Tr.T("Dialog_Cleanup_StatusThisMachine") : Tr.T("Dialog_Cleanup_StatusOther");
 
                 var item = new ListViewItem(new[]
                 {
-                    artifact.LogicalName == "serviceendpoint" ? Tr.T("Dialog_Cleanup_TypeWebhook") : Tr.T("Dialog_Cleanup_TypeTwinStep"),
+                    TypeText(artifact),
                     artifact.Name,
                     artifact.Machine,
                     artifact.User,
@@ -181,7 +183,8 @@ namespace LPD.XTB.Views
 
                 if (active) item.ForeColor = Ui.Muted;
                 else if (!artifact.IsFromThisMachine(machine)) item.BackColor = Ui.WarningBack;
-                item.Checked = !active && artifact.IsFromThisMachine(machine);
+                // The relay infrastructure is shared by every relay session: never checked by default.
+                item.Checked = !infrastructure && !active && artifact.IsFromThisMachine(machine);
                 _list.Items.Add(item);
             }
 
@@ -208,10 +211,31 @@ namespace LPD.XTB.Views
         public List<OrphanArtifact> Selected =>
             _list.CheckedItems.Cast<ListViewItem>().Select(i => (OrphanArtifact)i.Tag).ToList();
 
+        private static string TypeText(OrphanArtifact artifact)
+        {
+            switch (artifact.LogicalName)
+            {
+                case "serviceendpoint": return Tr.T("Dialog_Cleanup_TypeWebhook");
+                case "solution": return Tr.T("Dialog_Cleanup_TypeRelaySolution");
+                case Core.Relay.RelayContract.Table: return Tr.T("Dialog_Cleanup_TypeRelayRows");
+                case OrphanFinder.RelayInfrastructure: return Tr.T("Dialog_Cleanup_TypeRelayInfrastructure");
+                default: return Tr.T("Dialog_Cleanup_TypeTwinStep");
+            }
+        }
+
         private void OnItemCheck(object sender, ItemCheckEventArgs e)
         {
             if (_confirming || e.NewValue != CheckState.Checked) return;
             var artifact = (OrphanArtifact)_list.Items[e.Index].Tag;
+            if (artifact.LogicalName == OrphanFinder.RelayInfrastructure)
+            {
+                _confirming = true;
+                var remove = MessageBox.Show(this, Tr.T("Dialog_Cleanup_RemoveRelayInfrastructure"), Text, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                _confirming = false;
+                if (remove != DialogResult.Yes) e.NewValue = CheckState.Unchecked;
+                return;
+            }
             if (_list.Items[e.Index].ForeColor == Ui.Muted)
             {
                 MessageBox.Show(this, Tr.T("Dialog_Cleanup_RunningSession"), Text,MessageBoxButtons.OK, MessageBoxIcon.Information);

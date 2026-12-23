@@ -21,39 +21,7 @@ namespace LPD.Core.Serialization
     /// </summary>
     public static class ContextSerializer
     {
-        // Types that may appear as attribute or parameter values.
-        private static readonly Type[] KnownTypes =
-        {
-            typeof(Entity),
-            typeof(EntityCollection),
-            typeof(EntityReference),
-            typeof(EntityReferenceCollection),
-            typeof(OptionSetValue),
-            typeof(OptionSetValueCollection),
-            typeof(Money),
-            typeof(AliasedValue),
-            typeof(BooleanManagedProperty),
-            typeof(ColumnSet),
-            typeof(QueryExpression),
-            typeof(QueryByAttribute),
-            typeof(FetchExpression),
-            typeof(Relationship),
-            typeof(RelatedEntityCollection),
-            typeof(EntityImageCollection),
-            typeof(ParameterCollection),
-            typeof(ConditionExpression),
-            typeof(FilterExpression),
-            typeof(LinkEntity),
-            typeof(OrderExpression),
-            typeof(PagingInfo),
-            typeof(Guid[]),
-            typeof(string[]),
-            typeof(int[]),
-            typeof(object[]),
-            // SharedVariables "ChangedEntityTypes" from a real context
-            typeof(KeyValuePair<string, string>),
-            typeof(KeyValuePair<string, string>[])
-        };
+        private static readonly Type[] KnownTypes = ContextKnownTypes.All;
 
         /// <summary>
         /// Reads a context: internal format (XML) or webhook JSON. For JSON, <paramref name="attributeType"/>
