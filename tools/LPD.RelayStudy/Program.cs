@@ -119,6 +119,22 @@ namespace LPD.RelayStudy
                             Console.WriteLine("Report: " + args[2]);
                         }
                         break;
+                    case "relay-caller":
+                        try
+                        {
+                            RelayCaller(Guid.Parse(args[3]));
+                        }
+                        catch (Exception ex)
+                        {
+                            Line("**Test stopped:** " + Flat(ex.ToString()));
+                        }
+                        finally
+                        {
+                            RelaySyncSmokeCheck();
+                            File.WriteAllText(args[2], string.Join(Environment.NewLine, Report) + Environment.NewLine);
+                            Console.WriteLine("Report: " + args[2]);
+                        }
+                        break;
                     case "account-update-steps":
                         AccountUpdateSteps();
                         break;
