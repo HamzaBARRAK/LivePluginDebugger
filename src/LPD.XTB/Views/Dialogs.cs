@@ -81,12 +81,34 @@ namespace LPD.XTB.Views
 
             var ok = DialogButton(Tr.T("Common_Ok"), DialogResult.OK);
             var cancel = DialogButton(Tr.T("Common_Cancel"), DialogResult.Cancel);
-            AddButtons(cancel, ok);
+            var defaults = new Button { Text = Tr.T("Dialog_Settings_RestoreDefaults"), AutoSize = true, MinimumSize = new Size(90, 0) };
+            defaults.Click += (s, e) =>
+            {
+                if (ToolMessageBox.Show(this, Tr.T("Dialog_Settings_RestoreDefaultsConfirm"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                        MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                RestoreDefaults(Settings);
+                grid.Refresh();
+            };
+            AddButtons(cancel, ok, defaults);
             AcceptButton = ok;
             CancelButton = cancel;
         }
 
         public ToolSettings Settings { get; }
+
+        /// <summary>
+        /// Every setting shown in the grid back to its value of a new installation; what is not a setting (data warning
+        /// already accepted, recent DLLs, chosen users) is kept. Saved only if the dialog is confirmed.
+        /// </summary>
+        internal static void RestoreDefaults(ToolSettings settings)
+        {
+            var fresh = new ToolSettings();
+            foreach (System.ComponentModel.PropertyDescriptor property in System.ComponentModel.TypeDescriptor.GetProperties(settings))
+            {
+                if (!property.IsBrowsable || property.IsReadOnly) continue;
+                property.SetValue(settings, property.GetValue(fresh));
+            }
+        }
     }
 
     /// <summary>

@@ -142,6 +142,8 @@
   <data name="Config_ScopeNote_All" xml:space="preserve"><value>Toutes les exécutions des steps choisis. Avec des jumeaux asynchrones, chacune crée un travail système.</value></data>
   <!-- Dialogs -->
   <data name="Dialog_Settings_Title" xml:space="preserve"><value>Live Plugin Debugger — Paramètres</value></data>
+  <data name="Dialog_Settings_RestoreDefaults" xml:space="preserve"><value>Valeurs par défaut</value></data>
+  <data name="Dialog_Settings_RestoreDefaultsConfirm" xml:space="preserve"><value>Remettre tous les paramètres à leur valeur par défaut (type de tunnel, ports, relais, dossiers, langue…) ? Rien n'est enregistré avant de cliquer sur OK.</value></data>
   <data name="Dialog_Cleanup_Title" xml:space="preserve"><value>Live Plugin Debugger — Nettoyage des éléments temporaires</value></data>
   <data name="Dialog_Col_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Dialog_Col_Name" xml:space="preserve"><value>Nom</value></data>

@@ -137,6 +137,33 @@ namespace LPD.Tests
             Assert.DoesNotContain("prvCreateEntity", required);
         }
 
+        [Fact]
+        public void Restore_defaults_resets_every_setting_and_keeps_what_is_not_a_setting()
+        {
+            var settings = new ToolSettings
+            {
+                TunnelType = TunnelKind.ManualUrl,
+                ManualPublicUrl = "https://relay.contoso.com",
+                ListenerPort = 6000,
+                RelayCaptureFailuresAtOriginalStage = true,
+                RelayFailureWaitSeconds = 90,
+                DataWarningAcknowledged = true
+            };
+            ConnectionModes.Remember(settings, Contoso);
+
+            SettingsDialog.RestoreDefaults(settings);
+
+            var fresh = new ToolSettings();
+            Assert.Equal(TunnelKind.DevTunnels, settings.TunnelType);
+            Assert.Null(settings.ManualPublicUrl);
+            Assert.Equal(fresh.ListenerPort, settings.ListenerPort);
+            Assert.False(settings.RelayCaptureFailuresAtOriginalStage);
+            Assert.Equal(fresh.RelayFailureWaitSeconds, settings.RelayFailureWaitSeconds);
+            Assert.False(ConnectionModes.IsRemembered(settings, Contoso));
+            // Not a setting: the data warning stays accepted.
+            Assert.True(settings.DataWarningAcknowledged);
+        }
+
         private static System.Collections.Generic.IEnumerable<Control> Descendants(Control control) =>
             new[] { control }.Concat(control.Controls.Cast<Control>().SelectMany(Descendants));
     }

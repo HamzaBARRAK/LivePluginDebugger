@@ -142,6 +142,8 @@
   <data name="Config_ScopeNote_All" xml:space="preserve"><value>Every execution of the chosen steps. With asynchronous twins, each one creates a system job.</value></data>
   <!-- Dialogs -->
   <data name="Dialog_Settings_Title" xml:space="preserve"><value>Live Plugin Debugger — Settings</value></data>
+  <data name="Dialog_Settings_RestoreDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="Dialog_Settings_RestoreDefaultsConfirm" xml:space="preserve"><value>Put every setting back to its default value (tunnel type, ports, relay, folders, language…)? Nothing is saved until you click OK.</value></data>
   <data name="Dialog_Cleanup_Title" xml:space="preserve"><value>Live Plugin Debugger — Clean up temporary elements</value></data>
   <data name="Dialog_Col_Type" xml:space="preserve"><value>Type</value></data>
   <data name="Dialog_Col_Name" xml:space="preserve"><value>Name</value></data>
