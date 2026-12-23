@@ -23,6 +23,11 @@
   <data name="Connectivity_CheckFailed" xml:space="preserve"><value>  Échec   {0} : {1}</value></data>
   <data name="Connectivity_DnsOf" xml:space="preserve"><value>résolution du nom {0}</value></data>
   <data name="Connectivity_NoAddress" xml:space="preserve"><value>aucune adresse</value></data>
+  <data name="Connectivity_ErrorNotResolved" xml:space="preserve"><value>nom non résolu</value></data>
+  <data name="Connectivity_ErrorRefused" xml:space="preserve"><value>connexion refusée ou injoignable</value></data>
+  <data name="Connectivity_ErrorProxy" xml:space="preserve"><value>nom du proxy non résolu</value></data>
+  <data name="Connectivity_ErrorCertificate" xml:space="preserve"><value>connexion sécurisée refusée (certificat ou inspection TLS)</value></data>
+  <data name="Connectivity_CliMessage" xml:space="preserve"><value>Message du CLI devtunnel : {0}</value></data>
   <data name="Connectivity_Timeout" xml:space="preserve"><value>aucune réponse en 10 secondes</value></data>
   <data name="Connectivity_Diagnosing" xml:space="preserve"><value>Diagnostic du réseau…</value></data>
   <data name="Connectivity_Title" xml:space="preserve"><value>Le tunnel ne fonctionne pas sur ce réseau</value></data>

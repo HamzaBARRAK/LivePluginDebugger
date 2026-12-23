@@ -171,6 +171,28 @@ namespace LPD.XTB.Views
             set => SetQuietly(_simulateStage, value);
         }
 
+        /// <summary>The next (or current) session uses the Dataverse relay: the faithful setting is described as it works there.</summary>
+        public bool RelayMode
+        {
+            get => _relayMode;
+            set
+            {
+                if (_relayMode == value) return;
+                _relayMode = value;
+                var selected = _fidelity.SelectedIndex;
+                _updating = true;
+                _fidelity.Items[1] = Tr.T(value ? "Config_Fidelity_FaithfulRelay" : "Config_Fidelity_Faithful");
+                _fidelity.SelectedIndex = selected;
+                _updating = false;
+                ShowSelectedStep();
+            }
+        }
+
+        private bool _relayMode;
+
+        /// <summary>Option B: in relay mode, the faithful setting captures at the original stage, failures included.</summary>
+        public bool RelayOutsideTransaction { get; set; }
+
         /// <summary>During a session: steps and their fidelity are locked (twins created), everything else remains editable.</summary>
         public bool Locked
         {
@@ -349,6 +371,11 @@ namespace LPD.XTB.Views
             if (TwinStepCalculator.IsNaturallyFaithful(step))
             {
                 _fidelityNote.Text = Tr.T("Config_Note_NaturallyFaithful");
+            }
+            else if (plan.Fidelity == FidelityMode.Faithful && _relayMode)
+            {
+                // Relay: capture then local run, the operation never waits (no synchronous round trip through the relay).
+                _fidelityNote.Text = Tr.T(RelayOutsideTransaction ? "Config_Note_FaithfulRelayB" : "Config_Note_FaithfulRelay");
             }
             else if (plan.Fidelity == FidelityMode.Faithful)
             {

@@ -193,8 +193,8 @@ namespace LPD.Core.Session
                 {
                     if (artifact.LogicalName == RelayContract.Table)
                     {
-                        RelayMailbox.DeleteSessionRows(_service, artifact.Id);
-                        result.Outcome = DeleteOutcome.Deleted;
+                        // Nothing left (deleted meanwhile by another clean-up or the session itself): said as such.
+                        result.Outcome = RelayMailbox.DeleteSessionRows(_service, artifact.Id) > 0 ? DeleteOutcome.Deleted : DeleteOutcome.AlreadyGone;
                     }
                     else
                     {

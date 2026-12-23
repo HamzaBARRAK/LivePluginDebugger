@@ -74,6 +74,9 @@ namespace LPD.PocDriver
                 Draft ""LPD Discount"" workflow (made in the designer) starts on change of these columns
   discount-workflow-on-demand <true|false>
                 ""LPD Discount"" available on demand or not (deactivated, changed, activated again)
+  update-phone <phone> [application id]
+                Main phone of the test account, as the connected user or as an application user; ""LPD FAIL"" makes the
+                study FailPlugin fail the operation in PostOperation
   update-revenue <amount>
                 Revenue of the test account (starts ""LPD Discount"")
   run-discount-workflow
@@ -143,6 +146,7 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "remove-main-api": driver.RemoveMainApi(); break;
                     case "main-api-steps": driver.MainApiSteps(); break;
                     case "remove-discount-workflow": driver.RemoveDiscountWorkflow(); break;
+                    case "update-phone" when args.Length >= 3: driver.UpdatePhone(args[2], args.Length == 4 ? Guid.Parse(args[3]) : (Guid?)null); break;
                     case "update-revenue" when args.Length == 3: driver.UpdateRevenue(decimal.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "run-discount-workflow": driver.RunDiscountWorkflow(); break;
                     case "activate-discount-workflow": driver.ActivateDiscountWorkflow(); break;
@@ -414,6 +418,46 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
             }
 
             /// <summary>Changes the revenue of the test account: starts "LPD Discount" (triggered on revenue).</summary>
+            /// <summary>
+            /// Changes the main phone of the test account, as the connected user or as an application user (impersonation,
+            /// no secret). "LPD FAIL" makes the study FailPlugin fail the operation in PostOperation.
+            /// </summary>
+            public void UpdatePhone(string phone, Guid? applicationId)
+            {
+                var accountId = TestAccountId();
+                if (applicationId.HasValue)
+                {
+                    var users = new QueryExpression("systemuser") { ColumnSet = new ColumnSet("fullname") };
+                    users.Criteria.AddCondition("applicationid", ConditionOperator.Equal, applicationId.Value);
+                    var caller = _service.RetrieveMultiple(users).Entities.Single();
+                    // The application user must be able to write the account: it is shared with it once.
+                    _service.Execute(new Microsoft.Crm.Sdk.Messages.GrantAccessRequest
+                    {
+                        Target = new EntityReference("account", accountId),
+                        PrincipalAccess = new Microsoft.Crm.Sdk.Messages.PrincipalAccess
+                        {
+                            Principal = caller.ToEntityReference(),
+                            AccessMask = Microsoft.Crm.Sdk.Messages.AccessRights.ReadAccess | Microsoft.Crm.Sdk.Messages.AccessRights.WriteAccess
+                        }
+                    });
+                    _service.CallerId = caller.Id;
+                    Console.Write($"As {caller.GetAttributeValue<string>("fullname")}: ");
+                }
+                try
+                {
+                    _service.Update(new Entity("account", accountId) { ["telephone1"] = phone });
+                    Console.WriteLine($"Phone of the test account {accountId} set to {phone}");
+                }
+                catch (System.ServiceModel.FaultException<OrganizationServiceFault> ex)
+                {
+                    Console.WriteLine("Operation failed (as expected for LPD FAIL): " + ex.Detail.Message);
+                }
+                finally
+                {
+                    _service.CallerId = Guid.Empty;
+                }
+            }
+
             public void UpdateRevenue(decimal revenue)
             {
                 var id = TestAccountId();

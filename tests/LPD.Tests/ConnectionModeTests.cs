@@ -113,6 +113,30 @@ namespace LPD.Tests
             Assert.Null(settings.RelayEnvironments);
         }
 
+        [Fact]
+        public void Relay_requires_the_installation_privileges_when_it_is_not_installed()
+        {
+            var required = LPD.Core.Registration.PrivilegeChecker.RelayRequiredPrivileges(false);
+
+            Assert.Contains("prvCreateEntity", required);
+            Assert.Contains("prvCreatePluginAssembly", required);
+            Assert.Contains("prvCreateSdkMessageProcessingStep", required);
+            Assert.Contains("prvCreateSolution", required);
+        }
+
+        [Fact]
+        public void Installed_relay_requires_the_privileges_on_its_table_so_rows_can_be_written()
+        {
+            var required = LPD.Core.Registration.PrivilegeChecker.RelayRequiredPrivileges(true);
+
+            foreach (var action in new[] { "Create", "Read", "Write", "Delete" })
+            {
+                Assert.Contains("prv" + action + LPD.Core.Relay.RelayContract.TableSchemaName, required);
+            }
+            Assert.Contains("prvCreateSdkMessageProcessingStep", required);
+            Assert.DoesNotContain("prvCreateEntity", required);
+        }
+
         private static System.Collections.Generic.IEnumerable<Control> Descendants(Control control) =>
             new[] { control }.Concat(control.Controls.Cast<Control>().SelectMany(Descendants));
     }

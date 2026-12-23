@@ -54,7 +54,6 @@ Continue?</value></data>
   <data name="Relay_CreatingSessionSolution" xml:space="preserve"><value>Creating the session solution…</value></data>
   <data name="Relay_SessionStarted" xml:space="preserve"><value>Dataverse relay session started (solution {0}).</value></data>
   <data name="Relay_DeletingRows" xml:space="preserve"><value>Deleting the session's relay messages…</value></data>
-  <data name="Relay_StatusMode" xml:space="preserve"><value>Dataverse relay</value></data>
   <data name="Relay_NoteWaiting" xml:space="preserve"><value>Dataverse relay: waiting for the Dataverse asynchronous service, executions arrive a few seconds after each operation</value></data>
   <data name="Relay_ScopeNotUpdated" xml:space="preserve"><value>The call scope of a relay step could not be updated: {0}</value></data>
   <data name="Relay_ReadFailedLog" xml:space="preserve"><value>Relay table not read (attempt {0}): {1}</value></data>
@@ -71,13 +70,18 @@ Continue?</value></data>
   <data name="Settings_RelayEnvironmentsDescription" xml:space="preserve"><value>Environments (organization URLs) where the Dataverse relay is always used, whatever the tunnel type. Filled by "Always use this mode for this environment"; remove a line to go back to the tunnel.</value></data>
   <data name="Mode_Status" xml:space="preserve"><value>Mode: {0}</value></data>
   <data name="Mode_StatusRemembered" xml:space="preserve"><value>Mode: {0} (this environment)</value></data>
-  <data name="Mode_StatusTip" xml:space="preserve"><value>How Dataverse sends the executions to this computer. Changed in the settings (Tunnel type, Always use the Dataverse relay for).</value></data>
+  <data name="Mode_StatusTip" xml:space="preserve"><value>How Dataverse sends the executions to this computer. Click to change it for this environment.</value></data>
   <data name="Mode_RelayProposal" xml:space="preserve"><value>Use the Dataverse relay instead? It goes through the Dataverse connection XrmToolBox already uses, no tunnel needed. It installs a relay plugin and a table in this environment once (after confirmation), and temporary steps for the session, removed at the end. Executions arrive a few seconds after each operation; check that this is acceptable for this environment.</value></data>
   <data name="Mode_RelayUnavailable" xml:space="preserve"><value>The Dataverse relay is not available: {0}</value></data>
-  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>missing privileges ({0}). A system customizer or administrator can install it.</value></data>
+  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>missing privileges ({0}). Ask your administrator to grant them, or use a system customizer or administrator account.</value></data>
   <data name="Mode_RememberRelay" xml:space="preserve"><value>Always use this mode for this environment</value></data>
   <data name="Mode_UseRelay" xml:space="preserve"><value>Use the Dataverse relay</value></data>
   <data name="Mode_OtherModes" xml:space="preserve"><value>Other modes…</value></data>
+  <data name="Mode_RelayPrivilegesUnknown" xml:space="preserve"><value>your privileges could not be read in this environment. A system customizer or administrator can use and install the relay.</value></data>
+  <data name="Mode_MenuAlwaysRelay" xml:space="preserve"><value>Always use the Dataverse relay for this environment</value></data>
+  <data name="Mode_MenuDuringSession" xml:space="preserve"><value>Stop the session to change the mode.</value></data>
+  <data name="Relay_ConfirmNamedRemoved" xml:space="preserve"><value>The steps are named "[DEBUG-TMP] …" and the session solution "LPD-relay-…": all are removed when you stop the session.</value></data>
+  <data name="Relay_ConfirmWillCreate" xml:space="preserve"><value>The session will create 1 session solution, {0} twin step(s) calling the relay plugin and {1} image(s), with no webhook and no tunnel:</value></data>
   <data name="Settings_RelayFailureWait" xml:space="preserve"><value>Relay: wait for a failed operation (seconds)</value></data>
   <data name="Settings_RelayFailureWaitDescription" xml:space="preserve"><value>Faithful setting in relay mode: when the input of an operation was captured in PreValidation but no execution of that operation arrives within this time, the operation probably failed and the input is run locally (30 seconds by default).</value></data>
   <data name="Settings_RelayOutsideTransaction" xml:space="preserve"><value>Relay: capture failures at the original stage (not documented)</value></data>

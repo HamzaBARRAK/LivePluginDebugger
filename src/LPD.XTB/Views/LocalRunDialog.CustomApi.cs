@@ -168,7 +168,7 @@ namespace LPD.XTB.Views
             }
             catch (FormatException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ToolMessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

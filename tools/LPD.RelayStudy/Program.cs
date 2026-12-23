@@ -135,6 +135,15 @@ namespace LPD.RelayStudy
                             Console.WriteLine("Report: " + args[2]);
                         }
                         break;
+                    case "privileges":
+                        Privileges(Guid.Parse(args[2]));
+                        break;
+                    case "orphans":
+                        ListOrphans();
+                        break;
+                    case "remove-infra":
+                        RelaySmokeCleanup();
+                        break;
                     case "account-update-steps":
                         AccountUpdateSteps();
                         break;

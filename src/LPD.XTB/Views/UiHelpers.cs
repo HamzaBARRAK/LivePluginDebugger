@@ -90,7 +90,7 @@ namespace LPD.XTB.Views
         }
 
         public static string Duration(double ms) =>
-            ms <= 0 ? string.Empty : ms < 1000 ? $"{ms:0} ms" : $"{ms / 1000:0.0} s";
+            ms <= 0 ? string.Empty : ms < 1000 ? string.Format(Tr.Culture, "{0:0} ms", ms) : string.Format(Tr.Culture, "{0:0.0} s", ms / 1000);
 
         /// <summary>Readable representation of an SDK value (attribute, parameter).</summary>
         public static string Format(object value)

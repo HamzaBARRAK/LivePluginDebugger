@@ -233,7 +233,9 @@ namespace LPD.XTB.Session
                 if (!_accepting) return;
                 var outsideTransaction = _settings.RelayCaptureFailuresAtOriginalStage;
                 if (outsideTransaction) Problem?.Invoke(Tr.T("Relay_SignalMissingB"));
-                await ProcessAsync(entry.Context, entry.ReceivedText, null, entry.Delay,
+                // Delay until it is run: the server delay of the capture plus the wait for a signal that never came.
+                var delay = entry.Delay.HasValue ? entry.Delay + (DateTime.UtcNow - entry.ReadAtUtc).TotalSeconds : null;
+                await ProcessAsync(entry.Context, entry.ReceivedText, null, delay,
                     new[] { Tr.F(outsideTransaction ? "Relay_EntryOnlyB" : "Relay_EntryOnlyA", Math.Max(5, _settings.RelayFailureWaitSeconds)) }).ConfigureAwait(false);
             }
         }
@@ -259,7 +261,7 @@ namespace LPD.XTB.Session
                 // Nested call or ExecuteTransaction: the row only exists because the operation went through, and its signal
                 // follows. A failure of such a call cannot be captured through the relay (rolled back with it).
                 if (context.IsInTransaction || !_scope.IsInScope(context)) return;
-                _entries.Add(new PendingEntry { Key = key, Context = context, ReceivedText = xml, Delay = delay }, DateTime.UtcNow);
+                _entries.Add(new PendingEntry { Key = key, Context = context, ReceivedText = xml, Delay = delay, ReadAtUtc = DateTime.UtcNow }, DateTime.UtcNow);
                 return;
             }
 

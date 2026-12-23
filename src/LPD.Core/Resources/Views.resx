@@ -133,6 +133,9 @@
   <data name="Config_Note_Faithful" xml:space="preserve"><value>The original operation waits for your breakpoint: it fails after 60 seconds.</value></data>
   <data name="Config_Note_RankOrder" xml:space="preserve"><value>The original step already has rank {0}: the twin gets the same rank, so it may run after it.</value></data>
   <data name="Config_Note_Comfortable" xml:space="preserve"><value>Context received after the operation: the Target may contain the changes of Pre plugins.</value></data>
+  <data name="Config_Fidelity_FaithfulRelay" xml:space="preserve"><value>Faithful through the relay (capture then local run, no wait)</value></data>
+  <data name="Config_Note_FaithfulRelay" xml:space="preserve"><value>Dataverse relay: the operation never waits for your breakpoint. Context captured after the operation; failures of direct calls are captured in PreValidation.</value></data>
+  <data name="Config_Note_FaithfulRelayB" xml:space="preserve"><value>Dataverse relay with the option not documented by Microsoft: the operation never waits for your breakpoint; context captured at the original stage, failures included.</value></data>
   <data name="Config_ScopeNote_Mine" xml:space="preserve"><value>Cloud flows and integrations run under their own account: add it in "Selected users" to catch them.</value></data>
   <data name="Config_ScopeNote_NoUser" xml:space="preserve"><value>No user selected yet.</value></data>
   <data name="Config_ScopeNote_Users" xml:space="preserve"><value>{0} user(s) selected.</value></data>

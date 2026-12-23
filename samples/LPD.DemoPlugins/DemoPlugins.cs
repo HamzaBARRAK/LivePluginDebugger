@@ -42,6 +42,13 @@ namespace LPD.DemoPlugins
                 target["description"] = $"Name changed on {DateTime.UtcNow:u}: {name}";
                 tracing.Trace("Description set from the name \"{0}\".", name);
             }
+
+            if (target.Contains("telephone1"))
+            {
+                var phone = target.GetAttributeValue<string>("telephone1") ?? string.Empty;
+                target["fax"] = phone;
+                tracing.Trace("Fax copied from the main phone \"{0}\".", phone);
+            }
         }
 
         /// <summary>Deliberate technical (non-business) error, to exercise the tool's call stack (section 9.5).</summary>

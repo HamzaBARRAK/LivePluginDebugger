@@ -72,6 +72,9 @@ namespace LPD.XTB.Session
         public RemoteExecutionContext Context { get; set; }
         public string ReceivedText { get; set; }
         public double? Delay { get; set; }
+
+        /// <summary>When the tool read the capture (its own clock): the wait is added to the delay when it is run.</summary>
+        public DateTime ReadAtUtc { get; set; }
         public DateTime DeadlineUtc { get; set; }
     }
 

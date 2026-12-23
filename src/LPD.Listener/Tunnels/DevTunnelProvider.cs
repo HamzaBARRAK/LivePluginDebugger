@@ -28,6 +28,24 @@ namespace LPD.Listener.Tunnels
 
         private static readonly Regex ReadyPattern = new Regex(@"Ready to accept connections for tunnel:\s*(\S+)", RegexOptions.Compiled);
 
+        /// <summary>
+        /// Started without a window, the CLI gets a new hidden console whose code page is the OEM one of Windows (850 on a
+        /// French system), and writes in it: measured on 2026-12-23. Decoded otherwise, accented system messages are garbled.
+        /// </summary>
+        internal static readonly System.Text.Encoding ConsoleEncoding = OemEncoding();
+
+        private static System.Text.Encoding OemEncoding()
+        {
+            try
+            {
+                return System.Text.Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+            }
+            catch (ArgumentException)
+            {
+                return System.Text.Encoding.Default;
+            }
+        }
+
         private readonly string _executablePath;
         private Process _process;
         private string _tunnelId;
@@ -230,7 +248,10 @@ namespace LPD.Listener.Tunnels
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    RedirectStandardError = true,
+                    // The CLI writes in the code page of its hidden console (OEM).
+                    StandardOutputEncoding = ConsoleEncoding,
+                    StandardErrorEncoding = ConsoleEncoding
                 },
                 EnableRaisingEvents = true
             };
@@ -269,7 +290,7 @@ namespace LPD.Listener.Tunnels
                 lock (log) details = string.Join(Environment.NewLine, log.Skip(Math.Max(0, log.Count - 10)));
 
                 if (tcs.TrySetException(new TunnelException(Tr.T("Tunnel_CliStopped") +
-                                                             (details.Length > 0 ? Environment.NewLine + details : string.Empty))))
+                                                             (details.Length > 0 ? Environment.NewLine + Tr.F("Connectivity_CliMessage", details) : string.Empty))))
                 {
                     return;
                 }
@@ -368,7 +389,10 @@ namespace LPD.Listener.Tunnels
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    RedirectStandardError = true,
+                    // The CLI writes in the code page of its hidden console (OEM).
+                    StandardOutputEncoding = ConsoleEncoding,
+                    StandardErrorEncoding = ConsoleEncoding
                 }
             })
             {

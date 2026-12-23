@@ -192,7 +192,7 @@ namespace LPD.XTB.Views
             }
             catch (FormatException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ToolMessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (record == null) return;
@@ -285,7 +285,7 @@ namespace LPD.XTB.Views
             }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex.GetBaseException().Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ToolMessageBox.Show(this, ex.GetBaseException().Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
@@ -353,7 +353,7 @@ namespace LPD.XTB.Views
             }
             catch (FormatException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ToolMessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
 

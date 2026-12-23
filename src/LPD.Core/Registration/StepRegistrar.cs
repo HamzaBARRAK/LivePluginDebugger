@@ -212,8 +212,32 @@ namespace LPD.Core.Registration
         public string Error { get; set; }
 
         public override string ToString() =>
-            Outcome == DeleteOutcome.Deleted ? Tr.F("Core_ArtifactDeleted", LogicalName, Id)
-            : Outcome == DeleteOutcome.AlreadyGone ? Tr.F("Core_ArtifactAlreadyGone", LogicalName, Id)
-            : Tr.F("Core_ArtifactDeleteFailed", LogicalName, Id, Error);
+            Outcome == DeleteOutcome.Deleted ? Tr.F("Core_ArtifactDeleted", DisplayName, ShortId)
+            : Outcome == DeleteOutcome.AlreadyGone ? Tr.F("Core_ArtifactAlreadyGone", DisplayName, ShortId)
+            : Tr.F("Core_ArtifactDeleteFailed", DisplayName, ShortId, Error);
+
+        /// <summary>What the item is, in words (the logical name stays in the log).</summary>
+        public string DisplayName
+        {
+            get
+            {
+                switch (LogicalName)
+                {
+                    case "sdkmessageprocessingstep": return Tr.T("Core_Type_TwinStep");
+                    case "sdkmessageprocessingstepimage": return Tr.T("Core_Type_Image");
+                    case "serviceendpoint": return Tr.T("Core_Type_Webhook");
+                    case "solution": return Tr.T("Core_Type_Solution");
+                    case "hbtools_relaymessage": return Tr.T("Core_Type_RelayRows");
+                    case "plugintype": return Tr.T("Core_Type_PluginType");
+                    case "pluginassembly": return Tr.T("Core_Type_Assembly");
+                    case "entity": return Tr.T("Core_Type_Table");
+                    case "publisher": return Tr.T("Core_Type_Publisher");
+                    default: return LogicalName;
+                }
+            }
+        }
+
+        /// <summary>First characters of the id, enough to find it in the log; empty for items without a record id.</summary>
+        private string ShortId => Id == Guid.Empty || LogicalName == "hbtools_relaymessage" ? string.Empty : " (" + Id.ToString().Substring(0, 8) + "…)";
     }
 }

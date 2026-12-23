@@ -59,7 +59,13 @@ namespace LPD.Core.Localization
         }
 
         /// <summary>Composite text (<c>{0}</c>, <c>{1:N0}</c>…) formatted with the current culture.</summary>
-        public static string F(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, T(key), args);
+        /// <summary>
+        /// Culture of the tool's language, for numbers and dates in texts: "17.0 s" in English, "17,0 s" in French,
+        /// whatever the regional settings of Windows.
+        /// </summary>
+        public static CultureInfo Culture => IsFrench ? CultureInfo.GetCultureInfo("fr-FR") : CultureInfo.GetCultureInfo("en-US");
+
+        public static string F(string key, params object[] args) => string.Format(Culture, T(key), args);
 
         internal static IReadOnlyDictionary<string, string> EnglishTexts => English;
         internal static IReadOnlyDictionary<string, string> FrenchTexts => French;

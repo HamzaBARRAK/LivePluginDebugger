@@ -567,7 +567,12 @@ namespace LPD.XTB.Session
                 record.Warnings.Add(Tr.F("Session_RankNotGuaranteed", twin.Plan.Rank));
             }
 
-            if (notes != null) record.Warnings.AddRange(notes);
+            if (notes != null)
+            {
+                // Relay notes say where the context comes from: they replace the generic "comfortable mode" warning.
+                if (IsRelay) record.Warnings.Remove(Tr.T("Envelope_ComfortableAfterOperation"));
+                record.Warnings.AddRange(notes);
+            }
 
             // Relay: nobody waits for the local run (the operation already went on in Dataverse).
             var waitForRun = !IsRelay && twin.Plan.IsSynchronous && !_settings.SyncRespondImmediately;

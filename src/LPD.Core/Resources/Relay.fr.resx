@@ -54,7 +54,6 @@ Continuer ?</value></data>
   <data name="Relay_CreatingSessionSolution" xml:space="preserve"><value>Création de la solution de session…</value></data>
   <data name="Relay_SessionStarted" xml:space="preserve"><value>Session relais Dataverse démarrée (solution {0}).</value></data>
   <data name="Relay_DeletingRows" xml:space="preserve"><value>Suppression des messages du relais de la session…</value></data>
-  <data name="Relay_StatusMode" xml:space="preserve"><value>Relais Dataverse</value></data>
   <data name="Relay_NoteWaiting" xml:space="preserve"><value>relais Dataverse : en attente du service asynchrone de Dataverse, les exécutions arrivent quelques secondes après chaque opération</value></data>
   <data name="Relay_ScopeNotUpdated" xml:space="preserve"><value>Le périmètre d'appels d'un step relais n'a pas pu être mis à jour : {0}</value></data>
   <data name="Relay_ReadFailedLog" xml:space="preserve"><value>Table du relais non lue (tentative {0}) : {1}</value></data>
@@ -71,13 +70,18 @@ Continuer ?</value></data>
   <data name="Settings_RelayEnvironmentsDescription" xml:space="preserve"><value>Environnements (URL d'organisation) où le relais Dataverse est toujours utilisé, quel que soit le type de tunnel. Rempli par « Toujours utiliser ce mode pour cet environnement » ; supprimez une ligne pour revenir au tunnel.</value></data>
   <data name="Mode_Status" xml:space="preserve"><value>Mode : {0}</value></data>
   <data name="Mode_StatusRemembered" xml:space="preserve"><value>Mode : {0} (cet environnement)</value></data>
-  <data name="Mode_StatusTip" xml:space="preserve"><value>Comment Dataverse envoie les exécutions à ce poste. Se change dans les paramètres (Type de tunnel, Toujours utiliser le relais Dataverse pour).</value></data>
+  <data name="Mode_StatusTip" xml:space="preserve"><value>Comment Dataverse envoie les exécutions à ce poste. Cliquez pour le changer pour cet environnement.</value></data>
   <data name="Mode_RelayProposal" xml:space="preserve"><value>Utiliser plutôt le relais Dataverse ? Il passe par la connexion Dataverse qu'utilise déjà XrmToolBox, sans tunnel. Il installe une fois un plugin relais et une table dans cet environnement (après confirmation), et des steps temporaires pour la session, supprimés à la fin. Les exécutions arrivent quelques secondes après chaque opération ; vérifiez que c'est acceptable pour cet environnement.</value></data>
   <data name="Mode_RelayUnavailable" xml:space="preserve"><value>Le relais Dataverse n'est pas disponible : {0}</value></data>
-  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>privilèges manquants ({0}). Un personnalisateur ou un administrateur système peut l'installer.</value></data>
+  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>privilèges manquants ({0}). Demandez-les à votre administrateur, ou utilisez un compte personnalisateur ou administrateur système.</value></data>
   <data name="Mode_RememberRelay" xml:space="preserve"><value>Toujours utiliser ce mode pour cet environnement</value></data>
   <data name="Mode_UseRelay" xml:space="preserve"><value>Utiliser le relais Dataverse</value></data>
   <data name="Mode_OtherModes" xml:space="preserve"><value>Autres modes…</value></data>
+  <data name="Mode_RelayPrivilegesUnknown" xml:space="preserve"><value>vos privilèges n'ont pas pu être lus dans cet environnement. Un personnalisateur ou un administrateur système peut utiliser et installer le relais.</value></data>
+  <data name="Mode_MenuAlwaysRelay" xml:space="preserve"><value>Toujours utiliser le relais Dataverse pour cet environnement</value></data>
+  <data name="Mode_MenuDuringSession" xml:space="preserve"><value>Arrêtez la session pour changer de mode.</value></data>
+  <data name="Relay_ConfirmNamedRemoved" xml:space="preserve"><value>Les steps sont nommés « [DEBUG-TMP] … » et la solution de session « LPD-relay-… » : tous sont supprimés à l'arrêt de la session.</value></data>
+  <data name="Relay_ConfirmWillCreate" xml:space="preserve"><value>La session va créer 1 solution de session, {0} step(s) jumeau(x) appelant le plugin relais et {1} image(s), sans webhook ni tunnel :</value></data>
   <data name="Settings_RelayFailureWait" xml:space="preserve"><value>Relais : attente d'une opération en échec (secondes)</value></data>
   <data name="Settings_RelayFailureWaitDescription" xml:space="preserve"><value>Réglage fidèle en mode relais : quand l'entrée d'une opération a été capturée en PreValidation mais qu'aucune exécution de cette opération n'arrive dans ce délai, l'opération a probablement échoué et l'entrée est exécutée en local (30 secondes par défaut).</value></data>
   <data name="Settings_RelayOutsideTransaction" xml:space="preserve"><value>Relais : capturer les échecs à l'étape d'origine (non documenté)</value></data>

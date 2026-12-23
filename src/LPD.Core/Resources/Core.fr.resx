@@ -11,9 +11,18 @@
   <data name="Core_HostStoppedWhileStarting" xml:space="preserve"><value>Le processus hôte s'est arrêté pendant son démarrage.</value></data>
   <data name="Core_HostNotRunning" xml:space="preserve"><value>Le processus hôte n'est pas démarré.</value></data>
   <data name="Core_HostChannelClosed" xml:space="preserve"><value>Le canal avec le processus hôte est fermé.</value></data>
-  <data name="Core_ArtifactDeleted" xml:space="preserve"><value>{0} {1} : supprimé</value></data>
-  <data name="Core_ArtifactAlreadyGone" xml:space="preserve"><value>{0} {1} : déjà absent</value></data>
-  <data name="Core_ArtifactDeleteFailed" xml:space="preserve"><value>{0} {1} : ÉCHEC — {2}</value></data>
+  <data name="Core_ArtifactDeleted" xml:space="preserve"><value>{0}{1} : supprimé</value></data>
+  <data name="Core_ArtifactAlreadyGone" xml:space="preserve"><value>{0}{1} : déjà absent</value></data>
+  <data name="Core_ArtifactDeleteFailed" xml:space="preserve"><value>{0}{1} : ÉCHEC — {2}</value></data>
+  <data name="Core_Type_TwinStep" xml:space="preserve"><value>Step jumeau</value></data>
+  <data name="Core_Type_Image" xml:space="preserve"><value>Image de step</value></data>
+  <data name="Core_Type_Webhook" xml:space="preserve"><value>Webhook</value></data>
+  <data name="Core_Type_Solution" xml:space="preserve"><value>Solution</value></data>
+  <data name="Core_Type_RelayRows" xml:space="preserve"><value>Messages du relais de la session</value></data>
+  <data name="Core_Type_PluginType" xml:space="preserve"><value>Type de plugin</value></data>
+  <data name="Core_Type_Assembly" xml:space="preserve"><value>Assembly</value></data>
+  <data name="Core_Type_Table" xml:space="preserve"><value>Table du relais</value></data>
+  <data name="Core_Type_Publisher" xml:space="preserve"><value>Éditeur</value></data>
   <data name="Core_DeletingArtifact" xml:space="preserve"><value>Suppression de {0} {1}</value></data>
   <data name="Core_RequestColumns" xml:space="preserve"><value>({0} colonnes)</value></data>
   <data name="Core_RequestAllColumns" xml:space="preserve"><value>(toutes les colonnes)</value></data>

@@ -206,7 +206,7 @@ namespace LPD.XTB.Views
                     artifact.Name,
                     artifact.Machine,
                     artifact.User,
-                    (artifact.StartedAt ?? (artifact.CreatedOn.HasValue ? new DateTimeOffset(artifact.CreatedOn.Value) : (DateTimeOffset?)null))?.ToLocalTime().ToString("g") ?? "",
+                    (artifact.StartedAt ?? (artifact.CreatedOn.HasValue ? new DateTimeOffset(artifact.CreatedOn.Value) : (DateTimeOffset?)null))?.ToLocalTime().ToString("g", Tr.Culture) ?? "",
                     status
                 })
                 { Tag = artifact };
@@ -260,7 +260,7 @@ namespace LPD.XTB.Views
             if (artifact.LogicalName == OrphanFinder.RelayInfrastructure)
             {
                 _confirming = true;
-                var remove = MessageBox.Show(this, Tr.T("Dialog_Cleanup_RemoveRelayInfrastructure"), Text, MessageBoxButtons.YesNo,
+                var remove = ToolMessageBox.Show(this, Tr.T("Dialog_Cleanup_RemoveRelayInfrastructure"), Text, MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
                 _confirming = false;
                 if (remove != DialogResult.Yes) e.NewValue = CheckState.Unchecked;
@@ -268,14 +268,14 @@ namespace LPD.XTB.Views
             }
             if (_list.Items[e.Index].ForeColor == Ui.Muted)
             {
-                MessageBox.Show(this, Tr.T("Dialog_Cleanup_RunningSession"), Text,MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Dialog_Cleanup_RunningSession"), Text,MessageBoxButtons.OK, MessageBoxIcon.Information);
                 e.NewValue = CheckState.Unchecked;
                 return;
             }
             if (artifact.IsFromThisMachine(_machine)) return;
 
             _confirming = true;
-            var answer = MessageBox.Show(this,
+            var answer = ToolMessageBox.Show(this,
                 Tr.F("Dialog_Cleanup_CreatedElsewhere", artifact.Name, artifact.Machine ?? Tr.T("Dialog_Cleanup_AnotherMachine"), artifact.User ?? Tr.T("Dialog_Cleanup_AnotherUser")) +
                 "\n\n" + Tr.T("Dialog_Cleanup_ConfirmDelete"),
                 Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);

@@ -74,6 +74,7 @@ namespace LPD.XTB
         private TunnelKind _sessionMode;
         private TunnelKind? _modeOverride;
         private IList<SelectedStep> _lastSelected;
+        private bool _cleanupOpen;
         private ToolStripStatusLabel _statusHost;
         private ToolStripStatusLabel _statusEnvironment;
         private ToolStripStatusLabel _statusOrphans;
@@ -262,7 +263,8 @@ namespace LPD.XTB
             _statusEnvironment = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleRight };
             _statusOrphans = new ToolStripStatusLabel { IsLink = true };
             _statusOrphans.Click += (s, e) => FindOrphans(true);
-            _statusMode = new ToolStripStatusLabel { ToolTipText = Tr.T("Mode_StatusTip") };
+            _statusMode = new ToolStripStatusLabel { ToolTipText = Tr.T("Mode_StatusTip"), IsLink = true };
+            _statusMode.Click += (s, e) => ShowModeMenu();
             status.Items.AddRange(new ToolStripItem[] { _statusSession, _statusMode, _statusTunnel, _statusHost, _statusEnvironment, _statusOrphans });
 
             Controls.Add(main);
@@ -301,12 +303,16 @@ namespace LPD.XTB
 
             if (active)
             {
-                var twins = _session.Twins;
-                var fidelity = twins.All(t => t.Plan.Fidelity == FidelityMode.Comfortable) ? Tr.T("Control_FidelityComfortable")
-                    : twins.All(t => t.Plan.Fidelity == FidelityMode.Faithful) ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityMixed");
-                _statusSession.Text = Tr.F("Control_StatusSessionActive", twins.Count, fidelity, _session.Scope.Describe());
+                // One line per original step: in relay mode the faithful setting uses two twins for one step.
+                var steps = _session.Twins.GroupBy(t => t.Original.Id)
+                    .Select(g => g.Any(t => t.RelayKind != RelayTwinKind.Plain || t.Plan.Fidelity == FidelityMode.Faithful) ? FidelityMode.Faithful : FidelityMode.Comfortable)
+                    .ToList();
+                var fidelity = steps.All(f => f == FidelityMode.Comfortable) ? Tr.T("Control_FidelityComfortable")
+                    : steps.All(f => f == FidelityMode.Faithful) ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityMixed");
+                _statusSession.Text = Tr.F("Control_StatusSessionActive", steps.Count, fidelity, _session.Scope.Describe());
                 _statusSession.ForeColor = Color.FromArgb(22, 120, 46);
-                _statusTunnel.Text = _session.IsRelay ? Tr.T("Relay_StatusMode") : _session.PublicUrl?.ToString() ?? string.Empty;
+                // Relay: no tunnel URL (the mode label already says "Dataverse relay").
+                _statusTunnel.Text = _session.IsRelay ? string.Empty : _session.PublicUrl?.ToString() ?? string.Empty;
                 _statusTunnel.ToolTipText = Tr.T("Control_TunnelCopyTip");
             }
             else
@@ -319,6 +325,8 @@ namespace LPD.XTB
             // Connection mode, always shown: the one of the running session, otherwise the one the next session will use.
             var mode = active ? (_session.IsRelay ? TunnelKind.DataverseRelay : _sessionMode) : _environment == null ? _settings.TunnelType : ConnectionModes.Effective(_settings, _environment.OrganizationUrl);
             _statusMode.Text = ConnectionModes.Describe(mode, _environment != null && mode == TunnelKind.DataverseRelay && ConnectionModes.IsRemembered(_settings, _environment.OrganizationUrl));
+            _configuration.RelayOutsideTransaction = _settings.RelayCaptureFailuresAtOriginalStage;
+            _configuration.RelayMode = mode == TunnelKind.DataverseRelay;
 
             _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
 
@@ -383,7 +391,7 @@ namespace LPD.XTB
             if (_settings.DataWarningAcknowledged || IsDisposed) return;
             _settings.DataWarningAcknowledged = true;
             TrySaveSettings();
-            MessageBox.Show(this, Tr.T("Control_DataWarningFirstLaunch"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToolMessageBox.Show(this, Tr.T("Control_DataWarningFirstLaunch"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         public override void UpdateConnection(IOrganizationService newService, ConnectionDetail detail, string actionName, object parameter)
@@ -391,7 +399,7 @@ namespace LPD.XTB
             // The session is tied to the environment: stop it (and clean up) before switching connections.
             if (_session?.IsActive == true)
             {
-                MessageBox.Show(this, Tr.T("Control_ConnectionChanging"),
+                ToolMessageBox.Show(this, Tr.T("Control_ConnectionChanging"),
                     ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 StopSessionBlocking();
             }
@@ -519,7 +527,7 @@ namespace LPD.XTB
         {
             if (_session?.IsActive == true)
             {
-                MessageBox.Show(this, Tr.T("Control_StopBeforeChangingDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_StopBeforeChangingDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -538,7 +546,7 @@ namespace LPD.XTB
                     var result = args.Error == null ? (LoadResult)args.Result : null;
                     if (result == null || !result.Success)
                     {
-                        MessageBox.Show(this, Tr.F("Control_DllLoadFailed", args.Error?.Message ?? result?.Error), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        ToolMessageBox.Show(this, Tr.F("Control_DllLoadFailed", args.Error?.Message ?? result?.Error), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
 
@@ -745,7 +753,7 @@ namespace LPD.XTB
         {
             if (string.IsNullOrEmpty(_assemblyPath)) return;
             if (_engine.IsBusy &&
-                MessageBox.Show(this, Tr.T("Control_ReloadBusyConfirm"),
+                ToolMessageBox.Show(this, Tr.T("Control_ReloadBusyConfirm"),
                     ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
             {
                 return;
@@ -836,12 +844,12 @@ namespace LPD.XTB
         {
             if (!_host.IsRunning)
             {
-                MessageBox.Show(this, Tr.T("Control_HostNotRunning"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_HostNotRunning"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
             Clipboard.SetText(_host.ProcessId.ToString());
-            MessageBox.Show(this, Tr.F("Control_AttachInstructions", _host.ProcessId.ToString()),
+            ToolMessageBox.Show(this, Tr.F("Control_AttachInstructions", _host.ProcessId.ToString()),
                 ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
@@ -880,7 +888,7 @@ namespace LPD.XTB
         private void SetAllowRealWrites(bool allow)
         {
             if (allow && !_allowRealWrites &&
-                MessageBox.Show(this, Tr.T("Control_RealWritesConfirm"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                ToolMessageBox.Show(this, Tr.T("Control_RealWritesConfirm"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
             {
                 allow = false;
             }
@@ -982,7 +990,7 @@ namespace LPD.XTB
         private bool AcknowledgeDataWarning()
         {
             if (_settings.DataWarningAcknowledged) return true;
-            var accept = MessageBox.Show(this, Tr.T("Control_DataWarning"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            var accept = ToolMessageBox.Show(this, Tr.T("Control_DataWarning"), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (accept != DialogResult.Yes) return false;
             _settings.DataWarningAcknowledged = true;
             TrySaveSettings();
@@ -1063,8 +1071,10 @@ namespace LPD.XTB
                     UpdateState();
 
                     var notes = new List<string>();
-                    if (session.HasSynchronousTwins) notes.Add(Tr.T("Control_NoteFaithfulWait"));
-                    if (session.IsRelay) notes.Add(Tr.T("Relay_NoteWaiting"));
+                    // Relay: the operation never waits for the local run (its synchronous twin only captures the input).
+                    if (session.HasSynchronousTwins && !session.IsRelay) notes.Add(Tr.T("Control_NoteFaithfulWait"));
+                    // Waiting for the asynchronous service only when a relay twin is asynchronous (not with option B alone).
+                    if (session.IsRelay && session.HasAsynchronousTwins) notes.Add(Tr.T("Relay_NoteWaiting"));
                     if (session.RelayHasFaithful) notes.Add(Tr.T(_settings.RelayCaptureFailuresAtOriginalStage ? "Relay_NoteFaithfulB" : "Relay_NoteFaithfulA"));
                     if (session.Scope.Mode == CallerScopeMode.All && session.Twins.Any(t => !t.Plan.IsSynchronous))
                     {
@@ -1079,7 +1089,7 @@ namespace LPD.XTB
                     }
                     ShowBanner(Tr.F("Control_SessionActiveBanner", _host.ProcessId) +
                                (notes.Count > 0 ? " — " + string.Join("; ", notes) + "." : "."),
-                        session.HasSynchronousTwins ? BannerKind.Warning : BannerKind.Info,
+                        session.HasSynchronousTwins && !session.IsRelay ? BannerKind.Warning : BannerKind.Info,
                         _settings.LaunchDebugger ? null : Tr.T("Control_AttachVs"), _settings.LaunchDebugger ? null : (Action)AttachVisualStudio);
                 }
             });
@@ -1096,12 +1106,19 @@ namespace LPD.XTB
             WorkAsync(new WorkAsyncInfo
             {
                 Message = Tr.T("Relay_Checking"),
-                Work = (worker, args) => args.Result = RelayInfrastructure.Evaluate(new RelayInfrastructure(service).ReadState()),
+                Work = (worker, args) =>
+                {
+                    // Privileges first: without them nothing is read, installed or started (no silent session without rows).
+                    var unavailable = RelayUnavailableReason(service);
+                    if (unavailable != null) throw new RelayUnavailableException(unavailable);
+                    args.Result = RelayInfrastructure.Evaluate(new RelayInfrastructure(service).ReadState());
+                },
                 PostWorkCallBack = args =>
                 {
                     if (args.Error != null)
                     {
-                        MessageBox.Show(this, Tr.F("Relay_CheckFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        ToolMessageBox.Show(this, args.Error is RelayUnavailableException unavailable ? Tr.F("Mode_RelayUnavailable", unavailable.Message) : Tr.F("Relay_CheckFailed", args.Error.Message),
+                            ToolName, MessageBoxButtons.OK, args.Error is RelayUnavailableException ? MessageBoxIcon.Warning : MessageBoxIcon.Error);
                         return;
                     }
                     var plan = (RelayInfraPlan)args.Result;
@@ -1112,12 +1129,12 @@ namespace LPD.XTB
                             next();
                             return;
                         case RelayInfraStatus.Blocked:
-                            MessageBox.Show(this, Tr.F("Relay_Blocked", plan.Reason) + (plan.SuggestCleanup ? "\n\n" + Tr.T("Relay_SuggestCleanup") : string.Empty),
+                            ToolMessageBox.Show(this, Tr.F("Relay_Blocked", plan.Reason) + (plan.SuggestCleanup ? "\n\n" + Tr.T("Relay_SuggestCleanup") : string.Empty),
                                 ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                             return;
                     }
 
-                    if (MessageBox.Show(this, DescribeRelayPlan(plan), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
+                    if (ToolMessageBox.Show(this, DescribeRelayPlan(plan), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
                             MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                     {
                         return;
@@ -1136,7 +1153,7 @@ namespace LPD.XTB
                         {
                             if (installArgs.Error != null)
                             {
-                                MessageBox.Show(this, Tr.F("Relay_InstallFailed", installArgs.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                                ToolMessageBox.Show(this, Tr.F("Relay_InstallFailed", installArgs.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                                 return;
                             }
                             LogInfo(Tr.T("Relay_Installed"));
@@ -1156,10 +1173,11 @@ namespace LPD.XTB
         {
             try
             {
-                var installed = new RelayInfrastructure(service).FindSolution(RelayContract.InfraSolution) != null;
-                var required = installed ? PrivilegeChecker.RelaySessionPrivileges : PrivilegeChecker.RelaySessionPrivileges.Concat(PrivilegeChecker.RelayInstallPrivileges).ToArray();
-                var missing = PrivilegeChecker.FindMissing(service, _environment.UserId, required);
-                return missing != null && missing.Count > 0 ? Tr.F("Mode_RelayMissingPrivileges", string.Join(", ", missing)) : null;
+                var installed = new RelayInfrastructure(service).TableExists();
+                var missing = PrivilegeChecker.FindMissing(service, _environment.UserId, PrivilegeChecker.RelayRequiredPrivileges(installed));
+                // Privileges that cannot even be read: not a customizer or administrator, nothing is attempted.
+                if (missing == null) return Tr.T("Mode_RelayPrivilegesUnknown");
+                return missing.Count > 0 ? Tr.F("Mode_RelayMissingPrivileges", string.Join(", ", missing)) : null;
             }
             catch (Exception ex)
             {
@@ -1172,7 +1190,7 @@ namespace LPD.XTB
         {
             if (string.IsNullOrEmpty(plan.Notice)) return;
             LogInfo(plan.Notice);
-            MessageBox.Show(this, plan.Notice, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToolMessageBox.Show(this, plan.Notice, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         /// <summary>What will be created in the environment, before the user confirms.</summary>
@@ -1190,6 +1208,38 @@ namespace LPD.XTB
             return string.Join("\n", lines);
         }
 
+        /// <summary>
+        /// Click on "Mode: …" in the status bar: the relay preference of this environment in one click, and the settings.
+        /// The mode does not change during a session.
+        /// </summary>
+        private void ShowModeMenu()
+        {
+            var menu = new ContextMenuStrip();
+            var connected = _environment != null;
+            var remembered = connected && ConnectionModes.IsRemembered(_settings, _environment.OrganizationUrl);
+            var relay = new ToolStripMenuItem(Tr.T("Mode_MenuAlwaysRelay"))
+            {
+                Checked = remembered,
+                Enabled = connected && _session?.IsActive != true,
+                ToolTipText = _session?.IsActive == true ? Tr.T("Mode_MenuDuringSession") : null
+            };
+            relay.Click += (s, e) =>
+            {
+                if (remembered) ConnectionModes.Forget(_settings, _environment.OrganizationUrl);
+                else ConnectionModes.Remember(_settings, _environment.OrganizationUrl);
+                TrySaveSettings();
+                UpdateState();
+            };
+            menu.Items.Add(relay);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(Tr.T("Control_Settings") + "…", null, (s, e) => ShowSettings());
+            menu.Closed += (s, e) => BeginInvoke((Action)menu.Dispose);
+            menu.Show(Cursor.Position);
+        }
+
+        /// <summary>A banner note (lower case, no final dot) written as a sentence.</summary>
+        private static string Sentence(string note) => string.IsNullOrEmpty(note) ? note : char.ToUpper(note[0], Tr.Culture) + note.Substring(1) + ".";
+
         /// <summary>Summary shown before anything is created (specification, sections 8.1 and 13.2).</summary>
         private bool ConfirmCreation(IList<SelectedStep> selected)
         {
@@ -1206,7 +1256,7 @@ namespace LPD.XTB
             {
                 Tr.F("Control_ConfirmEnvironment", _environment.FriendlyName, _environment.OrganizationUrl),
                 "",
-                Tr.F("Control_ConfirmWillCreate", twins.Count, images)
+                relay ? Tr.F("Relay_ConfirmWillCreate", twins.Count, images) : Tr.F("Control_ConfirmWillCreate", twins.Count, images)
             };
             foreach (var t in twins)
             {
@@ -1215,9 +1265,9 @@ namespace LPD.XTB
                 lines.Add(Tr.F("Control_ConfirmStepLine", t.Step.Name, EnumText.Stage(t.Plan.Stage), EnumText.Mode(t.Plan.Mode), t.Plan.Rank, fidelity));
             }
             lines.Add("");
-            lines.Add(Tr.T("Control_ConfirmNamedRemoved"));
+            lines.Add(Tr.T(relay ? "Relay_ConfirmNamedRemoved" : "Control_ConfirmNamedRemoved"));
             if (relay) lines.Add(Tr.T("Relay_ConfirmSession"));
-            if (relay && twins.Any(t => t.Entry)) lines.Add(Tr.T(_settings.RelayCaptureFailuresAtOriginalStage ? "Relay_NoteFaithfulB" : "Relay_NoteFaithfulA") + ".");
+            if (relay && twins.Any(t => t.Entry)) lines.Add(Sentence(Tr.T(_settings.RelayCaptureFailuresAtOriginalStage ? "Relay_NoteFaithfulB" : "Relay_NoteFaithfulA")));
 
             var production = _environment.IsProduction && _settings.ProductionWarning;
             if (production)
@@ -1233,7 +1283,7 @@ namespace LPD.XTB
             lines.Add("");
             lines.Add(Tr.T("Control_ConfirmStart"));
 
-            return MessageBox.Show(this, string.Join(Environment.NewLine, lines), ToolName, MessageBoxButtons.YesNo,
+            return ToolMessageBox.Show(this, string.Join(Environment.NewLine, lines), ToolName, MessageBoxButtons.YesNo,
                 production ? MessageBoxIcon.Warning : MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         }
 
@@ -1245,6 +1295,14 @@ namespace LPD.XTB
             }
 
             public string Executable { get; }
+        }
+
+        /// <summary>The Dataverse relay cannot be used by this user here (privileges): the message says what is missing.</summary>
+        private sealed class RelayUnavailableException : Exception
+        {
+            public RelayUnavailableException(string reason) : base(reason)
+            {
+            }
         }
 
         private sealed class MissingPrivilegesException : Exception
@@ -1276,7 +1334,7 @@ namespace LPD.XTB
             switch (error)
             {
                 case DevTunnelLoginRequiredException login:
-                    if (MessageBox.Show(this, Tr.T("Control_DevTunnelLogin"),
+                    if (ToolMessageBox.Show(this, Tr.T("Control_DevTunnelLogin"),
                             ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
                     {
                         WaitForDevTunnelLogin(login.Executable);
@@ -1289,7 +1347,7 @@ namespace LPD.XTB
                         var choice = dialog.ShowDialog(this);
                         if (choice == ConnectivityDialog.ManualUrl)
                         {
-                            MessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            ToolMessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                             ShowSettings();
                         }
                         else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
@@ -1306,13 +1364,13 @@ namespace LPD.XTB
                     }
                     break;
                 case FileNotFoundException notFound when notFound.Message.Contains("devtunnel"):
-                    var answer = MessageBox.Show(this, Tr.F("Control_DevTunnelDownloadAsk", DevTunnelProvider.DownloadedPath),
+                    var answer = ToolMessageBox.Show(this, Tr.F("Control_DevTunnelDownloadAsk", DevTunnelProvider.DownloadedPath),
                         ToolName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                     if (answer == DialogResult.Yes) DownloadDevTunnel();
                     else if (answer == DialogResult.No) OpenUrl(DevTunnelProvider.InstallUrl);
                     break;
                 default:
-                    MessageBox.Show(this, Tr.F("Control_StartFailed", error.Message),
+                    ToolMessageBox.Show(this, Tr.F("Control_StartFailed", error.Message),
                         ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     break;
             }
@@ -1329,7 +1387,7 @@ namespace LPD.XTB
                 {
                     if (args.Error != null)
                     {
-                        if (MessageBox.Show(this, Tr.F("Control_DevTunnelDownloadFailed", args.Error.Message, DevTunnelProvider.InstallUrl),
+                        if (ToolMessageBox.Show(this, Tr.F("Control_DevTunnelDownloadFailed", args.Error.Message, DevTunnelProvider.InstallUrl),
                                 ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                         {
                             OpenUrl(DevTunnelProvider.InstallUrl);
@@ -1372,7 +1430,7 @@ namespace LPD.XTB
                 PostWorkCallBack = args =>
                 {
                     if (args.Error == null && args.Result is bool loggedIn && loggedIn) StartSession();
-                    else if (args.Error == null && !args.Cancelled) MessageBox.Show(this, Tr.T("Control_DevTunnelLoginTimeout"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    else if (args.Error == null && !args.Cancelled) ToolMessageBox.Show(this, Tr.T("Control_DevTunnelLoginTimeout"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             });
         }
@@ -1449,7 +1507,7 @@ namespace LPD.XTB
                         then();
                         return;
                     }
-                    MessageBox.Show(this, summary, ToolName, MessageBoxButtons.OK, failed.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                    ToolMessageBox.Show(this, summary, ToolName, MessageBoxButtons.OK, failed.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 }
             });
         }
@@ -1467,7 +1525,7 @@ namespace LPD.XTB
                 var choice = dialog.ShowDialog(this);
                 if (choice == ConnectivityDialog.ManualUrl)
                 {
-                    MessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    ToolMessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
                 else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
                 {
@@ -1532,7 +1590,7 @@ namespace LPD.XTB
             if (_environment == null || _load?.Success != true) return;
             if (_session?.IsActive == true)
             {
-                MessageBox.Show(this, Tr.T("Control_LocalRunDuringSession"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_LocalRunDuringSession"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -1677,14 +1735,15 @@ namespace LPD.XTB
                     if (args.Cancelled) return;
                     if (args.Error != null)
                     {
-                        if (interactive) MessageBox.Show(this, Tr.F("Control_SearchFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        if (interactive) ToolMessageBox.Show(this, Tr.F("Control_SearchFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
 
                     var result = (Tuple<List<OrphanArtifact>, HashSet<Guid>>)args.Result;
                     var found = result.Item1;
                     var running = result.Item2;
-                    var others = found.Where(f => !f.SessionId.HasValue || !running.Contains(f.SessionId.Value)).ToList();
+                    // The relay infrastructure is shared on purpose: listed in "Clean up", never counted as an orphan.
+                    var others = found.Where(f => f.LogicalName != OrphanFinder.RelayInfrastructure && (!f.SessionId.HasValue || !running.Contains(f.SessionId.Value))).ToList();
                     _statusOrphans.Text = others.Count == 0 ? Tr.T("Control_NoOrphan") : Tr.F("Control_OrphanCount", others.Count);
                     _statusOrphans.ForeColor = others.Count == 0 ? Ui.Muted : Color.FromArgb(180, 30, 30);
 
@@ -1692,14 +1751,24 @@ namespace LPD.XTB
                     if (!interactive && !mine) return;
                     if (interactive && found.Count == 0)
                     {
-                        MessageBox.Show(this, Tr.T("Control_NoOrphanFound"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        ToolMessageBox.Show(this, Tr.T("Control_NoOrphanFound"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                         return;
                     }
 
-                    using (var dialog = new CleanupDialog(found, Environment.MachineName, _session?.Id, running))
+                    // One clean-up window at a time: the search at startup and the "Clean up" button may overlap.
+                    if (_cleanupOpen) return;
+                    _cleanupOpen = true;
+                    try
                     {
-                        if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Selected.Count == 0) return;
-                        DeleteOrphans(dialog.Selected);
+                        using (var dialog = new CleanupDialog(found, Environment.MachineName, _session?.Id, running))
+                        {
+                            if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Selected.Count == 0) return;
+                            DeleteOrphans(dialog.Selected);
+                        }
+                    }
+                    finally
+                    {
+                        _cleanupOpen = false;
                     }
                 }
             });
@@ -1729,11 +1798,11 @@ namespace LPD.XTB
                 {
                     if (args.Error != null)
                     {
-                        MessageBox.Show(this, Tr.F("Control_CleanupFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        ToolMessageBox.Show(this, Tr.F("Control_CleanupFailed", args.Error.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                         return;
                     }
                     var results = (List<DeletedArtifact>)args.Result;
-                    MessageBox.Show(this, string.Join("\n", results.Select(r => r.ToString())), ToolName, MessageBoxButtons.OK,
+                    ToolMessageBox.Show(this, string.Join("\n", results.Select(r => r.ToString())), ToolName, MessageBoxButtons.OK,
                         results.Any(r => r.Outcome == DeleteOutcome.Failed) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                     FindOrphans(false);
                 }
@@ -1780,7 +1849,7 @@ namespace LPD.XTB
             if (record == null) return;
             if (!_engine.RespondNow(record.Id, Tr.T("Control_RespondNowWarning")))
             {
-                MessageBox.Show(this, Tr.T("Control_RespondNowUnavailable"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_RespondNowUnavailable"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
@@ -1789,7 +1858,7 @@ namespace LPD.XTB
             if (record == null) return;
             if (_load?.Success != true)
             {
-                MessageBox.Show(this, Tr.T("Control_ReplayNeedsDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_ReplayNeedsDll"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             var known = record.Local?.Kind == LocalRunKind.WorkflowActivity
@@ -1797,7 +1866,7 @@ namespace LPD.XTB
                 : _load.PluginTypes.Any(t => t.FullName == record.PluginTypeName);
             if (!known)
             {
-                MessageBox.Show(this, Tr.F("Control_ClassNotInDll", record.PluginTypeName), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ToolMessageBox.Show(this, Tr.F("Control_ClassNotInDll", record.PluginTypeName), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             if (mode == ReplayMode.CurrentData && Service == null)
@@ -1808,7 +1877,7 @@ namespace LPD.XTB
             }
             if (mode == ReplayMode.CurrentData && _executor == null)
             {
-                MessageBox.Show(this, Tr.T("Control_ReplayNeedsConnection"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ToolMessageBox.Show(this, Tr.T("Control_ReplayNeedsConnection"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
@@ -1857,7 +1926,7 @@ namespace LPD.XTB
             var decision = UnrecordedCallDecision.Stop;
             Invoke(new Action(() =>
             {
-                var answer = MessageBox.Show(this, Tr.F("Control_UnrecordedCall", call.Summary),
+                var answer = ToolMessageBox.Show(this, Tr.F("Control_UnrecordedCall", call.Summary),
                     Tr.F("Control_FaithfulReplayCaption", ToolName), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 decision = answer == DialogResult.Yes ? UnrecordedCallDecision.ExecuteForReal
                     : answer == DialogResult.No ? UnrecordedCallDecision.EmptyResponse
@@ -1879,7 +1948,7 @@ namespace LPD.XTB
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show(this, Tr.F("Control_CaptureReadFailed", Path.GetFileName(file), ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        ToolMessageBox.Show(this, Tr.F("Control_CaptureReadFailed", Path.GetFileName(file), ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             }
@@ -1907,13 +1976,13 @@ namespace LPD.XTB
             }
             // Same order as before: oldest to newest, so the newest ends up at the top of the feed.
             for (var i = records.Count - 1; i >= 0; i--) _feed.Add(records[i]);
-            if (records.Count == 0) MessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (records.Count == 0) ToolMessageBox.Show(this, Tr.T("Control_NoSavedCapture"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void ExportCapture(ExecutionRecord record)
         {
             if (record == null) return;
-            if (MessageBox.Show(this, Tr.T("Control_ExportWarning"),
+            if (ToolMessageBox.Show(this, Tr.T("Control_ExportWarning"),
                     ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
             {
                 return;
@@ -1928,18 +1997,18 @@ namespace LPD.XTB
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(this, Tr.F("Control_ExportFailed", ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    ToolMessageBox.Show(this, Tr.F("Control_ExportFailed", ex.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }
 
         private void DeleteAllCaptures()
         {
-            if (MessageBox.Show(this, Tr.F("Control_DeleteAllConfirm", _captures.Folder), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            if (ToolMessageBox.Show(this, Tr.F("Control_DeleteAllConfirm", _captures.Folder), ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
             var count = _captures.DeleteAll();
             _feed.Clear();
             _detail.Show(null);
-            MessageBox.Show(this, Tr.F("Control_CapturesDeleted", count), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToolMessageBox.Show(this, Tr.F("Control_CapturesDeleted", count), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void OpenPipelineInspector(ExecutionRecord record)
@@ -1972,7 +2041,7 @@ namespace LPD.XTB
 
         private void SuggestPipelineInspectorInstall()
         {
-            if (MessageBox.Show(this, Tr.T("Control_PipelineInspectorMissing"),
+            if (ToolMessageBox.Show(this, Tr.T("Control_PipelineInspectorMissing"),
                     ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             {
                 OpenUrl(ToolLibraryUrl);
@@ -1982,7 +2051,7 @@ namespace LPD.XTB
         /// <summary>Known limitations of local debugging (specification, sections 18 and 21.7).</summary>
         private void ShowLimits()
         {
-            MessageBox.Show(this, Tr.T("Control_LimitsText"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ToolMessageBox.Show(this, Tr.T("Control_LimitsText"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         #endregion
@@ -1996,7 +2065,7 @@ namespace LPD.XTB
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
                 // Option B relies on a behavior Microsoft does not document: said when it is turned on, and it can be declined.
                 if (dialog.Settings.RelayCaptureFailuresAtOriginalStage && !_settings.RelayCaptureFailuresAtOriginalStage &&
-                    MessageBox.Show(this, Tr.T("Relay_OutsideTransactionWarning"), ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
+                    ToolMessageBox.Show(this, Tr.T("Relay_OutsideTransactionWarning"), ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
                         MessageBoxDefaultButton.Button2) != DialogResult.OK)
                 {
                     dialog.Settings.RelayCaptureFailuresAtOriginalStage = false;
@@ -2020,7 +2089,7 @@ namespace LPD.XTB
                     if (_session?.IsActive == true)
                     {
                         _captureSettingsPending = true;
-                        MessageBox.Show(this, Tr.T("Control_CaptureSettingsAfterStop"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        ToolMessageBox.Show(this, Tr.T("Control_CaptureSettingsAfterStop"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     else
                     {
@@ -2114,7 +2183,7 @@ namespace LPD.XTB
         {
             if (_session?.IsActive == true && !info.Silent)
             {
-                var answer = MessageBox.Show(this, Tr.T("Control_CloseConfirm"),
+                var answer = ToolMessageBox.Show(this, Tr.T("Control_CloseConfirm"),
                     ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning);
                 if (answer != DialogResult.OK)
                 {

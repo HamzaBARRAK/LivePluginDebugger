@@ -148,6 +148,47 @@ namespace LPD.Listener.Tunnels
     {
         private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
 
+        /// <summary>
+        /// Usual network failures in the tool's language: the messages of Windows and .NET follow the language of
+        /// Windows. Anything else keeps its original message.
+        /// </summary>
+        internal static string Describe(Exception exception)
+        {
+            for (var current = exception; current != null; current = current.InnerException)
+            {
+                if (current is System.Net.Sockets.SocketException socket)
+                {
+                    switch (socket.SocketErrorCode)
+                    {
+                        case System.Net.Sockets.SocketError.HostNotFound:
+                        case System.Net.Sockets.SocketError.NoData:
+                        case System.Net.Sockets.SocketError.TryAgain:
+                            return Tr.T("Connectivity_ErrorNotResolved");
+                        case System.Net.Sockets.SocketError.ConnectionRefused:
+                        case System.Net.Sockets.SocketError.AddressNotAvailable:
+                        case System.Net.Sockets.SocketError.NetworkUnreachable:
+                        case System.Net.Sockets.SocketError.HostUnreachable:
+                            return Tr.T("Connectivity_ErrorRefused");
+                        case System.Net.Sockets.SocketError.TimedOut:
+                            return Tr.T("Connectivity_Timeout");
+                    }
+                }
+                if (current is WebException web)
+                {
+                    switch (web.Status)
+                    {
+                        case WebExceptionStatus.NameResolutionFailure: return Tr.T("Connectivity_ErrorNotResolved");
+                        case WebExceptionStatus.ProxyNameResolutionFailure: return Tr.T("Connectivity_ErrorProxy");
+                        case WebExceptionStatus.ConnectFailure: return Tr.T("Connectivity_ErrorRefused");
+                        case WebExceptionStatus.Timeout: return Tr.T("Connectivity_Timeout");
+                        case WebExceptionStatus.TrustFailure:
+                        case WebExceptionStatus.SecureChannelFailure: return Tr.T("Connectivity_ErrorCertificate");
+                    }
+                }
+            }
+            return exception.GetBaseException().Message;
+        }
+
         public async Task<string> ResolveAsync(string host, CancellationToken cancellationToken)
         {
             try
@@ -157,7 +198,7 @@ namespace LPD.Listener.Tunnels
             }
             catch (Exception ex)
             {
-                return ex.GetBaseException().Message;
+                return Describe(ex);
             }
         }
 
@@ -178,7 +219,7 @@ namespace LPD.Listener.Tunnels
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                return ex.GetBaseException().Message;
+                return Describe(ex);
             }
         }
     }

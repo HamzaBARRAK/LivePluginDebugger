@@ -11,9 +11,18 @@
   <data name="Core_HostStoppedWhileStarting" xml:space="preserve"><value>The host process stopped while starting.</value></data>
   <data name="Core_HostNotRunning" xml:space="preserve"><value>The host process is not running.</value></data>
   <data name="Core_HostChannelClosed" xml:space="preserve"><value>The channel with the host process is closed.</value></data>
-  <data name="Core_ArtifactDeleted" xml:space="preserve"><value>{0} {1}: deleted</value></data>
-  <data name="Core_ArtifactAlreadyGone" xml:space="preserve"><value>{0} {1}: already gone</value></data>
-  <data name="Core_ArtifactDeleteFailed" xml:space="preserve"><value>{0} {1}: FAILED — {2}</value></data>
+  <data name="Core_ArtifactDeleted" xml:space="preserve"><value>{0}{1}: deleted</value></data>
+  <data name="Core_ArtifactAlreadyGone" xml:space="preserve"><value>{0}{1}: already gone</value></data>
+  <data name="Core_ArtifactDeleteFailed" xml:space="preserve"><value>{0}{1}: FAILED — {2}</value></data>
+  <data name="Core_Type_TwinStep" xml:space="preserve"><value>Twin step</value></data>
+  <data name="Core_Type_Image" xml:space="preserve"><value>Step image</value></data>
+  <data name="Core_Type_Webhook" xml:space="preserve"><value>Webhook</value></data>
+  <data name="Core_Type_Solution" xml:space="preserve"><value>Solution</value></data>
+  <data name="Core_Type_RelayRows" xml:space="preserve"><value>Relay messages of the session</value></data>
+  <data name="Core_Type_PluginType" xml:space="preserve"><value>Plugin type</value></data>
+  <data name="Core_Type_Assembly" xml:space="preserve"><value>Assembly</value></data>
+  <data name="Core_Type_Table" xml:space="preserve"><value>Relay table</value></data>
+  <data name="Core_Type_Publisher" xml:space="preserve"><value>Publisher</value></data>
   <data name="Core_DeletingArtifact" xml:space="preserve"><value>Deleting {0} {1}</value></data>
   <data name="Core_RequestColumns" xml:space="preserve"><value>({0} columns)</value></data>
   <data name="Core_RequestAllColumns" xml:space="preserve"><value>(all columns)</value></data>

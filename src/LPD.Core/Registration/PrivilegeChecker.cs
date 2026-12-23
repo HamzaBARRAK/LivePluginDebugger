@@ -46,6 +46,22 @@ namespace LPD.Core.Registration
             "prvWritePluginAssembly"
         };
 
+        /// <summary>The relay table itself: the relay plugin writes the rows as the session user, the tool reads and deletes them.</summary>
+        public static readonly string[] RelayTablePrivileges =
+        {
+            "prvCreate" + Relay.RelayContract.TableSchemaName,
+            "prvRead" + Relay.RelayContract.TableSchemaName,
+            "prvWrite" + Relay.RelayContract.TableSchemaName,
+            "prvDelete" + Relay.RelayContract.TableSchemaName
+        };
+
+        /// <summary>
+        /// Everything a relay session needs, checked before anything is created: its own items, and the installation
+        /// when the relay is not installed yet, or the relay table when it is (without it, no row could be written).
+        /// </summary>
+        public static string[] RelayRequiredPrivileges(bool installed) =>
+            RelaySessionPrivileges.Concat(installed ? RelayTablePrivileges : RelayInstallPrivileges).ToArray();
+
         public static List<string> FindMissing(IOrganizationService service, Guid userId) => FindMissing(service, userId, SessionPrivileges);
 
         public static List<string> FindMissing(IOrganizationService service, Guid userId, string[] privileges)

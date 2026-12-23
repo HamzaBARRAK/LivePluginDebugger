@@ -133,6 +133,9 @@
   <data name="Config_Note_Faithful" xml:space="preserve"><value>L'opération d'origine attend votre point d'arrêt : elle échoue au bout de 60 secondes.</value></data>
   <data name="Config_Note_RankOrder" xml:space="preserve"><value>Le step d'origine a déjà le rang {0} : le jumeau prend le même rang et peut donc s'exécuter après lui.</value></data>
   <data name="Config_Note_Comfortable" xml:space="preserve"><value>Contexte reçu après l'opération : la Target peut contenir les modifications des plugins Pre.</value></data>
+  <data name="Config_Fidelity_FaithfulRelay" xml:space="preserve"><value>Fidèle par le relais (capture puis exécution locale, sans attente)</value></data>
+  <data name="Config_Note_FaithfulRelay" xml:space="preserve"><value>Relais Dataverse : l'opération n'attend jamais votre point d'arrêt. Contexte capturé après l'opération ; les échecs d'appels directs sont capturés en PreValidation.</value></data>
+  <data name="Config_Note_FaithfulRelayB" xml:space="preserve"><value>Relais Dataverse avec l'option non documentée par Microsoft : l'opération n'attend jamais votre point d'arrêt ; contexte capturé à l'étape d'origine, échecs compris.</value></data>
   <data name="Config_ScopeNote_Mine" xml:space="preserve"><value>Les flux cloud et les intégrations s'exécutent sous leur propre compte : ajoutez-le dans « Utilisateurs choisis » pour les capter.</value></data>
   <data name="Config_ScopeNote_NoUser" xml:space="preserve"><value>Aucun utilisateur choisi pour l'instant.</value></data>
   <data name="Config_ScopeNote_Users" xml:space="preserve"><value>{0} utilisateur(s) choisi(s).</value></data>
