@@ -204,6 +204,7 @@ namespace LPD.Tests
                 Assert.Equal(RelayContract.Table, row.LogicalName);
                 Assert.Equal(SessionId.ToString(), row[RelayContract.ColumnSession]);
                 Assert.Equal(StepId.ToString(), row[RelayContract.ColumnStep]);
+                Assert.Equal(RelayContract.ProtocolVersion, row[RelayContract.ColumnProtocol]);
 
                 var xml = Encoding.UTF8.GetString(key.Open(Convert.FromBase64String((string)row[RelayContract.ColumnPayload])));
                 var received = ContextSerializer.Deserialize(xml);
@@ -323,7 +324,7 @@ namespace LPD.Tests
                 TableDescription = RelayContract.TableDescription,
                 TableUserOwned = true,
                 AssemblyRegistered = true,
-                AssemblyUpToDate = true,
+                AssemblyVersion = Version.Parse(RelayContract.AssemblyVersion),
                 PluginTypeRegistered = true
             };
             foreach (var column in RelayInfrastructure.Columns) state.Columns[column.LogicalName] = (column.Kind, column.Size);
@@ -451,13 +452,93 @@ namespace LPD.Tests
             Assert.Equal(RelayInfraStatus.Blocked, RelayInfrastructure.Evaluate(state).Status);
         }
 
-        [Fact]
-        public void Older_relay_plugin_is_updated()
+        // ------------------------------------------------------------------ version rules of the shared relay assembly
+
+        private static readonly Version Shipped = Version.Parse(RelayContract.AssemblyVersion);
+
+        private static RelayInfraPlan WithRegistered(Version registered, int otherSteps)
         {
             var state = CompleteState();
-            state.AssemblyUpToDate = false;
+            state.AssemblyVersion = registered;
+            state.OtherRelaySteps = otherSteps;
+            return RelayInfrastructure.Evaluate(state);
+        }
 
-            var plan = RelayInfrastructure.Evaluate(state);
+        [Fact]
+        public void Assembly_version_matches_the_protocol_and_the_embedded_assembly()
+        {
+            var embedded = System.Reflection.Assembly.Load(RelayInfrastructure.RelayAssemblyContent()).GetName().Version;
+
+            Assert.Equal(Shipped, embedded);
+            Assert.Equal(1, Shipped.Major);
+            Assert.Equal(0, Shipped.Minor);
+            Assert.Equal(RelayContract.ProtocolVersion, Shipped.Build);
+            Assert.Equal(RelayContract.RelayRevision, Shipped.Revision);
+        }
+
+        [Fact]
+        public void Same_version_is_ready_even_with_other_sessions()
+        {
+            var plan = WithRegistered(Shipped, 3);
+
+            Assert.Equal(RelayInfraStatus.Ready, plan.Status);
+            Assert.False(plan.UpdateAssembly);
+            Assert.Null(plan.Notice);
+        }
+
+        [Fact]
+        public void Older_assembly_is_updated_when_no_other_session_is_active()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion, RelayContract.RelayRevision - 1), 0);
+
+            Assert.Equal(RelayInfraStatus.NeedsRepair, plan.Status);
+            Assert.True(plan.UpdateAssembly);
+        }
+
+        [Fact]
+        public void Older_assembly_with_another_session_active_is_kept_and_the_update_postponed()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion, RelayContract.RelayRevision - 1), 2);
+
+            Assert.Equal(RelayInfraStatus.Ready, plan.Status);
+            Assert.False(plan.UpdateAssembly);
+            Assert.NotNull(plan.Notice);
+        }
+
+        [Fact]
+        public void Newer_assembly_is_never_replaced()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion, RelayContract.RelayRevision + 5), 0);
+
+            Assert.Equal(RelayInfraStatus.Ready, plan.Status);
+            Assert.False(plan.UpdateAssembly);
+            Assert.False(plan.RegisterAssembly);
+            Assert.NotNull(plan.Notice);
+        }
+
+        [Fact]
+        public void Newer_protocol_in_the_environment_stops_and_asks_for_a_tool_update()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion + 1, 1), 0);
+
+            Assert.Equal(RelayInfraStatus.Blocked, plan.Status);
+            Assert.False(plan.UpdateAssembly);
+            Assert.False(plan.SuggestCleanup);
+        }
+
+        [Fact]
+        public void Older_protocol_used_by_another_session_stops_until_it_ends()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion - 1, 9), 1);
+
+            Assert.Equal(RelayInfraStatus.Blocked, plan.Status);
+            Assert.False(plan.UpdateAssembly);
+        }
+
+        [Fact]
+        public void Older_protocol_without_other_session_is_updated()
+        {
+            var plan = WithRegistered(new Version(1, 0, RelayContract.ProtocolVersion - 1, 9), 0);
 
             Assert.Equal(RelayInfraStatus.NeedsRepair, plan.Status);
             Assert.True(plan.UpdateAssembly);

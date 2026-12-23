@@ -61,7 +61,11 @@ namespace LPD.Core.Relay
         public Dictionary<string, (RelayColumnKind? Kind, int Size)> Columns { get; set; } = new Dictionary<string, (RelayColumnKind?, int)>(StringComparer.OrdinalIgnoreCase);
 
         public bool AssemblyRegistered { get; set; }
-        public bool AssemblyUpToDate { get; set; }
+        /// <summary>Version of the registered relay assembly (1.0.protocol.revision), null if not registered.</summary>
+        public Version AssemblyVersion { get; set; }
+
+        /// <summary>Relay steps already in the environment: sessions of other developers (or orphans of a crash).</summary>
+        public int OtherRelaySteps { get; set; }
         public bool PluginTypeRegistered { get; set; }
     }
 
@@ -92,6 +96,9 @@ namespace LPD.Core.Relay
         public bool RegisterAssembly { get; set; }
         public bool UpdateAssembly { get; set; }
 
+        /// <summary>Information to show without stopping (newer relay kept, update postponed).</summary>
+        public string Notice { get; set; }
+
         /// <summary>Why nothing can be done (Blocked).</summary>
         public string Reason { get; set; }
 
@@ -118,7 +125,8 @@ namespace LPD.Core.Relay
             new RelayColumn(RelayContract.ColumnStep, RelayColumnKind.Text, 100),
             new RelayColumn(RelayContract.ColumnPayload, RelayColumnKind.MultilineText, RelayContract.PayloadMaxLength),
             new RelayColumn(RelayContract.ColumnPayloadFile, RelayColumnKind.File, RelayContract.PayloadFileMaxSizeKb),
-            new RelayColumn(RelayContract.ColumnPayloadLength, RelayColumnKind.WholeNumber)
+            new RelayColumn(RelayContract.ColumnPayloadLength, RelayColumnKind.WholeNumber),
+            new RelayColumn(RelayContract.ColumnProtocol, RelayColumnKind.WholeNumber)
         };
 
         private readonly IOrganizationService _service;
@@ -196,7 +204,11 @@ namespace LPD.Core.Relay
             }
 
             plan.RegisterAssembly = !state.AssemblyRegistered || !state.PluginTypeRegistered;
-            plan.UpdateAssembly = state.AssemblyRegistered && !state.AssemblyUpToDate;
+            if (state.AssemblyRegistered)
+            {
+                var blocked = EvaluateAssemblyVersion(state, plan);
+                if (blocked != null) return blocked;
+            }
 
             if (plan.CreatePublisher || plan.CreateSolution || plan.CreateTable)
             {
@@ -211,6 +223,36 @@ namespace LPD.Core.Relay
                 plan.Status = RelayInfraStatus.Ready;
             }
             return plan;
+        }
+
+        /// <summary>
+        /// Version rules of the shared relay assembly: never replaced by an older one; replaced by a newer one only when
+        /// no other relay session is active; otherwise the one in place is used if its protocol is the same, and the
+        /// session stops with a clear reason if it is not.
+        /// </summary>
+        private static RelayInfraPlan EvaluateAssemblyVersion(RelayInfraState state, RelayInfraPlan plan)
+        {
+            var shipped = Version.Parse(RelayContract.AssemblyVersion);
+            var registered = state.AssemblyVersion ?? new Version(0, 0, 0, 0);
+            var sameProtocol = registered.Build == RelayContract.ProtocolVersion;
+            if (registered == shipped) return null;
+
+            if (registered > shipped)
+            {
+                // Installed by a newer version of the tool: kept as is.
+                if (!sameProtocol) return RelayInfraPlan.Blocked(Tr.F("Relay_ProtocolNewer", registered, RelayContract.ProtocolVersion));
+                plan.Notice = Tr.F("Relay_NewerKept", registered, shipped);
+                return null;
+            }
+
+            if (state.OtherRelaySteps == 0)
+            {
+                plan.UpdateAssembly = true;
+                return null;
+            }
+            if (!sameProtocol) return RelayInfraPlan.Blocked(Tr.F("Relay_ProtocolOlderBusy", registered, RelayContract.ProtocolVersion));
+            plan.Notice = Tr.T("Relay_UpdatePostponed");
+            return null;
         }
 
         public static int? SchemaVersionOf(string description)
@@ -251,12 +293,19 @@ namespace LPD.Core.Relay
                 }
             }
 
-            var assembly = FindAssembly(new ColumnSet("content"));
+            var assembly = FindAssembly(new ColumnSet("version"));
             if (assembly != null)
             {
                 state.AssemblyRegistered = true;
-                state.AssemblyUpToDate = assembly.GetAttributeValue<string>("content") == Convert.ToBase64String(RelayAssemblyContent());
-                state.PluginTypeRegistered = FindPluginType() != null;
+                state.AssemblyVersion = Version.TryParse(assembly.GetAttributeValue<string>("version"), out var version) ? version : null;
+                var type = FindPluginType();
+                state.PluginTypeRegistered = type != null;
+                if (type != null)
+                {
+                    var steps = new QueryExpression("sdkmessageprocessingstep") { ColumnSet = new ColumnSet(false), TopCount = 50 };
+                    steps.Criteria.AddCondition("eventhandler", ConditionOperator.Equal, type.Id);
+                    state.OtherRelaySteps = _service.RetrieveMultiple(steps).Entities.Count;
+                }
             }
             return state;
         }
@@ -340,7 +389,7 @@ namespace LPD.Core.Relay
             if (plan.RegisterAssembly || plan.UpdateAssembly)
             {
                 progress?.Invoke(Tr.T("Relay_RegisteringPlugin"));
-                RegisterRelayAssembly();
+                RegisterRelayAssembly(plan.UpdateAssembly);
             }
         }
 
@@ -362,7 +411,7 @@ namespace LPD.Core.Relay
         }
 
         /// <summary>Registers the relay plugin, or replaces its content when the tool ships a newer one.</summary>
-        private void RegisterRelayAssembly()
+        private void RegisterRelayAssembly(bool update)
         {
             var content = RelayAssemblyContent();
             var name = System.Reflection.AssemblyName.GetAssemblyName(WriteTemp(content));
@@ -389,7 +438,8 @@ namespace LPD.Core.Relay
             else
             {
                 assemblyId = existing.Id;
-                _service.Update(new Entity("pluginassembly", assemblyId) { ["content"] = Convert.ToBase64String(content) });
+                // Only a newer version replaces the one in place (Evaluate decides; never a downgrade).
+                if (update) _service.Update(new Entity("pluginassembly", assemblyId) { ["content"] = Convert.ToBase64String(content), ["version"] = name.Version.ToString() });
             }
 
             if (FindPluginType() == null)

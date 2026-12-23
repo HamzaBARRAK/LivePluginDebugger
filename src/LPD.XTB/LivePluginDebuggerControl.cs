@@ -1075,6 +1075,7 @@ namespace LPD.XTB
                     switch (plan.Status)
                     {
                         case RelayInfraStatus.Ready:
+                            ShowRelayNotice(plan);
                             next();
                             return;
                         case RelayInfraStatus.Blocked:
@@ -1106,11 +1107,20 @@ namespace LPD.XTB
                                 return;
                             }
                             LogInfo(Tr.T("Relay_Installed"));
+                            ShowRelayNotice(plan);
                             next();
                         }
                     });
                 }
             });
+        }
+
+        /// <summary>Newer relay kept, or update postponed because another developer's session is active: said, not blocking.</summary>
+        private void ShowRelayNotice(RelayInfraPlan plan)
+        {
+            if (string.IsNullOrEmpty(plan.Notice)) return;
+            LogInfo(plan.Notice);
+            MessageBox.Show(this, plan.Notice, ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         /// <summary>What will be created in the environment, before the user confirms.</summary>

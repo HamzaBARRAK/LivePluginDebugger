@@ -192,6 +192,11 @@ namespace LPD.XTB.Session
                 if (!_accepting) return;
                 mailbox.Delete(message.Id);
 
+                if (message.Protocol != RelayContract.ProtocolVersion)
+                {
+                    Problem?.Invoke(Tr.F("Relay_ProtocolMismatch", message.Protocol, RelayContract.ProtocolVersion));
+                    continue;
+                }
                 if (message.TooLarge)
                 {
                     Problem?.Invoke(Tr.F("Relay_TooLarge", message.Length / 1024, RelayContract.PayloadFileMaxSizeKb / 1024));

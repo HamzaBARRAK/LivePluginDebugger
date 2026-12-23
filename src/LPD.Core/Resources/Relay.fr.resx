@@ -63,4 +63,9 @@ Continuer ?</value></data>
   <data name="Relay_ReadRecovered" xml:space="preserve"><value>La table du relais peut de nouveau être lue.</value></data>
   <data name="Relay_TooLarge" xml:space="preserve"><value>Un contexte d'exécution de {0} Ko dépasse la limite du relais ({1} Mo) : il n'a pas été reçu. Utilisez le mode Tunnel pour cette opération.</value></data>
   <data name="Relay_Unreadable" xml:space="preserve"><value>Un message du relais n'a pas pu être lu : {0}</value></data>
+  <data name="Relay_ProtocolNewer" xml:space="preserve"><value>le plugin relais installé dans cet environnement ({0}) utilise un protocole plus récent que cette version de l'outil (protocole {1}). Mettez à jour Live Plugin Debugger.</value></data>
+  <data name="Relay_NewerKept" xml:space="preserve"><value>Le plugin relais installé dans cet environnement ({0}) est plus récent que celui de cet outil ({1}) : il est conservé, son protocole est le même.</value></data>
+  <data name="Relay_ProtocolOlderBusy" xml:space="preserve"><value>le plugin relais installé dans cet environnement ({0}) utilise un protocole plus ancien que cette version de l'outil (protocole {1}), et la session d'un autre développeur l'utilise. Attendez la fin de cette session (ou nettoyez ses orphelins), puis relancez.</value></data>
+  <data name="Relay_UpdatePostponed" xml:space="preserve"><value>Une session d'un autre développeur est active : mise à jour du plugin relais reportée. Le relais en place est utilisé, son protocole est le même.</value></data>
+  <data name="Relay_ProtocolMismatch" xml:space="preserve"><value>Un message du relais écrit avec le protocole {0} a été ignoré : cette version de l'outil lit le protocole {1}.</value></data>
 </root>

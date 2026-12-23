@@ -11,9 +11,8 @@
     <AssemblyName>LPD.RelayPlugin</AssemblyName>
     <SignAssembly>true</SignAssembly>
     <AssemblyOriginatorKeyFile>LPD.RelayPlugin.snk</AssemblyOriginatorKeyFile>
-    <!-- Fixed: Dataverse refuses to update an assembly whose major or minor version changes. The tool compares
-         the content, not the version, to know whether the registered relay must be updated. -->
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <!-- 1.0.<protocol>.<revision>: must match RelayContract.AssemblyVersion (checked by a test) -->
+    <AssemblyVersion>1.0.1.1</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>

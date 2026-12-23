@@ -8,6 +8,15 @@ namespace LPD.Core.Relay
     {
         public const int SchemaVersion = 1;
 
+        /// <summary>
+        /// Protocol of the relay plugin: message format, encryption, columns it writes. Every row carries it. The relay
+        /// assembly version is 1.0.        public const int SchemaVersion = 1;lt;protocol        public const int SchemaVersion = 1;gt;.        public const int SchemaVersion = 1;lt;revision        public const int SchemaVersion = 1;gt; (major and minor never change: Dataverse refuses to update
+        /// an assembly whose major or minor version changes); the revision grows with any change of the plugin code.
+        /// </summary>
+        public const int ProtocolVersion = 1;
+        public const int RelayRevision = 1;
+        public const string AssemblyVersion = "1.0.1.1";
+
         // Publisher shared by all the author's tools.
         public const string PublisherUniqueName = "HamzaBarrakTools";
         public const string PublisherDisplayName = "Hamza BARRAK Tools";
@@ -33,6 +42,7 @@ namespace LPD.Core.Relay
         public const string ColumnPayload = "hbtools_payload";
         public const string ColumnPayloadFile = "hbtools_payloadfile";
         public const string ColumnPayloadLength = "hbtools_payloadlength";
+        public const string ColumnProtocol = "hbtools_protocol";
 
         /// <summary>Maximum length of a multiline text column; a longer payload goes to the file column.</summary>
         public const int PayloadMaxLength = 1048576;

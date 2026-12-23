@@ -46,7 +46,8 @@ namespace LPD.Core.Relay
                     [RelayContract.ColumnName] = Truncate($"{context.MessageName} {context.PrimaryEntityName} (depth {context.Depth})", 400),
                     [RelayContract.ColumnSession] = configuration.SessionId.ToString(),
                     [RelayContract.ColumnStep] = configuration.OriginalStepId.ToString(),
-                    [RelayContract.ColumnPayloadLength] = sealedData.Length
+                    [RelayContract.ColumnPayloadLength] = sealedData.Length,
+                    [RelayContract.ColumnProtocol] = RelayContract.ProtocolVersion
                 };
                 var inline = payload.Length <= RelayContract.PayloadMaxLength;
                 if (inline) row[RelayContract.ColumnPayload] = payload;

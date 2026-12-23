@@ -31,6 +31,9 @@ namespace LPD.Core.Relay
         public Guid OriginalStepId { get; set; }
         public DateTime CreatedOnUtc { get; set; }
 
+        /// <summary>Protocol of the relay plugin that wrote the row.</summary>
+        public int Protocol { get; set; }
+
         /// <summary>Size of the sealed context in bytes.</summary>
         public int Length { get; set; }
 
@@ -73,7 +76,7 @@ namespace LPD.Core.Relay
         {
             var query = new QueryExpression(RelayContract.Table)
             {
-                ColumnSet = new ColumnSet(RelayContract.ColumnStep, RelayContract.ColumnPayload, RelayContract.ColumnPayloadLength, "createdon"),
+                ColumnSet = new ColumnSet(RelayContract.ColumnStep, RelayContract.ColumnPayload, RelayContract.ColumnPayloadLength, RelayContract.ColumnProtocol, "createdon"),
                 TopCount = top
             };
             query.Criteria.AddCondition(RelayContract.ColumnSession, ConditionOperator.Equal, SessionId.ToString());
@@ -93,10 +96,15 @@ namespace LPD.Core.Relay
                     Id = row.Id,
                     OriginalStepId = Guid.TryParse(row.GetAttributeValue<string>(RelayContract.ColumnStep), out var step) ? step : Guid.Empty,
                     CreatedOnUtc = row.GetAttributeValue<DateTime?>("createdon")?.ToUniversalTime() ?? DateTime.UtcNow,
-                    Length = row.GetAttributeValue<int?>(RelayContract.ColumnPayloadLength) ?? 0
+                    Length = row.GetAttributeValue<int?>(RelayContract.ColumnPayloadLength) ?? 0,
+                    Protocol = row.GetAttributeValue<int?>(RelayContract.ColumnProtocol) ?? 0
                 };
                 var inline = row.GetAttributeValue<string>(RelayContract.ColumnPayload);
-                if (!string.IsNullOrEmpty(inline))
+                if (message.Protocol != RelayContract.ProtocolVersion)
+                {
+                    // Written by a relay of another protocol: not opened.
+                }
+                else if (!string.IsNullOrEmpty(inline))
                 {
                     message.SealedData = Convert.FromBase64String(inline);
                 }

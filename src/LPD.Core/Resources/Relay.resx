@@ -63,4 +63,9 @@ Continue?</value></data>
   <data name="Relay_ReadRecovered" xml:space="preserve"><value>The relay table can be read again.</value></data>
   <data name="Relay_TooLarge" xml:space="preserve"><value>An execution context of {0} KB is over the relay limit ({1} MB): it was not received. Use the Tunnel mode for this operation.</value></data>
   <data name="Relay_Unreadable" xml:space="preserve"><value>A relay message could not be read: {0}</value></data>
+  <data name="Relay_ProtocolNewer" xml:space="preserve"><value>the relay plugin installed in this environment ({0}) uses a newer protocol than this version of the tool (protocol {1}). Update Live Plugin Debugger.</value></data>
+  <data name="Relay_NewerKept" xml:space="preserve"><value>The relay plugin installed in this environment ({0}) is newer than the one of this tool ({1}): it is kept, its protocol is the same.</value></data>
+  <data name="Relay_ProtocolOlderBusy" xml:space="preserve"><value>the relay plugin installed in this environment ({0}) uses an older protocol than this version of the tool (protocol {1}), and the session of another developer is using it. Wait for the end of that session (or clean up its orphans), then start again.</value></data>
+  <data name="Relay_UpdatePostponed" xml:space="preserve"><value>The session of another developer is active: update of the relay plugin postponed. The relay in place is used, its protocol is the same.</value></data>
+  <data name="Relay_ProtocolMismatch" xml:space="preserve"><value>A relay message written with protocol {0} was ignored: this version of the tool reads protocol {1}.</value></data>
 </root>
