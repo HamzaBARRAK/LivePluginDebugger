@@ -816,7 +816,7 @@ A local execution is always **in addition** to the real one: the real workflow o
 ### Custom workflow activities
 
 1. Load the DLL and connect, then click **Local execution…**. The **Workflow activity** tab lists the public `CodeActivity` classes of the DLL (with a public parameterless constructor, as Dataverse requires).
-2. **Workflow**: the classic workflows of the environment whose definition uses the activity (drafts included), or **(no workflow: inputs typed by hand)**. **Step**: the designer step that calls it, when the workflow uses it several times.
+2. **Workflow**: the classic workflows of the environment whose definition uses the activity (drafts included), or **(no workflow: inputs typed by hand)**. **Step**: the designer step that calls it, when the workflow uses it several times, wherever it is: in a condition, in a wait or in a parallel branch of a wait.
 3. **Record**: a real record of the workflow's table, as its id, `table:id`, or its URL copied from Dynamics. **Compute the inputs** reads it.
 4. The grid shows every input argument with its type, its value in the workflow and the value used:
 
@@ -836,7 +836,7 @@ Values are typed as text: numbers (`12.5` or `12,5`), `true` / `false`, dates in
 
 The on-demand runs of a workflow cannot be captured: Dataverse allows no step on `ExecuteWorkflow` ("Custom SdkMessageProcessingStep … is not allowed on the message", checked on 2026-12-21). A workflow that also starts on create, update or delete is captured on those triggers; one that only runs on demand has **Capture the trigger** greyed: use **Run now**.
 
-The workflow XAML is read with [Xrm.Workflow.Core](https://github.com/HamzaBARRAK/XrmWorkflowCore) (MIT), merged into the tool's DLL.
+The workflow XAML is read with [Xrm.Workflow.Core](https://github.com/HamzaBARRAK/XrmWorkflowCore) (MIT) 1.2026.12.24, merged into the tool's DLL.
 
 ### Custom API main plugins
 

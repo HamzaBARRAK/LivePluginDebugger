@@ -67,6 +67,23 @@ namespace LPD.Tests
         }
 
         [Fact]
+        public void Activity_is_found_in_the_parallel_branch_of_a_wait()
+        {
+            // Before Xrm.Workflow.Core 1.2026.12.24 only the first branch of a wait was read: this step was lost.
+            var workflow = new WorkflowDefinition
+            {
+                PrimaryEntity = "account",
+                Xaml = File.ReadAllText(Path.Combine(BaseDir, "Samples", "workflow-wait-parallel-branch.xaml"))
+            };
+
+            var step = Assert.Single(workflow.StepsCalling("WMRef.Activities.CalculateDiscount"));
+
+            Assert.Equal("CustomActivityStep4", step.Id);
+            var rows = ActivityInputs.Compute(CalculateDiscount(), step, new AccountSource(), null);
+            Assert.Equal(new[] { "2500000", "12" }, rows.Take(2).Select(r => r.Text));
+        }
+
+        [Fact]
         public void Inputs_are_computed_from_xaml_made_by_the_classic_designer()
         {
             // The designer wraps each input in SelectFirstNonNull, ConvertCrmXrmTypes and DirectCast(…_converted, Type).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2026.12.24
+
+- **Fix: steps of parallel wait branches.** In **Local execution › Workflow activity**, a custom activity placed in a
+  parallel branch of a wait (a wait with several branches, the first one met continues) was not found: the workflow
+  was listed, but without its step, so its inputs could not be computed from the record. Every branch of a wait is now
+  read.
+- Xrm.Workflow.Core 1.2026.12.24 (merged into the tool's DLL, as before); nothing else changes.
+
 ## 1.2026.12.23
 
 Works on any network where XrmToolBox can connect to Dataverse: a network diagnostic, the Dataverse relay, and a manual
