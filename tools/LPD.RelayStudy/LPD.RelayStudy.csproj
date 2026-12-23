@@ -18,4 +18,9 @@
     <ProjectReference Include="..\..\src\LPD.Core\LPD.Core.csproj" />
   </ItemGroup>
 
+  <!-- The tool's relay twin plans and pairing (the tool itself targets .NET 4.8 and XrmToolBox): run as is -->
+  <ItemGroup>
+    <Compile Include="..\..\src\LPD.XTB\Session\RelayTwins.cs" Link="Shared\RelayTwins.cs" />
+  </ItemGroup>
+
 </Project>

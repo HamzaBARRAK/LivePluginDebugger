@@ -31,6 +31,11 @@ namespace LPD.Core.Relay
         public Guid OriginalStepId { get; set; }
         public DateTime CreatedOnUtc { get; set; }
 
+        public string Name { get; set; }
+
+        /// <summary>Option B: the write outside the transaction was refused and a plain Create was used.</summary>
+        public bool DirectWriteFallback => Name != null && Name.StartsWith(RelayContract.FallbackMarker, StringComparison.Ordinal);
+
         /// <summary>Protocol of the relay plugin that wrote the row.</summary>
         public int Protocol { get; set; }
 
@@ -76,7 +81,7 @@ namespace LPD.Core.Relay
         {
             var query = new QueryExpression(RelayContract.Table)
             {
-                ColumnSet = new ColumnSet(RelayContract.ColumnStep, RelayContract.ColumnPayload, RelayContract.ColumnPayloadLength, RelayContract.ColumnProtocol, "createdon"),
+                ColumnSet = new ColumnSet(RelayContract.ColumnName, RelayContract.ColumnStep, RelayContract.ColumnPayload, RelayContract.ColumnPayloadLength, RelayContract.ColumnProtocol, "createdon"),
                 TopCount = top
             };
             query.Criteria.AddCondition(RelayContract.ColumnSession, ConditionOperator.Equal, SessionId.ToString());
@@ -97,7 +102,8 @@ namespace LPD.Core.Relay
                     OriginalStepId = Guid.TryParse(row.GetAttributeValue<string>(RelayContract.ColumnStep), out var step) ? step : Guid.Empty,
                     CreatedOnUtc = row.GetAttributeValue<DateTime?>("createdon")?.ToUniversalTime() ?? DateTime.UtcNow,
                     Length = row.GetAttributeValue<int?>(RelayContract.ColumnPayloadLength) ?? 0,
-                    Protocol = row.GetAttributeValue<int?>(RelayContract.ColumnProtocol) ?? 0
+                    Protocol = row.GetAttributeValue<int?>(RelayContract.ColumnProtocol) ?? 0,
+                    Name = row.GetAttributeValue<string>(RelayContract.ColumnName)
                 };
                 var inline = row.GetAttributeValue<string>(RelayContract.ColumnPayload);
                 if (message.Protocol != RelayContract.ProtocolVersion)

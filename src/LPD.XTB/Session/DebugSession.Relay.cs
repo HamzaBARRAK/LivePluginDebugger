@@ -52,35 +52,41 @@ namespace LPD.XTB.Session
                 });
 
                 var registrar = new StepRegistrar(_service);
+                var outsideTransaction = _settings.RelayCaptureFailuresAtOriginalStage;
                 foreach (var selected in steps)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
                     var original = selected.Step;
-                    // Relay: asynchronous PostOperation for now (the synchronous setting comes in a later step).
-                    if (selected.Fidelity == FidelityMode.Faithful && !TwinStepCalculator.IsNaturallyFaithful(original)) RelayForcedComfortable = true;
-                    var plan = TwinStepCalculator.Compute(original, FidelityMode.Comfortable);
-
-                    progress(Tr.F("Session_CreatingTwin", original.Name));
-                    var twinEntry = new TwinStepEntry { Id = Guid.NewGuid(), OriginalStepId = original.Id };
-                    _entry.TwinSteps.Add(twinEntry);
-                    _registry.Save(_entry);
-
-                    registrar.CreateTwinStep(twinEntry.Id, original, plan, _relayPluginType, TempArtifactNaming.TwinStepName(original.Name),
-                        TempArtifactNaming.Description(_identity, original.Id), RelayConfiguration(original.Id), TempArtifactNaming.RelaySolutionName(_identity));
-
-                    foreach (var image in original.Images)
+                    foreach (var relayPlan in RelayTwinPlanner.Plan(original, selected.Fidelity, outsideTransaction))
                     {
-                        var imageType = TwinStepCalculator.TwinImageType(image, plan);
-                        if (!imageType.HasValue) continue;
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var plan = relayPlan.Plan;
+                        if (relayPlan.Kind != RelayTwinKind.Plain) RelayHasFaithful = true;
 
-                        var imageId = Guid.NewGuid();
-                        twinEntry.Images.Add(imageId);
+                        progress(Tr.F("Session_CreatingTwin", original.Name));
+                        var twinEntry = new TwinStepEntry { Id = Guid.NewGuid(), OriginalStepId = original.Id };
+                        _entry.TwinSteps.Add(twinEntry);
                         _registry.Save(_entry);
-                        registrar.CreateImage(imageId, twinEntry.Id, image, imageType.Value);
-                    }
 
-                    lock (_twins) _twins[twinEntry.Id] = new ActiveTwin { Original = original, Plan = plan, TwinStepId = twinEntry.Id };
+                        registrar.CreateTwinStep(twinEntry.Id, original, plan, _relayPluginType, TempArtifactNaming.TwinStepName(original.Name),
+                            TempArtifactNaming.Description(_identity, original.Id), RelayConfiguration(original.Id, relayPlan.Write),
+                            TempArtifactNaming.RelaySolutionName(_identity));
+
+                        // The PreValidation capture only needs the input: no image.
+                        foreach (var image in relayPlan.Kind == RelayTwinKind.Entry ? new List<StepImageDefinition>() : original.Images)
+                        {
+                            var imageType = TwinStepCalculator.TwinImageType(image, plan);
+                            if (!imageType.HasValue) continue;
+
+                            var imageId = Guid.NewGuid();
+                            twinEntry.Images.Add(imageId);
+                            _registry.Save(_entry);
+                            registrar.CreateImage(imageId, twinEntry.Id, image, imageType.Value);
+                        }
+
+                        lock (_twins) _twins[twinEntry.Id] = new ActiveTwin { Original = original, Plan = plan, TwinStepId = twinEntry.Id, RelayKind = relayPlan.Kind, RelayWrite = relayPlan.Write };
+                    }
                 }
+                _entries = new RelayEntryTracker(TimeSpan.FromSeconds(Math.Max(5, _settings.RelayFailureWaitSeconds)));
 
                 _accepting = true;
                 _entry.Status = SessionStatus.Active;
@@ -105,7 +111,7 @@ namespace LPD.XTB.Session
         }
 
         /// <summary>Configuration of a relay step: session, user, public key, call scope. No secret.</summary>
-        private string RelayConfiguration(Guid originalStepId)
+        private string RelayConfiguration(Guid originalStepId, string write)
         {
             var scope = _scope;
             return new RelayStepConfiguration
@@ -114,6 +120,7 @@ namespace LPD.XTB.Session
                 SessionUserId = _environment.UserId,
                 PublicKey = _relayKey.PublicKey,
                 OriginalStepId = originalStepId,
+                Write = write,
                 Scope = scope.Mode == CallerScopeMode.All ? RelayContract.ScopeAll
                     : scope.Mode == CallerScopeMode.Users ? RelayContract.ScopeUsers
                     : RelayContract.ScopeMine,
@@ -130,7 +137,7 @@ namespace LPD.XTB.Session
             {
                 try
                 {
-                    _service.Update(new Entity("sdkmessageprocessingstep", twin.TwinStepId) { ["configuration"] = RelayConfiguration(twin.Original.Id) });
+                    _service.Update(new Entity("sdkmessageprocessingstep", twin.TwinStepId) { ["configuration"] = RelayConfiguration(twin.Original.Id, twin.RelayWrite) });
                 }
                 catch (Exception ex)
                 {
@@ -217,8 +224,54 @@ namespace LPD.XTB.Session
                     continue;
                 }
 
-                await ProcessAsync(context, xml, null, RelayDelay(context, message)).ConfigureAwait(false);
+                await HandleRelayContextAsync(context, xml, message).ConfigureAwait(false);
             }
+
+            // PreValidation captures whose operation never sent its signal row.
+            foreach (var entry in _entries?.TakeExpired(DateTime.UtcNow) ?? new List<PendingEntry>())
+            {
+                if (!_accepting) return;
+                var outsideTransaction = _settings.RelayCaptureFailuresAtOriginalStage;
+                if (outsideTransaction) Problem?.Invoke(Tr.T("Relay_SignalMissingB"));
+                await ProcessAsync(entry.Context, entry.ReceivedText, null, entry.Delay,
+                    new[] { Tr.F(outsideTransaction ? "Relay_EntryOnlyB" : "Relay_EntryOnlyA", Math.Max(5, _settings.RelayFailureWaitSeconds)) }).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>
+        /// Comfortable twin: run at once. Faithful setting: the PreValidation capture waits for the signal row of its
+        /// operation; the signal is run with a note on where its context comes from.
+        /// </summary>
+        private async Task HandleRelayContextAsync(RemoteExecutionContext context, string xml, RelayMessage message)
+        {
+            var delay = RelayDelay(context, message);
+            ActiveTwin twin;
+            lock (_twins) _twins.TryGetValue(context.OwningExtension?.Id ?? Guid.Empty, out twin);
+            if (twin == null || twin.RelayKind == RelayTwinKind.Plain)
+            {
+                await ProcessAsync(context, xml, null, delay).ConfigureAwait(false);
+                return;
+            }
+
+            var key = RelayEntryTracker.Key(twin.Original.Id, context);
+            if (twin.RelayKind == RelayTwinKind.Entry)
+            {
+                // Nested call or ExecuteTransaction: the row only exists because the operation went through, and its signal
+                // follows. A failure of such a call cannot be captured through the relay (rolled back with it).
+                if (context.IsInTransaction || !_scope.IsInScope(context)) return;
+                _entries.Add(new PendingEntry { Key = key, Context = context, ReceivedText = xml, Delay = delay }, DateTime.UtcNow);
+                return;
+            }
+
+            _entries.MatchSignal(key, DateTime.UtcNow);
+            var notes = new List<string>();
+            if (message.DirectWriteFallback)
+            {
+                Problem?.Invoke(Tr.T("Relay_DirectWriteFallback"));
+                notes.Add(Tr.T("Relay_DirectWriteFallback"));
+            }
+            notes.Add(Tr.T(twin.Plan.IsSynchronous ? "Relay_NoteOriginalStage" : "Relay_NoteCapturedAfter"));
+            await ProcessAsync(context, xml, null, delay, notes).ConfigureAwait(false);
         }
 
         /// <summary>

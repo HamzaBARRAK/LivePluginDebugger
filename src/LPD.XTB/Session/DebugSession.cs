@@ -44,6 +44,10 @@ namespace LPD.XTB.Session
         public StepDefinition Original { get; set; }
         public TwinStepPlan Plan { get; set; }
         public Guid TwinStepId { get; set; }
+
+        /// <summary>Relay sessions: role of this twin (the faithful setting uses two).</summary>
+        public RelayTwinKind RelayKind { get; set; }
+        public string RelayWrite { get; set; } = RelayContract.WriteDirect;
     }
 
     /// <summary>
@@ -167,8 +171,10 @@ namespace LPD.XTB.Session
         /// <summary>Dataverse relay session (no tunnel, no listener): fixed when the session is created.</summary>
         public bool IsRelay { get; }
 
-        /// <summary>Relay session asked for the faithful setting: its steps run asynchronously for now.</summary>
-        public bool RelayForcedComfortable { get; private set; }
+        /// <summary>Relay session with the faithful setting: capture then local run (no synchronous round trip through the relay).</summary>
+        public bool RelayHasFaithful { get; private set; }
+
+        private RelayEntryTracker _entries;
 
         public event Action<ExecutionRecord> ExecutionReceived;
 
@@ -500,7 +506,8 @@ namespace LPD.XTB.Session
         /// A context received from Dataverse (webhook or relay): execution record, then local run. Returns once the
         /// run is done for a synchronous twin that waits for it, at once otherwise.
         /// </summary>
-        private async Task ProcessAsync(RemoteExecutionContext context, string receivedText, IDictionary<string, string> headers, double? relayDelaySeconds)
+        private async Task ProcessAsync(RemoteExecutionContext context, string receivedText, IDictionary<string, string> headers, double? relayDelaySeconds,
+            IEnumerable<string> notes = null)
         {
             var twin = FindTwin(context);
             if (twin == null)
@@ -560,12 +567,15 @@ namespace LPD.XTB.Session
                 record.Warnings.Add(Tr.F("Session_RankNotGuaranteed", twin.Plan.Rank));
             }
 
-            var waitForRun = twin.Plan.IsSynchronous && !_settings.SyncRespondImmediately;
+            if (notes != null) record.Warnings.AddRange(notes);
+
+            // Relay: nobody waits for the local run (the operation already went on in Dataverse).
+            var waitForRun = !IsRelay && twin.Plan.IsSynchronous && !_settings.SyncRespondImmediately;
             if (waitForRun)
             {
                 record.SyncDeadlineUtc = record.ReceivedAtUtc.AddSeconds(DataverseConstants.SyncWebhookTimeoutSeconds);
             }
-            else if (twin.Plan.IsSynchronous)
+            else if (twin.Plan.IsSynchronous && !IsRelay)
             {
                 record.Warnings.Add(Tr.T("Session_AnsweredImmediately"));
             }

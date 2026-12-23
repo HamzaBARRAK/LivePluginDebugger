@@ -139,14 +139,15 @@ namespace LPD.RelayStudy.Plugin
             });
     }
 
-    /// <summary>Planned failure in PostOperation for accounts whose name contains "FAIL".</summary>
+    /// <summary>Planned failure in PostOperation for accounts whose name contains "FAIL", or whose telephone1 is "LPD FAIL".</summary>
     public sealed class FailPlugin : IPlugin
     {
         public void Execute(IServiceProvider serviceProvider)
         {
             var context = (IPluginExecutionContext)serviceProvider.GetService(typeof(IPluginExecutionContext));
             var name = Study.TargetName(context);
-            if (name != null && name.StartsWith("LPD STUDY", StringComparison.Ordinal) && name.Contains("FAIL"))
+            var phone = context.InputParameters.Contains("Target") && context.InputParameters["Target"] is Entity target ? target.GetAttributeValue<string>("telephone1") : null;
+            if ((name != null && name.StartsWith("LPD STUDY", StringComparison.Ordinal) && name.Contains("FAIL")) || phone == "LPD FAIL")
             {
                 throw new InvalidPluginExecutionException("LPD study: planned failure in PostOperation");
             }

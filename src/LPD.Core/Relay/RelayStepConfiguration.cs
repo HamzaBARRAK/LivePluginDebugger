@@ -18,6 +18,9 @@ namespace LPD.Core.Relay
         public HashSet<Guid> Users { get; set; } = new HashSet<Guid>();
         public Guid OriginalStepId { get; set; }
 
+        /// <summary>direct (default) or multiple (option B, outside the operation's transaction).</summary>
+        public string Write { get; set; } = RelayContract.WriteDirect;
+
         /// <summary>Same rule as the tool's call scope: the user who triggered the operation (InitiatingUserId).</summary>
         public bool IsInScope(Guid initiatingUserId)
         {
@@ -38,6 +41,7 @@ namespace LPD.Core.Relay
                 RelayContract.KeyStep + "=" + OriginalStepId,
                 RelayContract.KeyScope + "=" + Scope,
                 RelayContract.KeyUsers + "=" + string.Join(",", Users.OrderBy(u => u)),
+                RelayContract.KeyWrite + "=" + Write,
                 RelayContract.KeyPublicKey + "=" + PublicKey
             });
 
@@ -58,7 +62,8 @@ namespace LPD.Core.Relay
                 SessionUserId = GuidOf(RelayContract.KeyUser),
                 OriginalStepId = GuidOf(RelayContract.KeyStep),
                 PublicKey = Get(RelayContract.KeyPublicKey),
-                Scope = Get(RelayContract.KeyScope) ?? RelayContract.ScopeMine
+                Scope = Get(RelayContract.KeyScope) ?? RelayContract.ScopeMine,
+                Write = Get(RelayContract.KeyWrite) ?? RelayContract.WriteDirect
             };
             foreach (var user in (Get(RelayContract.KeyUsers) ?? string.Empty).Split(','))
             {

@@ -58,6 +58,20 @@ namespace LPD.Core.Relay
         public const string KeyScope = "scope";
         public const string KeyUsers = "users";
         public const string KeyStep = "step";
+        public const string KeyWrite = "write";
+
+        /// <summary>Default write: a plain Create, part of the operation's transaction.</summary>
+        public const string WriteDirect = "direct";
+
+        /// <summary>
+        /// Option B: the row is written with ExecuteMultiple, which the study of 2026-12-23 found committed outside the
+        /// operation's transaction (it survives a failure). Not documented by Microsoft, and discouraged in synchronous
+        /// plugins (page "avoid-batch-requests-plugin"): it may change.
+        /// </summary>
+        public const string WriteOutsideTransaction = "multiple";
+
+        /// <summary>Marker in the row name: the ExecuteMultiple write failed and a plain Create was used instead.</summary>
+        public const string FallbackMarker = "[direct write]";
 
         public const string ScopeMine = "mine";
         public const string ScopeUsers = "users";

@@ -60,6 +60,16 @@ namespace LPD.XTB
         [DefaultValue(1)]
         public int RelayPollSeconds { get; set; } = 1;
 
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_RelayFailureWait"),
+         TrDescription("Settings_RelayFailureWaitDescription")]
+        [DefaultValue(30)]
+        public int RelayFailureWaitSeconds { get; set; } = 30;
+
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_RelayOutsideTransaction"),
+         TrDescription("Settings_RelayOutsideTransactionDescription")]
+        [DefaultValue(false)]
+        public bool RelayCaptureFailuresAtOriginalStage { get; set; }
+
         [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_RelayEnvironments"),
          TrDescription("Settings_RelayEnvironmentsDescription")]
         [DefaultValue(null)]

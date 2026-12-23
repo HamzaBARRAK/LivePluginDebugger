@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Xml;
 using LPD.Core.Serialization;
 using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
+using Microsoft.Xrm.Sdk.Messages;
 
 namespace LPD.Core.Relay
 {
@@ -55,10 +57,10 @@ namespace LPD.Core.Relay
                 {
                     // Too large even for the file column: the row tells the tool, without the content.
                     tracing?.Trace($"LPD relay: context of {sealedData.Length} bytes, over the {RelayContract.PayloadFileMaxSizeKb} KB limit.");
-                    return service.Create(row);
+                    return Write(service, row, configuration, tracing);
                 }
 
-                var id = service.Create(row);
+                var id = Write(service, row, configuration, tracing);
                 if (!inline) Upload(service, new EntityReference(RelayContract.Table, id), sealedData);
                 return id;
             }
@@ -66,6 +68,35 @@ namespace LPD.Core.Relay
             {
                 tracing?.Trace("LPD relay: context not relayed: " + ex.Message);
                 return null;
+            }
+        }
+
+        /// <summary>
+        /// Plain Create, or with option B an ExecuteMultiple that keeps the row even if the operation fails. If that
+        /// write is refused (Microsoft may change it), a plain Create is used and the row name says so: the tool warns
+        /// that failures are no longer captured.
+        /// </summary>
+        private static Guid Write(IOrganizationService service, Entity row, RelayStepConfiguration configuration, ITracingService tracing)
+        {
+            if (configuration.Write != RelayContract.WriteOutsideTransaction) return service.Create(row);
+
+            var id = Guid.NewGuid();
+            row.Id = id;
+            try
+            {
+                var response = (ExecuteMultipleResponse)service.Execute(new ExecuteMultipleRequest
+                {
+                    Settings = new ExecuteMultipleSettings { ContinueOnError = false, ReturnResponses = false },
+                    Requests = new OrganizationRequestCollection { new CreateRequest { Target = row } }
+                });
+                if (response?.IsFaulted == true) throw new InvalidOperationException(response.Responses.FirstOrDefault()?.Fault?.Message ?? "ExecuteMultiple fault");
+                return id;
+            }
+            catch (Exception ex)
+            {
+                tracing?.Trace("LPD relay: write outside the transaction refused, plain Create used: " + ex.Message);
+                row[RelayContract.ColumnName] = Truncate(RelayContract.FallbackMarker + " " + row.GetAttributeValue<string>(RelayContract.ColumnName), 400);
+                return service.Create(row);
             }
         }
 

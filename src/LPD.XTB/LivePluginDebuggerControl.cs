@@ -1065,7 +1065,7 @@ namespace LPD.XTB
                     var notes = new List<string>();
                     if (session.HasSynchronousTwins) notes.Add(Tr.T("Control_NoteFaithfulWait"));
                     if (session.IsRelay) notes.Add(Tr.T("Relay_NoteWaiting"));
-                    if (session.RelayForcedComfortable) notes.Add(Tr.T("Relay_NoteComfortable"));
+                    if (session.RelayHasFaithful) notes.Add(Tr.T(_settings.RelayCaptureFailuresAtOriginalStage ? "Relay_NoteFaithfulB" : "Relay_NoteFaithfulA"));
                     if (session.Scope.Mode == CallerScopeMode.All && session.Twins.Any(t => !t.Plan.IsSynchronous))
                     {
                         notes.Add(Tr.T("Control_NoteSystemJobs"));
@@ -1193,36 +1193,38 @@ namespace LPD.XTB
         /// <summary>Summary shown before anything is created (specification, sections 8.1 and 13.2).</summary>
         private bool ConfirmCreation(IList<SelectedStep> selected)
         {
-            var images = selected.Sum(s =>
-            {
-                var plan = TwinStepCalculator.Compute(s.Step, _sessionMode == TunnelKind.DataverseRelay ? FidelityMode.Comfortable : s.Fidelity);
-                return s.Step.Images.Count(i => TwinStepCalculator.TwinImageType(i, plan).HasValue);
-            });
+            var relay = _sessionMode == TunnelKind.DataverseRelay;
+            // Twins of each step: one per step, or two for the faithful setting in relay mode.
+            var twins = selected.SelectMany(s => relay
+                    ? RelayTwinPlanner.Plan(s.Step, s.Fidelity, _settings.RelayCaptureFailuresAtOriginalStage)
+                        .Select(p => (s.Step, s.Fidelity, p.Plan, Entry: p.Kind == RelayTwinKind.Entry))
+                    : new[] { (s.Step, s.Fidelity, Plan: TwinStepCalculator.Compute(s.Step, s.Fidelity), Entry: false) })
+                .ToList();
+            var images = twins.Where(t => !t.Entry).Sum(t => t.Step.Images.Count(i => TwinStepCalculator.TwinImageType(i, t.Plan).HasValue));
 
             var lines = new List<string>
             {
                 Tr.F("Control_ConfirmEnvironment", _environment.FriendlyName, _environment.OrganizationUrl),
                 "",
-                Tr.F("Control_ConfirmWillCreate", selected.Count, images)
+                Tr.F("Control_ConfirmWillCreate", twins.Count, images)
             };
-            foreach (var s in selected)
+            foreach (var t in twins)
             {
-                // Relay: asynchronous PostOperation for every step for now.
-                var relay = _sessionMode == TunnelKind.DataverseRelay;
-                var plan = TwinStepCalculator.Compute(s.Step, relay ? FidelityMode.Comfortable : s.Fidelity);
-                var fidelity = !relay && s.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
-                lines.Add(Tr.F("Control_ConfirmStepLine", s.Step.Name, EnumText.Stage(plan.Stage), EnumText.Mode(plan.Mode), plan.Rank, fidelity));
+                var fidelity = t.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
+                if (t.Entry) fidelity = Tr.T("Relay_ConfirmEntryTwin");
+                lines.Add(Tr.F("Control_ConfirmStepLine", t.Step.Name, EnumText.Stage(t.Plan.Stage), EnumText.Mode(t.Plan.Mode), t.Plan.Rank, fidelity));
             }
             lines.Add("");
             lines.Add(Tr.T("Control_ConfirmNamedRemoved"));
-            if (_sessionMode == TunnelKind.DataverseRelay) lines.Add(Tr.T("Relay_ConfirmSession"));
+            if (relay) lines.Add(Tr.T("Relay_ConfirmSession"));
+            if (relay && twins.Any(t => t.Entry)) lines.Add(Tr.T(_settings.RelayCaptureFailuresAtOriginalStage ? "Relay_NoteFaithfulB" : "Relay_NoteFaithfulA") + ".");
 
             var production = _environment.IsProduction && _settings.ProductionWarning;
             if (production)
             {
                 lines.Insert(0, Tr.T("Control_ConfirmProduction"));
                 lines.Insert(1, "");
-                if (selected.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous))
+                if (!relay && selected.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous))
                 {
                     lines.Add(Tr.T("Control_ConfirmFaithfulProduction"));
                 }
@@ -1992,6 +1994,13 @@ namespace LPD.XTB
             using (var dialog = new SettingsDialog(_settings))
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                // Option B relies on a behavior Microsoft does not document: said when it is turned on, and it can be declined.
+                if (dialog.Settings.RelayCaptureFailuresAtOriginalStage && !_settings.RelayCaptureFailuresAtOriginalStage &&
+                    MessageBox.Show(this, Tr.T("Relay_OutsideTransactionWarning"), ToolName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning,
+                        MessageBoxDefaultButton.Button2) != DialogResult.OK)
+                {
+                    dialog.Settings.RelayCaptureFailuresAtOriginalStage = false;
+                }
                 var previousScope = _settings.DefaultScope;
                 CopySettings(dialog.Settings, _settings);
                 _host.SymbolsDirectory = _settings.SymbolsFolder;

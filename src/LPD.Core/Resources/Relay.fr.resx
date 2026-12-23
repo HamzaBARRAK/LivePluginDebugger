@@ -56,7 +56,6 @@ Continuer ?</value></data>
   <data name="Relay_DeletingRows" xml:space="preserve"><value>Suppression des messages du relais de la session…</value></data>
   <data name="Relay_StatusMode" xml:space="preserve"><value>Relais Dataverse</value></data>
   <data name="Relay_NoteWaiting" xml:space="preserve"><value>relais Dataverse : en attente du service asynchrone de Dataverse, les exécutions arrivent quelques secondes après chaque opération</value></data>
-  <data name="Relay_NoteComfortable" xml:space="preserve"><value>le réglage fidèle n'est pas encore disponible en mode relais : les steps s'exécutent en asynchrone, en PostOperation</value></data>
   <data name="Relay_ScopeNotUpdated" xml:space="preserve"><value>Le périmètre d'appels d'un step relais n'a pas pu être mis à jour : {0}</value></data>
   <data name="Relay_ReadFailedLog" xml:space="preserve"><value>Table du relais non lue (tentative {0}) : {1}</value></data>
   <data name="Relay_ReadFailed" xml:space="preserve"><value>La table du relais ne peut pas être lue : {0}. Les exécutions attendent dans Dataverse.</value></data>
@@ -79,4 +78,22 @@ Continuer ?</value></data>
   <data name="Mode_RememberRelay" xml:space="preserve"><value>Toujours utiliser ce mode pour cet environnement</value></data>
   <data name="Mode_UseRelay" xml:space="preserve"><value>Utiliser le relais Dataverse</value></data>
   <data name="Mode_OtherModes" xml:space="preserve"><value>Autres modes…</value></data>
+  <data name="Settings_RelayFailureWait" xml:space="preserve"><value>Relais : attente d'une opération en échec (secondes)</value></data>
+  <data name="Settings_RelayFailureWaitDescription" xml:space="preserve"><value>Réglage fidèle en mode relais : quand l'entrée d'une opération a été capturée en PreValidation mais qu'aucune exécution de cette opération n'arrive dans ce délai, l'opération a probablement échoué et l'entrée est exécutée en local (30 secondes par défaut).</value></data>
+  <data name="Settings_RelayOutsideTransaction" xml:space="preserve"><value>Relais : capturer les échecs à l'étape d'origine (non documenté)</value></data>
+  <data name="Settings_RelayOutsideTransactionDescription" xml:space="preserve"><value>Désactivé par défaut. Réglage fidèle en mode relais : le relais écrit avec ExecuteMultiple, qui conserve le contexte de l'étape d'origine même quand l'opération échoue, appels imbriqués compris. Microsoft ne documente pas ce comportement et déconseille ExecuteMultiple dans les plugins synchrones : il peut changer.</value></data>
+  <data name="Relay_OutsideTransactionWarning" xml:space="preserve"><value>Comportement non documenté par Microsoft, il peut changer.
+
+Avec cette option, le relais écrit sa ligne avec ExecuteMultiple : un test sur un environnement réel (23/12/2026) a montré qu'elle est conservée même quand l'opération échoue, mais Microsoft ne le documente pas et déconseille ExecuteMultiple dans les plugins synchrones (page « Don't use batch request types in plug-ins and workflow activities »). Si la ligne n'arrive pas, l'outil le dit et propose le mode Tunnel ; rien d'autre ne change.
+
+Activer l'option ?</value></data>
+  <data name="Relay_NoteFaithfulA" xml:space="preserve"><value>réglage fidèle en mode relais : capture puis exécution locale, sans influence sur l'opération ; les échecs d'appels directs sont capturés en PreValidation, ceux des appels imbriqués ou dans une transaction ne le sont pas (utilisez le Tunnel)</value></data>
+  <data name="Relay_NoteFaithfulB" xml:space="preserve"><value>réglage fidèle en mode relais avec l'option non documentée par Microsoft : capture à l'étape d'origine, échecs compris, puis exécution locale sans influence sur l'opération</value></data>
+  <data name="Relay_ConfirmEntryTwin" xml:space="preserve"><value>capture de l'entrée pour les opérations en échec</value></data>
+  <data name="Relay_NoteCapturedAfter" xml:space="preserve"><value>Relais, réglage fidèle : contexte capturé après l'opération (PostOperation asynchrone), exécuté en local sans influence sur elle. Pour le pas à pas en temps réel, utilisez le Tunnel ou une URL manuelle.</value></data>
+  <data name="Relay_NoteOriginalStage" xml:space="preserve"><value>Relais, option non documentée par Microsoft : contexte capturé à l'étape d'origine, exécuté en local sans influence sur l'opération.</value></data>
+  <data name="Relay_EntryOnlyA" xml:space="preserve"><value>Contexte de l'étape 10 (PreValidation), et non de l'étape d'origine : aucune exécution de cette opération n'est arrivée en {0} s, l'opération a probablement échoué. Son entrée est exécutée en local.</value></data>
+  <data name="Relay_EntryOnlyB" xml:space="preserve"><value>Contexte de l'étape 10 (PreValidation) : la ligne de l'étape d'origine n'est pas arrivée en {0} s. Le comportement non documenté par Microsoft a peut-être changé ; utilisez le mode Tunnel pour cette opération.</value></data>
+  <data name="Relay_SignalMissingB" xml:space="preserve"><value>Relais : le contexte de l'étape d'origine n'est pas arrivé pour une opération (option non documentée par Microsoft). Utilisez le mode Tunnel pour capturer les échecs.</value></data>
+  <data name="Relay_DirectWriteFallback" xml:space="preserve"><value>Relais : Dataverse a refusé l'écriture hors transaction (option non documentée par Microsoft), une écriture simple a été utilisée : les échecs ne sont plus capturés. Utilisez le mode Tunnel pour les opérations en échec.</value></data>
 </root>
