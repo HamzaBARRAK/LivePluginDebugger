@@ -1,6 +1,7 @@
 <!-- SYNTHETIC: written by hand for the tests, never exported from an environment.
-     A wait with a parallel branch: the first branch waits two days after creation, the parallel branch waits until the
-     account is inactive and calls the custom activity. -->
+     A wait with a parallel branch: the first branch waits two days after creation, the parallel branch (a sibling
+     ConditionBranch in the same wait, the form Dataverse accepts and activates) waits until the account is inactive and
+     calls the custom activity. -->
 <Activity x:Class="XrmWorkflow00000000000000000000000000000004" xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities" xmlns:mxs="clr-namespace:Microsoft.Xrm.Sdk;assembly=Microsoft.Xrm.Sdk, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" xmlns:mxswa="clr-namespace:Microsoft.Xrm.Sdk.Workflow.Activities;assembly=Microsoft.Xrm.Sdk.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" xmlns:s="clr-namespace:System;assembly=mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <mxswa:Workflow>
     <mxswa:GetEntityProperty Attribute="revenue" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[CustomActivityStep4_1]" />
@@ -35,45 +36,40 @@
                   </sco:Collection>
                 </mxswa:ActivityReference.Properties>
               </mxswa:ActivityReference>
-              <mxswa:ActivityReference x:Key="Else" AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.Composite, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="Else">
-                <mxswa:ActivityReference.Properties>
-                  <sco:Collection x:TypeArguments="Activity" x:Key="Activities">
-                    <mxswa:GetEntityProperty Attribute="statecode" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[ParallelWaitBranchStep5_1]" />
-                    <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateCondition, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="EvaluateCondition">
-                      <mxswa:ActivityReference.Arguments>
-                        <InArgument x:TypeArguments="x:String" x:Key="ConditionOperator">Equal</InArgument>
-                        <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { New OptionSetValue(1) }]</InArgument>
-                        <InArgument x:TypeArguments="x:Object" x:Key="Operand">[ParallelWaitBranchStep5_1]</InArgument>
-                        <OutArgument x:TypeArguments="x:Boolean" x:Key="Result">[ParallelWaitBranchStep5_condition]</OutArgument>
-                      </mxswa:ActivityReference.Arguments>
-                    </mxswa:ActivityReference>
-                    <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.ConditionBranch, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="ParallelWaitBranchStep5">
-                      <mxswa:ActivityReference.Arguments>
-                        <InArgument x:TypeArguments="x:Boolean" x:Key="Condition">[ParallelWaitBranchStep5_condition]</InArgument>
-                      </mxswa:ActivityReference.Arguments>
-                      <mxswa:ActivityReference.Properties>
-                        <mxswa:ActivityReference x:Key="Then" AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.Composite, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="ParallelWaitBranchStep5">
-                          <mxswa:ActivityReference.Properties>
-                            <sco:Collection x:TypeArguments="Activity" x:Key="Activities">
-                              <mxswa:ActivityReference AssemblyQualifiedName="WMRef.Activities.CalculateDiscount, WMRef.Activities, Version=1.0.0.0, Culture=neutral, PublicKeyToken=62dc6ce06892008d" DisplayName="CustomActivityStep4: Discount">
-                                <mxswa:ActivityReference.Arguments>
-                                  <InArgument x:TypeArguments="mxs:Money" x:Key="Revenue">[CustomActivityStep4_1]</InArgument>
-                                  <InArgument x:TypeArguments="x:Int32" x:Key="Employees">[CustomActivityStep4_2]</InArgument>
-                                  <InArgument x:TypeArguments="mxs:EntityReference" x:Key="Account" />
-                                  <OutArgument x:TypeArguments="x:Decimal" x:Key="DiscountRate">[CustomActivityStep4_DiscountRate]</OutArgument>
-                                </mxswa:ActivityReference.Arguments>
-                              </mxswa:ActivityReference>
-                            </sco:Collection>
-                          </mxswa:ActivityReference.Properties>
-                        </mxswa:ActivityReference>
-                        <x:Null x:Key="Else" />
-                      </mxswa:ActivityReference.Properties>
-                    </mxswa:ActivityReference>
-                  </sco:Collection>
-                </mxswa:ActivityReference.Properties>
-              </mxswa:ActivityReference>
+              <x:Null x:Key="Else" />
             </mxswa:ActivityReference.Properties>
           </mxswa:ActivityReference>
+            <mxswa:GetEntityProperty Attribute="statecode" Entity="[InputEntities(&quot;primaryEntity&quot;)]" EntityName="account" Value="[ParallelWaitBranchStep5_1]" />
+            <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.EvaluateCondition, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="EvaluateCondition">
+              <mxswa:ActivityReference.Arguments>
+                <InArgument x:TypeArguments="x:String" x:Key="ConditionOperator">Equal</InArgument>
+                <InArgument x:TypeArguments="s:Object[]" x:Key="Parameters">[New Object() { New OptionSetValue(1) }]</InArgument>
+                <InArgument x:TypeArguments="x:Object" x:Key="Operand">[ParallelWaitBranchStep5_1]</InArgument>
+                <OutArgument x:TypeArguments="x:Boolean" x:Key="Result">[ParallelWaitBranchStep5_condition]</OutArgument>
+              </mxswa:ActivityReference.Arguments>
+            </mxswa:ActivityReference>
+            <mxswa:ActivityReference AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.ConditionBranch, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="ParallelWaitBranchStep5">
+              <mxswa:ActivityReference.Arguments>
+                <InArgument x:TypeArguments="x:Boolean" x:Key="Condition">[ParallelWaitBranchStep5_condition]</InArgument>
+              </mxswa:ActivityReference.Arguments>
+              <mxswa:ActivityReference.Properties>
+                <mxswa:ActivityReference x:Key="Then" AssemblyQualifiedName="Microsoft.Crm.Workflow.Activities.Composite, Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35" DisplayName="ParallelWaitBranchStep5">
+                  <mxswa:ActivityReference.Properties>
+                    <sco:Collection x:TypeArguments="Activity" x:Key="Activities">
+                      <mxswa:ActivityReference AssemblyQualifiedName="WMRef.Activities.CalculateDiscount, WMRef.Activities, Version=1.0.0.0, Culture=neutral, PublicKeyToken=62dc6ce06892008d" DisplayName="CustomActivityStep4: Discount">
+                        <mxswa:ActivityReference.Arguments>
+                          <InArgument x:TypeArguments="mxs:Money" x:Key="Revenue">[CustomActivityStep4_1]</InArgument>
+                          <InArgument x:TypeArguments="x:Int32" x:Key="Employees">[CustomActivityStep4_2]</InArgument>
+                          <InArgument x:TypeArguments="mxs:EntityReference" x:Key="Account" />
+                          <OutArgument x:TypeArguments="x:Decimal" x:Key="DiscountRate">[CustomActivityStep4_DiscountRate]</OutArgument>
+                        </mxswa:ActivityReference.Arguments>
+                      </mxswa:ActivityReference>
+                    </sco:Collection>
+                  </mxswa:ActivityReference.Properties>
+                </mxswa:ActivityReference>
+                <x:Null x:Key="Else" />
+              </mxswa:ActivityReference.Properties>
+            </mxswa:ActivityReference>
         </sco:Collection>
       </mxswa:ActivityReference.Properties>
     </mxswa:ActivityReference>

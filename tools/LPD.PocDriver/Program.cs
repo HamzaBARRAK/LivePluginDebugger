@@ -85,6 +85,11 @@ namespace LPD.PocDriver
                 Activates the ""LPD Discount"" definition
   remove-discount-workflow
                 Deletes the ""LPD Discount"" workflow
+  create-parallel-workflow <designer xaml>
+                ""LPD Parallel wait"" workflow on account (on demand): a wait whose parallel branch calls the custom
+                activity of the designer XAML, and the ""LPD PARALLEL"" test account
+  remove-parallel-workflow
+                Deletes the ""LPD Parallel wait"" workflow and the ""LPD PARALLEL"" test account
   dump-workflows <text> <folder>
                 Writes the XAML of the classic workflows containing the text (read only)
   discover-steps <class>
@@ -146,6 +151,8 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                     case "remove-main-api": driver.RemoveMainApi(); break;
                     case "main-api-steps": driver.MainApiSteps(); break;
                     case "remove-discount-workflow": driver.RemoveDiscountWorkflow(); break;
+                    case "create-parallel-workflow" when args.Length == 3: driver.CreateParallelWorkflow(args[2]); break;
+                    case "remove-parallel-workflow": driver.RemoveParallelWorkflow(); break;
                     case "update-phone" when args.Length >= 3: driver.UpdatePhone(args[2], args.Length == 4 ? Guid.Parse(args[3]) : (Guid?)null); break;
                     case "update-revenue" when args.Length == 3: driver.UpdateRevenue(decimal.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)); break;
                     case "run-discount-workflow": driver.RunDiscountWorkflow(); break;
@@ -473,6 +480,106 @@ Sign-in: Microsoft sign-in window (OAuth), token cached in %LOCALAPPDATA%\LPD.Po
                 var id = TestAccountId();
                 _service.Execute(new Microsoft.Crm.Sdk.Messages.ExecuteWorkflowRequest { WorkflowId = workflow.Id, EntityId = id });
                 Console.WriteLine($"\"{DiscountWorkflowName}\" started on demand on the test account {id}");
+            }
+
+            private const string ParallelWorkflowName = "LPD Parallel wait";
+            private const string ParallelAccountName = "LPD PARALLEL";
+
+            /// <summary>
+            /// "LPD Parallel wait": the activity step of a workflow made in the designer, moved into the parallel branch of
+            /// a wait (first branch: credit on hold; parallel branch: do not phone). The parallel branch is a sibling of the first one
+            /// in the wait (nested in its Else, Dataverse refuses the definition: "not supported by the Workflow Runtime Engine").
+            /// </summary>
+            public void CreateParallelWorkflow(string designerXaml)
+            {
+                RemoveParallelWorkflow();
+                var xaml = File.ReadAllText(designerXaml);
+                var className = System.Text.RegularExpressions.Regex.Match(xaml, "x:Class=\"(XrmWorkflow[0-9a-f]{32})\"").Groups[1].Value;
+                var start = xaml.IndexOf("<mxswa:ActivityReference AssemblyQualifiedName=\"Microsoft.Crm.Workflow.Activities.Composite", StringComparison.Ordinal);
+                var end = xaml.LastIndexOf("</mxswa:Workflow>", StringComparison.Ordinal);
+                if (className.Length == 0 || start < 0 || end < start) throw new InvalidOperationException("not a designer XAML with one activity step");
+
+                const string version = ", Microsoft.Crm.Workflow, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35";
+                string Crm(string kind) => "Microsoft.Crm.Workflow.Activities." + kind + version;
+                string Condition(string step, string column) =>
+                    $"<mxswa:GetEntityProperty Attribute=\"{column}\" Entity=\"[InputEntities(&quot;primaryEntity&quot;)]\" EntityName=\"account\" Value=\"[{step}_1]\">" +
+                    "<mxswa:GetEntityProperty.TargetType><InArgument x:TypeArguments=\"s:Type\"><mxswa:ReferenceLiteral x:TypeArguments=\"s:Type\"><x:Null /></mxswa:ReferenceLiteral></InArgument></mxswa:GetEntityProperty.TargetType></mxswa:GetEntityProperty>" +
+                    $"<mxswa:ActivityReference AssemblyQualifiedName=\"{Crm("EvaluateExpression")}\" DisplayName=\"EvaluateExpression\"><mxswa:ActivityReference.Arguments>" +
+                    "<InArgument x:TypeArguments=\"x:String\" x:Key=\"ExpressionOperator\">CreateCrmType</InArgument>" +
+                    "<InArgument x:TypeArguments=\"s:Object[]\" x:Key=\"Parameters\">[New Object() { Microsoft.Xrm.Sdk.Workflow.WorkflowPropertyType.Boolean, &quot;1&quot; }]</InArgument>" +
+                    "<InArgument x:TypeArguments=\"s:Type\" x:Key=\"TargetType\"><mxswa:ReferenceLiteral x:TypeArguments=\"s:Type\" Value=\"x:Boolean\" /></InArgument>" +
+                    $"<OutArgument x:TypeArguments=\"x:Object\" x:Key=\"Result\">[{step}_2]</OutArgument></mxswa:ActivityReference.Arguments></mxswa:ActivityReference>" +
+                    $"<mxswa:ActivityReference AssemblyQualifiedName=\"{Crm("EvaluateCondition")}\" DisplayName=\"EvaluateCondition\"><mxswa:ActivityReference.Arguments>" +
+                    "<InArgument x:TypeArguments=\"mxsq:ConditionOperator\" x:Key=\"ConditionOperator\">Equal</InArgument>" +
+                    $"<InArgument x:TypeArguments=\"s:Object[]\" x:Key=\"Parameters\">[New Object() {{ {step}_2 }}]</InArgument>" +
+                    $"<InArgument x:TypeArguments=\"x:Object\" x:Key=\"Operand\">[{step}_1]</InArgument>" +
+                    $"<OutArgument x:TypeArguments=\"x:Boolean\" x:Key=\"Result\">[{step}_condition]</OutArgument></mxswa:ActivityReference.Arguments></mxswa:ActivityReference>";
+                string Variables(string step) =>
+                    $"<Variable x:TypeArguments=\"x:Boolean\" Default=\"False\" Name=\"{step}_condition\" /><Variable x:TypeArguments=\"x:Object\" Name=\"{step}_1\" /><Variable x:TypeArguments=\"x:Object\" Name=\"{step}_2\" />";
+                string Branch(string step, string conditionStep, string then, string @else) =>
+                    $"<mxswa:ActivityReference AssemblyQualifiedName=\"{Crm("ConditionBranch")}\" DisplayName=\"{step}\"><mxswa:ActivityReference.Arguments>" +
+                    $"<InArgument x:TypeArguments=\"x:Boolean\" x:Key=\"Condition\">[{conditionStep}_condition]</InArgument></mxswa:ActivityReference.Arguments><mxswa:ActivityReference.Properties>" +
+                    $"<mxswa:ActivityReference x:Key=\"Then\" AssemblyQualifiedName=\"{Crm("Composite")}\" DisplayName=\"{step}\"><mxswa:ActivityReference.Properties>" +
+                    $"<sco:Collection x:TypeArguments=\"Variable\" x:Key=\"Variables\" /><sco:Collection x:TypeArguments=\"Activity\" x:Key=\"Activities\">{then}</sco:Collection></mxswa:ActivityReference.Properties></mxswa:ActivityReference>" +
+                    (@else == null ? "<x:Null x:Key=\"Else\" />"
+                        : $"<mxswa:ActivityReference x:Key=\"Else\" AssemblyQualifiedName=\"{Crm("Composite")}\" DisplayName=\"{step}\"><mxswa:ActivityReference.Properties>" +
+                          $"<sco:Collection x:TypeArguments=\"Variable\" x:Key=\"Variables\" /><sco:Collection x:TypeArguments=\"Activity\" x:Key=\"Activities\">{@else}</sco:Collection></mxswa:ActivityReference.Properties></mxswa:ActivityReference>") +
+                    "<x:Null x:Key=\"Description\" /></mxswa:ActivityReference.Properties></mxswa:ActivityReference>";
+
+                var activity = xaml.Substring(start, end - start);
+                var parallel = Condition("ParallelWaitBranchStep3", "donotphone") + Branch("ParallelWaitBranchStep3", "ParallelWaitBranchStep3", activity, null);
+                var wait = $"<mxswa:ActivityReference AssemblyQualifiedName=\"{Crm("ConditionSequence")}\" DisplayName=\"WaitStep1: Until credit on hold, or do not phone\">" +
+                           "<mxswa:ActivityReference.Arguments><InArgument x:TypeArguments=\"x:Boolean\" x:Key=\"Wait\">True</InArgument></mxswa:ActivityReference.Arguments><mxswa:ActivityReference.Properties>" +
+                           $"<sco:Collection x:TypeArguments=\"Variable\" x:Key=\"Variables\">{Variables("WaitStep1")}{Variables("ParallelWaitBranchStep3")}</sco:Collection>" +
+                           $"<sco:Collection x:TypeArguments=\"Activity\" x:Key=\"Activities\">{Condition("WaitStep1", "creditonhold")}{Branch("WaitBranchStep2", "WaitStep1", "", null)}{parallel}</sco:Collection><x:Null x:Key=\"ContainsElseBranch\" />" +
+                           "</mxswa:ActivityReference.Properties></mxswa:ActivityReference>";
+
+                var id = Guid.NewGuid();
+                xaml = (xaml.Substring(0, start) + wait + xaml.Substring(end)).Replace(className, "XrmWorkflow" + id.ToString("N"));
+                if (!xaml.Contains("xmlns:mxsq="))
+                {
+                    xaml = xaml.Replace(" xmlns:mxswa=", " xmlns:mxsq=\"clr-namespace:Microsoft.Xrm.Sdk.Query;assembly=Microsoft.Xrm.Sdk, Version=9.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35\" xmlns:mxswa=");
+                }
+
+
+                _service.Create(new Entity("workflow", id)
+                {
+                    ["name"] = ParallelWorkflowName, ["type"] = new OptionSetValue(1), ["category"] = new OptionSetValue(0),
+                    ["primaryentity"] = "account", ["xaml"] = xaml, ["scope"] = new OptionSetValue(1), ["mode"] = new OptionSetValue(0),
+                    ["ondemand"] = true, ["subprocess"] = false, ["triggeroncreate"] = false
+                });
+                Console.WriteLine($"\"{ParallelWorkflowName}\" created (draft): {id}");
+                try
+                {
+                    _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = new EntityReference("workflow", id), State = new OptionSetValue(1), Status = new OptionSetValue(2) });
+                    Console.WriteLine("  activated: Dataverse accepted the definition");
+                }
+                catch (System.ServiceModel.FaultException<OrganizationServiceFault> ex)
+                {
+                    Console.WriteLine("  left as a draft, activation refused: " + ex.Detail.Message);
+                }
+
+                var account = _service.Create(new Entity("account") { ["name"] = ParallelAccountName, ["revenue"] = new Money(2500000m), ["numberofemployees"] = 12 });
+                Console.WriteLine($"Test account \"{ParallelAccountName}\": {account}");
+            }
+
+            public void RemoveParallelWorkflow()
+            {
+                foreach (var workflow in _service.RetrieveMultiple(Query("workflow", "name", ParallelWorkflowName, columns: "statecode,type")).Entities)
+                {
+                    if (workflow.GetAttributeValue<OptionSetValue>("type")?.Value != 1) continue;
+                    if (workflow.GetAttributeValue<OptionSetValue>("statecode")?.Value == 1)
+                    {
+                        _service.Execute(new Microsoft.Crm.Sdk.Messages.SetStateRequest { EntityMoniker = workflow.ToEntityReference(), State = new OptionSetValue(0), Status = new OptionSetValue(1) });
+                    }
+                    _service.Delete("workflow", workflow.Id);
+                    Console.WriteLine("Workflow deleted: " + workflow.Id);
+                }
+                foreach (var account in _service.RetrieveMultiple(Query("account", "name", ParallelAccountName)).Entities)
+                {
+                    _service.Delete("account", account.Id);
+                    Console.WriteLine("Test account deleted: " + account.Id);
+                }
             }
 
             public void RemoveDiscountWorkflow()
