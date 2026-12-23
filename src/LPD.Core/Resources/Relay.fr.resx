@@ -68,4 +68,15 @@ Continuer ?</value></data>
   <data name="Relay_ProtocolOlderBusy" xml:space="preserve"><value>le plugin relais installé dans cet environnement ({0}) utilise un protocole plus ancien que cette version de l'outil (protocole {1}), et la session d'un autre développeur l'utilise. Attendez la fin de cette session (ou nettoyez ses orphelins), puis relancez.</value></data>
   <data name="Relay_UpdatePostponed" xml:space="preserve"><value>Une session d'un autre développeur est active : mise à jour du plugin relais reportée. Le relais en place est utilisé, son protocole est le même.</value></data>
   <data name="Relay_ProtocolMismatch" xml:space="preserve"><value>Un message du relais écrit avec le protocole {0} a été ignoré : cette version de l'outil lit le protocole {1}.</value></data>
+  <data name="Settings_RelayEnvironments" xml:space="preserve"><value>Toujours utiliser le relais Dataverse pour</value></data>
+  <data name="Settings_RelayEnvironmentsDescription" xml:space="preserve"><value>Environnements (URL d'organisation) où le relais Dataverse est toujours utilisé, quel que soit le type de tunnel. Rempli par « Toujours utiliser ce mode pour cet environnement » ; supprimez une ligne pour revenir au tunnel.</value></data>
+  <data name="Mode_Status" xml:space="preserve"><value>Mode : {0}</value></data>
+  <data name="Mode_StatusRemembered" xml:space="preserve"><value>Mode : {0} (cet environnement)</value></data>
+  <data name="Mode_StatusTip" xml:space="preserve"><value>Comment Dataverse envoie les exécutions à ce poste. Se change dans les paramètres (Type de tunnel, Toujours utiliser le relais Dataverse pour).</value></data>
+  <data name="Mode_RelayProposal" xml:space="preserve"><value>Utiliser plutôt le relais Dataverse ? Il passe par la connexion Dataverse qu'utilise déjà XrmToolBox, sans tunnel. Il installe une fois un plugin relais et une table dans cet environnement (après confirmation), et des steps temporaires pour la session, supprimés à la fin. Les exécutions arrivent quelques secondes après chaque opération ; vérifiez que c'est acceptable pour cet environnement.</value></data>
+  <data name="Mode_RelayUnavailable" xml:space="preserve"><value>Le relais Dataverse n'est pas disponible : {0}</value></data>
+  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>privilèges manquants ({0}). Un personnalisateur ou un administrateur système peut l'installer.</value></data>
+  <data name="Mode_RememberRelay" xml:space="preserve"><value>Toujours utiliser ce mode pour cet environnement</value></data>
+  <data name="Mode_UseRelay" xml:space="preserve"><value>Utiliser le relais Dataverse</value></data>
+  <data name="Mode_OtherModes" xml:space="preserve"><value>Autres modes…</value></data>
 </root>

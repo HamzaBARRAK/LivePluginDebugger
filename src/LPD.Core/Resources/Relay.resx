@@ -68,4 +68,15 @@ Continue?</value></data>
   <data name="Relay_ProtocolOlderBusy" xml:space="preserve"><value>the relay plugin installed in this environment ({0}) uses an older protocol than this version of the tool (protocol {1}), and the session of another developer is using it. Wait for the end of that session (or clean up its orphans), then start again.</value></data>
   <data name="Relay_UpdatePostponed" xml:space="preserve"><value>The session of another developer is active: update of the relay plugin postponed. The relay in place is used, its protocol is the same.</value></data>
   <data name="Relay_ProtocolMismatch" xml:space="preserve"><value>A relay message written with protocol {0} was ignored: this version of the tool reads protocol {1}.</value></data>
+  <data name="Settings_RelayEnvironments" xml:space="preserve"><value>Always use the Dataverse relay for</value></data>
+  <data name="Settings_RelayEnvironmentsDescription" xml:space="preserve"><value>Environments (organization URLs) where the Dataverse relay is always used, whatever the tunnel type. Filled by "Always use this mode for this environment"; remove a line to go back to the tunnel.</value></data>
+  <data name="Mode_Status" xml:space="preserve"><value>Mode: {0}</value></data>
+  <data name="Mode_StatusRemembered" xml:space="preserve"><value>Mode: {0} (this environment)</value></data>
+  <data name="Mode_StatusTip" xml:space="preserve"><value>How Dataverse sends the executions to this computer. Changed in the settings (Tunnel type, Always use the Dataverse relay for).</value></data>
+  <data name="Mode_RelayProposal" xml:space="preserve"><value>Use the Dataverse relay instead? It goes through the Dataverse connection XrmToolBox already uses, no tunnel needed. It installs a relay plugin and a table in this environment once (after confirmation), and temporary steps for the session, removed at the end. Executions arrive a few seconds after each operation; check that this is acceptable for this environment.</value></data>
+  <data name="Mode_RelayUnavailable" xml:space="preserve"><value>The Dataverse relay is not available: {0}</value></data>
+  <data name="Mode_RelayMissingPrivileges" xml:space="preserve"><value>missing privileges ({0}). A system customizer or administrator can install it.</value></data>
+  <data name="Mode_RememberRelay" xml:space="preserve"><value>Always use this mode for this environment</value></data>
+  <data name="Mode_UseRelay" xml:space="preserve"><value>Use the Dataverse relay</value></data>
+  <data name="Mode_OtherModes" xml:space="preserve"><value>Other modes…</value></data>
 </root>

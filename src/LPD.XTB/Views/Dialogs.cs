@@ -98,10 +98,16 @@ namespace LPD.XTB.Views
         /// <summary>The user chose "Use a manual URL…".</summary>
         public const DialogResult ManualUrl = DialogResult.Retry;
 
-        public ConnectivityDialog(ConnectivityReport report, string note) : base(Tr.T("Connectivity_Title"), new Size(760, 560))
+        /// <summary>The user chose "Use the Dataverse relay" (never chosen by the tool itself).</summary>
+        public const DialogResult UseRelay = DialogResult.Yes;
+
+        private readonly CheckBox _remember;
+
+        /// <param name="relayUnavailable">Null if the relay can be offered, otherwise why not (missing privileges…).</param>
+        public ConnectivityDialog(ConnectivityReport report, string note, string relayUnavailable) : base(Tr.T("Connectivity_Title"), new Size(780, 640))
         {
             var explanation = Tr.F("Connectivity_Explanation", report.Summary) + (string.IsNullOrEmpty(note) ? string.Empty : "\n\n" + note);
-            var intro = new Label { Text = explanation, Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(720, 0), Padding = new Padding(10) };
+            var intro = new Label { Text = explanation, Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(740, 0), Padding = new Padding(10) };
             var message = new TextBox
             {
                 Dock = DockStyle.Fill,
@@ -114,7 +120,23 @@ namespace LPD.XTB.Views
             };
             var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 10, 0) };
             body.Controls.Add(message);
+
+            // The other modes: the relay is proposed, never chosen for the user.
+            var relayText = new Label
+            {
+                Text = relayUnavailable == null ? Tr.T("Mode_RelayProposal") : Tr.F("Mode_RelayUnavailable", relayUnavailable),
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                MaximumSize = new Size(740, 0),
+                Padding = new Padding(0, 8, 0, 4)
+            };
+            _remember = new CheckBox { Text = Tr.T("Mode_RememberRelay"), Dock = DockStyle.Top, AutoSize = true, Enabled = relayUnavailable == null };
+            var relayPanel = new Panel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(10, 0, 10, 0) };
+            relayPanel.Controls.Add(_remember);
+            relayPanel.Controls.Add(relayText);
+
             Controls.Add(body);
+            Controls.Add(relayPanel);
             Controls.Add(intro);
 
             var copy = new Button { Text = Tr.T("Connectivity_Copy"), AutoSize = true, MinimumSize = new Size(90, 0) };
@@ -132,11 +154,19 @@ namespace LPD.XTB.Views
                     message.Focus();
                 }
             };
+            var relay = DialogButton(Tr.T("Mode_UseRelay"), UseRelay);
+            relay.Enabled = relayUnavailable == null;
             var manual = DialogButton(Tr.T("Connectivity_UseManualUrl"), ManualUrl);
             var close = DialogButton(Tr.T("Connectivity_Close"), DialogResult.Cancel);
-            AddButtons(close, manual, copy);
+            AddButtons(close, manual, relay, copy);
             CancelButton = close;
+            RelayButton = relay;
         }
+
+        /// <summary>"Always use this mode for this environment" was checked.</summary>
+        public bool RememberRelay => _remember.Checked;
+
+        internal Button RelayButton { get; }
     }
 
     /// <summary>

@@ -60,6 +60,11 @@ namespace LPD.XTB
         [DefaultValue(1)]
         public int RelayPollSeconds { get; set; } = 1;
 
+        [TrCategory("Settings_CategoryTunnel"), TrDisplayName("Settings_RelayEnvironments"),
+         TrDescription("Settings_RelayEnvironmentsDescription")]
+        [DefaultValue(null)]
+        public string[] RelayEnvironments { get; set; }
+
         [TrCategory("Settings_CategorySession"), TrDisplayName("Settings_DefaultFidelity"),
          TrDescription("Settings_DefaultFidelityDescription")]
         [DefaultValue(FidelityMode.Comfortable)]

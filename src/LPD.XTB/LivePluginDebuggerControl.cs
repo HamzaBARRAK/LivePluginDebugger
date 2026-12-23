@@ -70,6 +70,10 @@ namespace LPD.XTB
         private Action _bannerCallback;
         private ToolStripStatusLabel _statusSession;
         private ToolStripStatusLabel _statusTunnel;
+        private ToolStripStatusLabel _statusMode;
+        private TunnelKind _sessionMode;
+        private TunnelKind? _modeOverride;
+        private IList<SelectedStep> _lastSelected;
         private ToolStripStatusLabel _statusHost;
         private ToolStripStatusLabel _statusEnvironment;
         private ToolStripStatusLabel _statusOrphans;
@@ -258,7 +262,8 @@ namespace LPD.XTB
             _statusEnvironment = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleRight };
             _statusOrphans = new ToolStripStatusLabel { IsLink = true };
             _statusOrphans.Click += (s, e) => FindOrphans(true);
-            status.Items.AddRange(new ToolStripItem[] { _statusSession, _statusTunnel, _statusHost, _statusEnvironment, _statusOrphans });
+            _statusMode = new ToolStripStatusLabel { ToolTipText = Tr.T("Mode_StatusTip") };
+            status.Items.AddRange(new ToolStripItem[] { _statusSession, _statusMode, _statusTunnel, _statusHost, _statusEnvironment, _statusOrphans });
 
             Controls.Add(main);
             Controls.Add(_writesWarning);
@@ -310,6 +315,10 @@ namespace LPD.XTB
                 _statusSession.ForeColor = Ui.Muted;
                 _statusTunnel.Text = string.Empty;
             }
+
+            // Connection mode, always shown: the one of the running session, otherwise the one the next session will use.
+            var mode = active ? (_session.IsRelay ? TunnelKind.DataverseRelay : _sessionMode) : _environment == null ? _settings.TunnelType : ConnectionModes.Effective(_settings, _environment.OrganizationUrl);
+            _statusMode.Text = ConnectionModes.Describe(mode, _environment != null && mode == TunnelKind.DataverseRelay && ConnectionModes.IsRemembered(_settings, _environment.OrganizationUrl));
 
             _statusHost.Text = _host.IsRunning ? Tr.F("Control_StatusHostPid", _host.ProcessId) : string.Empty;
 
@@ -985,7 +994,15 @@ namespace LPD.XTB
 
         private void BeginSession(IList<SelectedStep> selected, bool relayChecked)
         {
-            if (_settings.TunnelType == TunnelKind.DataverseRelay && !relayChecked)
+            if (!relayChecked)
+            {
+                // Mode of this session: the user's choice after a blocked tunnel, otherwise the preference of the environment.
+                _sessionMode = _modeOverride ?? ConnectionModes.Effective(_settings, _environment.OrganizationUrl);
+                _modeOverride = null;
+                _lastSelected = selected;
+                UpdateState();
+            }
+            if (_sessionMode == TunnelKind.DataverseRelay && !relayChecked)
             {
                 EnsureRelayInfrastructure(() => BeginSession(selected, true));
                 return;
@@ -994,7 +1011,7 @@ namespace LPD.XTB
 
             var service = Service;
             var scope = BuildScope();
-            var session = new DebugSession(service, _environment, _settings, _engine, _registry, scope);
+            var session = new DebugSession(service, _environment, _settings, _engine, _registry, scope, _sessionMode);
             session.ExecutionReceived += r => this.InvokeIfNeeded(() => _feed.Add(r));
             session.LocalCaptureReceived += OnLocalCaptureReceived;
             session.IgnoredCountChanged += count => this.InvokeIfNeeded(() => _feed.SetIgnored(count));
@@ -1018,7 +1035,16 @@ namespace LPD.XTB
                             worker.ReportProgress(0, text);
                         }
 
-                        session.Start(selected, Progress, cancel.Token);
+                        try
+                        {
+                            session.Start(selected, Progress, cancel.Token);
+                        }
+                        catch (TunnelBlockedException blocked)
+                        {
+                            // The relay is only offered if this user may use it here.
+                            blocked.RelayUnavailable = RelayUnavailableReason(service);
+                            throw;
+                        }
                     }
                 },
                 ProgressChanged = args => SetWorkingMessage(args.UserState as string),
@@ -1043,6 +1069,13 @@ namespace LPD.XTB
                     if (session.Scope.Mode == CallerScopeMode.All && session.Twins.Any(t => !t.Plan.IsSynchronous))
                     {
                         notes.Add(Tr.T("Control_NoteSystemJobs"));
+                    }
+                    if (session.UnverifiedTunnel != null)
+                    {
+                        // Tunnel not reachable from here: the relay is proposed, the user decides.
+                        ShowBanner(Tr.F("Connectivity_HealthWarning", session.UnverifiedTunnel.Summary), BannerKind.Warning,
+                            Tr.T("Mode_OtherModes"), () => OfferOtherModes(session), true);
+                        return;
                     }
                     ShowBanner(Tr.F("Control_SessionActiveBanner", _host.ProcessId) +
                                (notes.Count > 0 ? " — " + string.Join("; ", notes) + "." : "."),
@@ -1115,6 +1148,25 @@ namespace LPD.XTB
             });
         }
 
+        /// <summary>
+        /// Null if the Dataverse relay can be offered: session privileges, and installation privileges when the relay is
+        /// not installed yet; otherwise what is missing, in plain words.
+        /// </summary>
+        private string RelayUnavailableReason(IOrganizationService service)
+        {
+            try
+            {
+                var installed = new RelayInfrastructure(service).FindSolution(RelayContract.InfraSolution) != null;
+                var required = installed ? PrivilegeChecker.RelaySessionPrivileges : PrivilegeChecker.RelaySessionPrivileges.Concat(PrivilegeChecker.RelayInstallPrivileges).ToArray();
+                var missing = PrivilegeChecker.FindMissing(service, _environment.UserId, required);
+                return missing != null && missing.Count > 0 ? Tr.F("Mode_RelayMissingPrivileges", string.Join(", ", missing)) : null;
+            }
+            catch (Exception ex)
+            {
+                return ex.Message;
+            }
+        }
+
         /// <summary>Newer relay kept, or update postponed because another developer's session is active: said, not blocking.</summary>
         private void ShowRelayNotice(RelayInfraPlan plan)
         {
@@ -1143,7 +1195,7 @@ namespace LPD.XTB
         {
             var images = selected.Sum(s =>
             {
-                var plan = TwinStepCalculator.Compute(s.Step, _settings.TunnelType == TunnelKind.DataverseRelay ? FidelityMode.Comfortable : s.Fidelity);
+                var plan = TwinStepCalculator.Compute(s.Step, _sessionMode == TunnelKind.DataverseRelay ? FidelityMode.Comfortable : s.Fidelity);
                 return s.Step.Images.Count(i => TwinStepCalculator.TwinImageType(i, plan).HasValue);
             });
 
@@ -1156,14 +1208,14 @@ namespace LPD.XTB
             foreach (var s in selected)
             {
                 // Relay: asynchronous PostOperation for every step for now.
-                var relay = _settings.TunnelType == TunnelKind.DataverseRelay;
+                var relay = _sessionMode == TunnelKind.DataverseRelay;
                 var plan = TwinStepCalculator.Compute(s.Step, relay ? FidelityMode.Comfortable : s.Fidelity);
                 var fidelity = !relay && s.Fidelity == FidelityMode.Faithful ? Tr.T("Control_FidelityFaithful") : Tr.T("Control_FidelityComfortable");
                 lines.Add(Tr.F("Control_ConfirmStepLine", s.Step.Name, EnumText.Stage(plan.Stage), EnumText.Mode(plan.Mode), plan.Rank, fidelity));
             }
             lines.Add("");
             lines.Add(Tr.T("Control_ConfirmNamedRemoved"));
-            if (_settings.TunnelType == TunnelKind.DataverseRelay) lines.Add(Tr.T("Relay_ConfirmSession"));
+            if (_sessionMode == TunnelKind.DataverseRelay) lines.Add(Tr.T("Relay_ConfirmSession"));
 
             var production = _environment.IsProduction && _settings.ProductionWarning;
             if (production)
@@ -1205,10 +1257,10 @@ namespace LPD.XTB
         {
             worker.ReportProgress(0, Tr.T("Control_CheckingPrivileges"));
             var missing = PrivilegeChecker.FindMissing(service, _environment.UserId,
-                _settings.TunnelType == TunnelKind.DataverseRelay ? PrivilegeChecker.RelaySessionPrivileges : PrivilegeChecker.SessionPrivileges);
+                _sessionMode == TunnelKind.DataverseRelay ? PrivilegeChecker.RelaySessionPrivileges : PrivilegeChecker.SessionPrivileges);
             if (missing != null && missing.Count > 0) throw new MissingPrivilegesException(missing);
 
-            if (_settings.TunnelType != TunnelKind.DevTunnels) return;
+            if (_sessionMode != TunnelKind.DevTunnels) return;
 
             worker.ReportProgress(0, Tr.T("Control_CheckingDevTunnel"));
             var executable = DevTunnelProvider.FindExecutable(_settings.DevTunnelPath)
@@ -1230,12 +1282,24 @@ namespace LPD.XTB
                     break;
                 case TunnelBlockedException blocked:
                     LogInfo(blocked.Report.ToMessage());
-                    using (var dialog = new ConnectivityDialog(blocked.Report, blocked.InnerException == null ? blocked.Message : null))
+                    using (var dialog = new ConnectivityDialog(blocked.Report, blocked.InnerException == null ? blocked.Message : null, blocked.RelayUnavailable))
                     {
-                        if (dialog.ShowDialog(this) == ConnectivityDialog.ManualUrl)
+                        var choice = dialog.ShowDialog(this);
+                        if (choice == ConnectivityDialog.ManualUrl)
                         {
                             MessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
                             ShowSettings();
+                        }
+                        else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
+                        {
+                            // The user's choice, never the tool's: this session, and the next ones if asked.
+                            if (dialog.RememberRelay)
+                            {
+                                ConnectionModes.Remember(_settings, _environment.OrganizationUrl);
+                                TrySaveSettings();
+                            }
+                            _modeOverride = TunnelKind.DataverseRelay;
+                            BeginSession(_lastSelected);
                         }
                     }
                     break;
@@ -1340,7 +1404,10 @@ namespace LPD.XTB
             });
         }
 
-        private void StopSession()
+        private void StopSession() => StopSession(null);
+
+        /// <param name="then">Run after a complete stop instead of the summary (switch to another mode).</param>
+        private void StopSession(Action then)
         {
             var session = _session;
             if (session == null) return;
@@ -1375,9 +1442,46 @@ namespace LPD.XTB
                     {
                         HideBanner();
                     }
+                    if (then != null && failed.Count == 0)
+                    {
+                        then();
+                        return;
+                    }
                     MessageBox.Show(this, summary, ToolName, MessageBoxButtons.OK, failed.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
                 }
             });
+        }
+
+        /// <summary>
+        /// Session started with a tunnel that could not be checked: the diagnostic and the other modes. Choosing the
+        /// relay stops this session (its items are removed) and starts the same steps in relay mode.
+        /// </summary>
+        private void OfferOtherModes(DebugSession session)
+        {
+            var report = session.UnverifiedTunnel;
+            if (report == null || _session != session) return;
+            using (var dialog = new ConnectivityDialog(report, null, RelayUnavailableReason(Service)))
+            {
+                var choice = dialog.ShowDialog(this);
+                if (choice == ConnectivityDialog.ManualUrl)
+                {
+                    MessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
+                {
+                    if (dialog.RememberRelay)
+                    {
+                        ConnectionModes.Remember(_settings, _environment.OrganizationUrl);
+                        TrySaveSettings();
+                    }
+                    var steps = _lastSelected;
+                    StopSession(() =>
+                    {
+                        _modeOverride = TunnelKind.DataverseRelay;
+                        BeginSession(steps);
+                    });
+                }
+            }
         }
 
         /// <summary>Synchronous stop (tool closing, connection change).</summary>

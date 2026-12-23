@@ -83,14 +83,14 @@ namespace LPD.XTB.Session
         private EntityReference _relayPluginType;
 
         public DebugSession(IOrganizationService service, EnvironmentInfo environment, ToolSettings settings,
-            ExecutionEngine engine, SessionRegistry registry, CallerScope scope)
+            ExecutionEngine engine, SessionRegistry registry, CallerScope scope, TunnelKind? mode = null)
         {
             _service = service;
             _attributeTypes = new AttributeTypeCache(service);
             _environment = environment;
             _settings = settings;
             _simulateStage = settings.SimulateStage;
-            IsRelay = settings.TunnelType == TunnelKind.DataverseRelay;
+            IsRelay = (mode ?? settings.TunnelType) == TunnelKind.DataverseRelay;
             _engine = engine;
             _registry = registry;
             _scope = scope;
@@ -161,6 +161,9 @@ namespace LPD.XTB.Session
             }
         }
 
+        /// <summary>The tunnel could not be checked at start (asynchronous steps only, so the session went on): its diagnostic.</summary>
+        public ConnectivityReport UnverifiedTunnel { get; private set; }
+
         /// <summary>Dataverse relay session (no tunnel, no listener): fixed when the session is created.</summary>
         public bool IsRelay { get; }
 
@@ -228,6 +231,7 @@ namespace LPD.XTB.Session
                         var report = Diagnose(tunnelBase, health, progress, cancellationToken);
                         if (synchronous) throw new TunnelBlockedException(report, Tr.F("Session_UnreachableSynchronous", health));
                         // Asynchronous twins: this machine may be the only one blocked (*.devtunnels.ms), Dataverse may still get through.
+                        UnverifiedTunnel = report;
                         Problem?.Invoke(Tr.F("Connectivity_HealthWarning", report.Summary));
                     }
                     else

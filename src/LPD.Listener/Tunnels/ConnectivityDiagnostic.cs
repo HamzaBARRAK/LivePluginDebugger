@@ -128,6 +128,9 @@ namespace LPD.Listener.Tunnels
         }
 
         public ConnectivityReport Report { get; }
+
+        /// <summary>Null if the Dataverse relay can be offered instead, otherwise why not (filled by the tool).</summary>
+        public string RelayUnavailable { get; set; }
     }
 
     /// <summary>Network calls of the diagnostic; replaceable by tests.</summary>
