@@ -77,6 +77,21 @@ Continue?</value></data>
   <data name="Mode_RememberRelay" xml:space="preserve"><value>Always use this mode for this environment</value></data>
   <data name="Mode_UseRelay" xml:space="preserve"><value>Use the Dataverse relay</value></data>
   <data name="Mode_OtherModes" xml:space="preserve"><value>Other modes…</value></data>
+  <data name="Mode_MenuManualUrl" xml:space="preserve"><value>Use a manual URL…</value></data>
+  <data name="Mode_MenuDevTunnels" xml:space="preserve"><value>Use Microsoft dev tunnels</value></data>
+  <data name="ManualUrl_Title" xml:space="preserve"><value>Manual public URL</value></data>
+  <data name="ManualUrl_Intro" xml:space="preserve"><value>Relay a public HTTPS address of your own (Cloudflare Tunnel, ngrok, a server of your company) to the local port {0} of this computer, then enter that address. "Test the URL" starts the listener for a moment and calls it through the address, as Dataverse will.</value></data>
+  <data name="ManualUrl_Address" xml:space="preserve"><value>Public address (https://…)</value></data>
+  <data name="ManualUrl_Test" xml:space="preserve"><value>Test the URL</value></data>
+  <data name="ManualUrl_Save" xml:space="preserve"><value>Use this URL</value></data>
+  <data name="ManualUrl_Testing" xml:space="preserve"><value>Testing through the address…</value></data>
+  <data name="ManualUrl_Reachable" xml:space="preserve"><value>✓ Reachable: the address reaches the listener on the local port {0}.</value></data>
+  <data name="ManualUrl_Unreachable" xml:space="preserve"><value>✗ Not reachable ({0}). Check the address, and that your relay forwards it to the local port {1}.</value></data>
+  <data name="ManualUrl_WrongAnswer" xml:space="preserve"><value>the address answers (HTTP {0}) but not the listener: it does not forward to the local port {1}</value></data>
+  <data name="ManualUrl_PortBusy" xml:space="preserve"><value>the local port {0} is already used (a session or another program)</value></data>
+  <data name="ManualUrl_Invalid" xml:space="preserve"><value>Enter a full address, for example https://my-relay.contoso.com</value></data>
+  <data name="ManualUrl_HttpsOnly" xml:space="preserve"><value>The address must start with https:// (Dataverse calls webhooks over HTTPS).</value></data>
+  <data name="ManualUrl_NotLocal" xml:space="preserve"><value>The address must be public: Dataverse cannot reach localhost.</value></data>
   <data name="Mode_RelayPrivilegesUnknown" xml:space="preserve"><value>your privileges could not be read in this environment. A system customizer or administrator can use and install the relay.</value></data>
   <data name="Mode_MenuAlwaysRelay" xml:space="preserve"><value>Always use the Dataverse relay for this environment</value></data>
   <data name="Mode_MenuDuringSession" xml:space="preserve"><value>Stop the session to change the mode.</value></data>

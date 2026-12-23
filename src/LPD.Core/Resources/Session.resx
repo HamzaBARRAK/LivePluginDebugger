@@ -47,6 +47,10 @@
   <data name="Session_TestingTunnel" xml:space="preserve"><value>Testing the tunnel end to end…</value></data>
   <data name="Session_UnreachableSynchronous" xml:space="preserve"><value>The listener is not reachable through the tunnel ({0}). Synchronous twins would make the original operations fail: session cancelled.</value></data>
   <data name="Session_HealthWarning" xml:space="preserve"><value>Health check through the tunnel failed ({0}). Executions may not arrive.</value></data>
+  <data name="Session_ManualReachable" xml:space="preserve"><value>Manual URL reachable again: {0}</value></data>
+  <data name="Session_ManualUnreachable" xml:space="preserve"><value>The listener is no longer reachable through the manual URL {0} ({2}): executions are not arriving. Check that your relay is running and forwards to the local port {1}. Checking again…</value></data>
+  <data name="Session_UnreachableManual" xml:space="preserve"><value>The listener is not reachable through the manual URL {0} ({2}). Check the address, and that your relay forwards it to the local port {1}. Synchronous twins would make the original operations fail: session cancelled.</value></data>
+  <data name="Session_HealthWarningManual" xml:space="preserve"><value>The listener is not reachable through the manual URL {0} ({2}): check that your relay forwards it to the local port {1}. Executions may not arrive.</value></data>
   <data name="Session_HealthTimeout" xml:space="preserve"><value>timeout</value></data>
   <data name="Session_HealthCheckFailed" xml:space="preserve"><value>health check failed: {0}</value></data>
   <data name="Session_CreatingWebhook" xml:space="preserve"><value>Creating the webhook (service endpoint)…</value></data>

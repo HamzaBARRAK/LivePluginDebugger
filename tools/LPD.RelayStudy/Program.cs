@@ -141,6 +141,12 @@ namespace LPD.RelayStudy
                     case "orphans":
                         ListOrphans();
                         break;
+                    case "roles":
+                        Roles();
+                        break;
+                    case "set-role":
+                        SetRole(Guid.Parse(args[2]), args[3]);
+                        break;
                     case "remove-infra":
                         RelaySmokeCleanup();
                         break;

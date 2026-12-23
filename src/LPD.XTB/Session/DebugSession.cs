@@ -242,8 +242,9 @@ namespace LPD.XTB.Session
                     }
                     else
                     {
-                        if (synchronous) throw new InvalidOperationException(Tr.F("Session_UnreachableSynchronous", health));
-                        Problem?.Invoke(Tr.F("Session_HealthWarning", health));
+                        // Manual URL: say which address and which local port the relay must forward.
+                        if (synchronous) throw new InvalidOperationException(Tr.F("Session_UnreachableManual", tunnelBase, _endpoint.Port, health));
+                        Problem?.Invoke(Tr.F("Session_HealthWarningManual", tunnelBase, _endpoint.Port, health));
                     }
                 }
 
@@ -423,7 +424,8 @@ namespace LPD.XTB.Session
             }
             catch (Exception ex) when (!(ex is OperationCanceledException))
             {
-                return ex.GetBaseException().Message;
+                // In the tool's language for the usual network failures (the Windows messages follow the language of Windows).
+                return NetworkProbe.Describe(ex);
             }
         }
 
@@ -457,11 +459,13 @@ namespace LPD.XTB.Session
             {
                 if (!IsActive) return;
                 Log?.Invoke(Tr.F("Session_TunnelUnreachableLog", monitor.ConsecutiveFailures, reason));
-                Problem?.Invoke(Tr.F("Session_TunnelUnreachable", reason));
+                Problem?.Invoke(_settings.TunnelType == TunnelKind.ManualUrl
+                    ? Tr.F("Session_ManualUnreachable", _tunnel?.PublicUrl, _endpoint?.Port, reason)
+                    : Tr.F("Session_TunnelUnreachable", reason));
             };
             monitor.Healthy += () =>
             {
-                if (IsActive) Recovered?.Invoke(Tr.F("Session_TunnelReachable", _tunnel?.PublicUrl));
+                if (IsActive) Recovered?.Invoke(Tr.F(_settings.TunnelType == TunnelKind.ManualUrl ? "Session_ManualReachable" : "Session_TunnelReachable", _tunnel?.PublicUrl));
             };
             monitor.RestartRequested += failures =>
             {

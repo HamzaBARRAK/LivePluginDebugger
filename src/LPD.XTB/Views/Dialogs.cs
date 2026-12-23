@@ -170,6 +170,85 @@ namespace LPD.XTB.Views
     }
 
     /// <summary>
+    /// Manual public URL in one place: what to relay (the local port), the address, a test through it, and saving.
+    /// Used from the tunnel diagnostic and from the mode menu, so nobody has to look for it in the settings.
+    /// </summary>
+    internal sealed class ManualUrlDialog : ToolDialog
+    {
+        private readonly TextBox _url;
+        private readonly Label _result;
+        private readonly Button _test;
+        private readonly Button _save;
+        private readonly int _port;
+
+        public ManualUrlDialog(string current, int port) : base(Tr.T("ManualUrl_Title"), new Size(640, 300))
+        {
+            _port = port;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            var intro = new Label { Text = Tr.F("ManualUrl_Intro", port), Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(600, 0), Padding = new Padding(10, 10, 10, 8) };
+            _url = new TextBox { Dock = DockStyle.Top, Text = current ?? "https://" };
+            _url.TextChanged += (s, e) => ShowResult(null, Color.Empty);
+            _result = new Label { Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(600, 0), Padding = new Padding(0, 8, 0, 0) };
+            var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 10, 0) };
+            body.Controls.Add(_result);
+            body.Controls.Add(_url);
+            body.Controls.Add(new Label { Text = Tr.T("ManualUrl_Address"), Dock = DockStyle.Top, AutoSize = true });
+            Controls.Add(body);
+            Controls.Add(intro);
+
+            _test = new Button { Text = Tr.T("ManualUrl_Test"), AutoSize = true, MinimumSize = new Size(90, 0) };
+            _test.Click += async (s, e) => await TestAsync();
+            _save = DialogButton(Tr.T("ManualUrl_Save"), DialogResult.OK);
+            _save.Click += (s, e) =>
+            {
+                var invalid = ManualUrlCheck.Validate(_url.Text, out var url);
+                if (invalid != null)
+                {
+                    ShowResult(invalid, Ui.ErrorFore);
+                    DialogResult = DialogResult.None;
+                    return;
+                }
+                Url = url;
+            };
+            var cancel = DialogButton(Tr.T("Common_Cancel"), DialogResult.Cancel);
+            AddButtons(cancel, _save, _test);
+            AcceptButton = _save;
+            CancelButton = cancel;
+        }
+
+        /// <summary>The address to save (scheme and host only), set when the user saves.</summary>
+        public Uri Url { get; private set; }
+
+        private async Task TestAsync()
+        {
+            var invalid = ManualUrlCheck.Validate(_url.Text, out var url);
+            if (invalid != null)
+            {
+                ShowResult(invalid, Ui.ErrorFore);
+                return;
+            }
+            _test.Enabled = _save.Enabled = false;
+            ShowResult(Tr.T("ManualUrl_Testing"), SystemColors.GrayText);
+            try
+            {
+                var failure = await ManualUrlCheck.TestAsync(url, _port, System.Threading.CancellationToken.None);
+                ShowResult(failure == null ? Tr.F("ManualUrl_Reachable", _port) : Tr.F("ManualUrl_Unreachable", failure, _port),
+                    failure == null ? Color.FromArgb(22, 120, 46) : Ui.ErrorFore);
+            }
+            finally
+            {
+                if (!IsDisposed) _test.Enabled = _save.Enabled = true;
+            }
+        }
+
+        private void ShowResult(string text, Color color)
+        {
+            _result.Text = text ?? string.Empty;
+            if (!color.IsEmpty) _result.ForeColor = color;
+        }
+    }
+
+    /// <summary>
     /// Clean-up of temporary items (specification, section 8.5): items from this machine are checked,
     /// items from another machine or another user require explicit confirmation.
     /// </summary>

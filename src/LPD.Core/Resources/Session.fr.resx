@@ -47,6 +47,10 @@
   <data name="Session_TestingTunnel" xml:space="preserve"><value>Test du tunnel de bout en bout…</value></data>
   <data name="Session_UnreachableSynchronous" xml:space="preserve"><value>L'écoute locale n'est pas joignable par le tunnel ({0}). Les steps jumeaux synchrones feraient échouer les opérations d'origine : session annulée.</value></data>
   <data name="Session_HealthWarning" xml:space="preserve"><value>Le test de bout en bout par le tunnel a échoué ({0}). Les exécutions risquent de ne pas arriver.</value></data>
+  <data name="Session_ManualReachable" xml:space="preserve"><value>URL manuelle de nouveau joignable : {0}</value></data>
+  <data name="Session_ManualUnreachable" xml:space="preserve"><value>Le récepteur n'est plus joignable par l'URL manuelle {0} ({2}) : les exécutions n'arrivent pas. Vérifiez que votre relais tourne et redirige vers le port local {1}. Nouvelle vérification…</value></data>
+  <data name="Session_UnreachableManual" xml:space="preserve"><value>Le récepteur n'est pas joignable par l'URL manuelle {0} ({2}). Vérifiez l'adresse, et que votre relais la redirige vers le port local {1}. Des jumeaux synchrones feraient échouer les opérations d'origine : session annulée.</value></data>
+  <data name="Session_HealthWarningManual" xml:space="preserve"><value>Le récepteur n'est pas joignable par l'URL manuelle {0} ({2}) : vérifiez que votre relais la redirige vers le port local {1}. Les exécutions risquent de ne pas arriver.</value></data>
   <data name="Session_HealthTimeout" xml:space="preserve"><value>délai dépassé</value></data>
   <data name="Session_HealthCheckFailed" xml:space="preserve"><value>échec du test de bout en bout : {0}</value></data>
   <data name="Session_CreatingWebhook" xml:space="preserve"><value>Création du webhook (service endpoint)…</value></data>

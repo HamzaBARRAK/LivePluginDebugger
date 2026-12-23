@@ -106,6 +106,9 @@ Non : ouvrir plutôt la page d'installation.</value></data>
 Ouvrir la page d'installation ({1}) ?</value></data>
   <data name="Control_DevTunnelWaitingLogin" xml:space="preserve"><value>En attente de la connexion à dev tunnels dans le navigateur…</value></data>
   <data name="Control_DevTunnelLoginTimeout" xml:space="preserve"><value>La connexion à dev tunnels n'a pas abouti. Cliquez de nouveau sur Démarrer une fois connecté.</value></data>
+  <data name="Control_StartBlockedPrivileges" xml:space="preserve"><value>La session n'a pas été démarrée :
+
+{0}</value></data>
   <data name="Control_StartFailed" xml:space="preserve"><value>La session n'a pas pu démarrer :
 
 {0}

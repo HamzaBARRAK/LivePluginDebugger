@@ -1231,10 +1231,41 @@ namespace LPD.XTB
                 UpdateState();
             };
             menu.Items.Add(relay);
+            var idle = _session?.IsActive != true;
+            var manual = new ToolStripMenuItem(Tr.T("Mode_MenuManualUrl")) { Enabled = idle, Checked = !remembered && _settings.TunnelType == TunnelKind.ManualUrl };
+            manual.Click += (s, e) => AskManualUrl();
+            menu.Items.Add(manual);
+            var tunnels = new ToolStripMenuItem(Tr.T("Mode_MenuDevTunnels")) { Enabled = idle, Checked = !remembered && _settings.TunnelType == TunnelKind.DevTunnels };
+            tunnels.Click += (s, e) =>
+            {
+                _settings.TunnelType = TunnelKind.DevTunnels;
+                if (_environment != null) ConnectionModes.Forget(_settings, _environment.OrganizationUrl);
+                TrySaveSettings();
+                UpdateState();
+            };
+            menu.Items.Add(tunnels);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(Tr.T("Control_Settings") + "…", null, (s, e) => ShowSettings());
             menu.Closed += (s, e) => BeginInvoke((Action)menu.Dispose);
             menu.Show(Cursor.Position);
+        }
+
+        /// <summary>
+        /// The manual URL window: address, test through it, saving. Saved, it becomes the mode of the next sessions
+        /// (the relay preference of this environment is removed, since the user chose otherwise).
+        /// </summary>
+        private bool AskManualUrl()
+        {
+            using (var dialog = new ManualUrlDialog(_settings.ManualPublicUrl, _settings.ListenerPort))
+            {
+                if (dialog.ShowDialog(this) != DialogResult.OK || dialog.Url == null) return false;
+                _settings.ManualPublicUrl = dialog.Url.ToString().TrimEnd('/');
+                _settings.TunnelType = TunnelKind.ManualUrl;
+                if (_environment != null) ConnectionModes.Forget(_settings, _environment.OrganizationUrl);
+                TrySaveSettings();
+                UpdateState();
+                return true;
+            }
         }
 
         /// <summary>A banner note (lower case, no final dot) written as a sentence.</summary>
@@ -1333,6 +1364,10 @@ namespace LPD.XTB
         {
             switch (error)
             {
+                case MissingPrivilegesException missing:
+                    // Stopped before creating anything: no "whatever was created has been removed".
+                    ToolMessageBox.Show(this, Tr.F("Control_StartBlockedPrivileges", missing.Message), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    break;
                 case DevTunnelLoginRequiredException login:
                     if (ToolMessageBox.Show(this, Tr.T("Control_DevTunnelLogin"),
                             ToolName, MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
@@ -1347,8 +1382,7 @@ namespace LPD.XTB
                         var choice = dialog.ShowDialog(this);
                         if (choice == ConnectivityDialog.ManualUrl)
                         {
-                            ToolMessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            ShowSettings();
+                            if (AskManualUrl() && _lastSelected != null) BeginSession(_lastSelected);
                         }
                         else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
                         {
@@ -1525,7 +1559,12 @@ namespace LPD.XTB
                 var choice = dialog.ShowDialog(this);
                 if (choice == ConnectivityDialog.ManualUrl)
                 {
-                    ToolMessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    // The session holds the listener port: stopped first, then the address is entered, tested and used.
+                    var steps = _lastSelected;
+                    StopSession(() =>
+                    {
+                        if (AskManualUrl() && steps != null) BeginSession(steps);
+                    });
                 }
                 else if (choice == ConnectivityDialog.UseRelay && _lastSelected != null)
                 {

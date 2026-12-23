@@ -77,6 +77,21 @@ Continuer ?</value></data>
   <data name="Mode_RememberRelay" xml:space="preserve"><value>Toujours utiliser ce mode pour cet environnement</value></data>
   <data name="Mode_UseRelay" xml:space="preserve"><value>Utiliser le relais Dataverse</value></data>
   <data name="Mode_OtherModes" xml:space="preserve"><value>Autres modes…</value></data>
+  <data name="Mode_MenuManualUrl" xml:space="preserve"><value>Utiliser une URL manuelle…</value></data>
+  <data name="Mode_MenuDevTunnels" xml:space="preserve"><value>Utiliser Microsoft dev tunnels</value></data>
+  <data name="ManualUrl_Title" xml:space="preserve"><value>URL publique manuelle</value></data>
+  <data name="ManualUrl_Intro" xml:space="preserve"><value>Relayez une adresse HTTPS publique qui vous appartient (Cloudflare Tunnel, ngrok, un serveur de votre entreprise) vers le port local {0} de ce poste, puis saisissez cette adresse. « Tester l'URL » démarre le récepteur un instant et l'appelle par l'adresse, comme le fera Dataverse.</value></data>
+  <data name="ManualUrl_Address" xml:space="preserve"><value>Adresse publique (https://…)</value></data>
+  <data name="ManualUrl_Test" xml:space="preserve"><value>Tester l'URL</value></data>
+  <data name="ManualUrl_Save" xml:space="preserve"><value>Utiliser cette URL</value></data>
+  <data name="ManualUrl_Testing" xml:space="preserve"><value>Test par l'adresse en cours…</value></data>
+  <data name="ManualUrl_Reachable" xml:space="preserve"><value>✓ Joignable : l'adresse atteint le récepteur sur le port local {0}.</value></data>
+  <data name="ManualUrl_Unreachable" xml:space="preserve"><value>✗ Injoignable ({0}). Vérifiez l'adresse, et que votre relais la redirige vers le port local {1}.</value></data>
+  <data name="ManualUrl_WrongAnswer" xml:space="preserve"><value>l'adresse répond (HTTP {0}) mais pas le récepteur : elle ne redirige pas vers le port local {1}</value></data>
+  <data name="ManualUrl_PortBusy" xml:space="preserve"><value>le port local {0} est déjà utilisé (une session ou un autre programme)</value></data>
+  <data name="ManualUrl_Invalid" xml:space="preserve"><value>Saisissez une adresse complète, par exemple https://mon-relais.contoso.com</value></data>
+  <data name="ManualUrl_HttpsOnly" xml:space="preserve"><value>L'adresse doit commencer par https:// (Dataverse appelle les webhooks en HTTPS).</value></data>
+  <data name="ManualUrl_NotLocal" xml:space="preserve"><value>L'adresse doit être publique : Dataverse ne peut pas joindre localhost.</value></data>
   <data name="Mode_RelayPrivilegesUnknown" xml:space="preserve"><value>vos privilèges n'ont pas pu être lus dans cet environnement. Un personnalisateur ou un administrateur système peut utiliser et installer le relais.</value></data>
   <data name="Mode_MenuAlwaysRelay" xml:space="preserve"><value>Toujours utiliser le relais Dataverse pour cet environnement</value></data>
   <data name="Mode_MenuDuringSession" xml:space="preserve"><value>Arrêtez la session pour changer de mode.</value></data>

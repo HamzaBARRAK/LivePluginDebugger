@@ -152,7 +152,7 @@ namespace LPD.Listener.Tunnels
         /// Usual network failures in the tool's language: the messages of Windows and .NET follow the language of
         /// Windows. Anything else keeps its original message.
         /// </summary>
-        internal static string Describe(Exception exception)
+        public static string Describe(Exception exception)
         {
             for (var current = exception; current != null; current = current.InnerException)
             {

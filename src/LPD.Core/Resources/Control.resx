@@ -106,6 +106,9 @@ No: open the installation page instead.</value></data>
 Open the installation page ({1})?</value></data>
   <data name="Control_DevTunnelWaitingLogin" xml:space="preserve"><value>Waiting for the dev tunnels sign-in in your browser…</value></data>
   <data name="Control_DevTunnelLoginTimeout" xml:space="preserve"><value>The dev tunnels sign-in did not complete. Click Start again when you are signed in.</value></data>
+  <data name="Control_StartBlockedPrivileges" xml:space="preserve"><value>The session was not started:
+
+{0}</value></data>
   <data name="Control_StartFailed" xml:space="preserve"><value>The session could not start:
 
 {0}

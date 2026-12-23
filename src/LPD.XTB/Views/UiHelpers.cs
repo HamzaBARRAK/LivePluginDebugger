@@ -19,6 +19,7 @@ namespace LPD.XTB.Views
         public static readonly Color WarningBack = Color.FromArgb(255, 243, 205);
         public static readonly Color InfoBack = Color.FromArgb(222, 235, 250);
         public static readonly Color Muted = Color.FromArgb(120, 120, 120);
+        public static readonly Color ErrorFore = Color.FromArgb(180, 30, 30);
 
         public static ListView DetailsList(params (string Text, int Width)[] columns)
         {
