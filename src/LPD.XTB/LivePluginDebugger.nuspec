@@ -19,7 +19,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>Debug Dataverse plugins live in Visual Studio, as the operation happens: users, cloud flows, integrations and imports. A temporary webhook and twin steps send the real execution context to your machine; everything is removed when you stop.</description>
     <summary>Live, step-by-step debugging of Dataverse plugins from XrmToolBox.</summary>
-    <releaseNotes>1.2026.12.21 — plugins derived from a base class (PluginBase of pac plugin init, Developer Toolkit, custom bases), constructors with configuration, ILogger, plugin packages with dependent assemblies; the Dataverse SDK is always the one XrmToolBox provides. Local execution of custom workflow activities and Custom API main plugins. Writes blocked by default and listed; real writes only after confirmation. https://github.com/HamzaBARRAK/LivePluginDebugger/blob/main/CHANGELOG.md</releaseNotes>
+    <releaseNotes>1.2026.12.23 — works on networks that block tunnels: a network diagnostic with the message for the IT department, the Dataverse relay (no tunnel, contexts encrypted for the session, installed once per environment after confirmation; faithful setting as capture then local run, failed operations captured from PreValidation), and a manual public URL tested before it is used. Connection mode always shown and changed in one click; privileges checked before anything happens; Restore defaults; dialogs, numbers and network errors in the language of the tool. Xrm.Workflow.Core 1.2026.12.23. https://github.com/HamzaBARRAK/LivePluginDebugger/blob/main/CHANGELOG.md</releaseNotes>
     <tags>XrmToolBox Dataverse Dynamics365 Plugin Debugging</tags>
     <dependencies>
       <group targetFramework=".NETFramework4.8">

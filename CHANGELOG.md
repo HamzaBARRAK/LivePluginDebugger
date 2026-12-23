@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.2026.12.23
+
+Works on any network where XrmToolBox can connect to Dataverse: a network diagnostic, the Dataverse relay, and a manual
+URL that is tested before it is used.
+
+- **Network diagnostic.** When the dev tunnel does not work, the tool finds the cause (service name not resolved,
+  service blocked, tunnel servers blocked, public address blocked from this machine, temporary failure) and shows a
+  message for the IT department, ready to copy: what fails, the error, the domains to allow for outbound HTTPS only
+  (from the Microsoft page "Dev tunnels security", kept in `tunnel-domains.txt` and replaceable without a new
+  version), the cluster of the machine and every check made. It then offers the other connection modes; the tool never
+  switches by itself.
+- **Dataverse relay**, a third connection mode with no tunnel: a relay plugin writes each execution context into a
+  Dataverse table, encrypted for the session (AES-256 and HMAC-SHA256, keys wrapped with the session's RSA public key,
+  private key in memory only), as the session user and only for calls in the caller scope; the tool reads its own
+  rows every second through the XrmToolBox connection and deletes them at once. Installed once per environment after
+  confirmation (publisher Hamza BARRAK Tools, prefix `hbtools`; solution `LPD-relay-infra`; user-owned table
+  `hbtools_relaymessage` without audit or change tracking; plugin `LPD.RelayPlugin` embedded in the tool), with checks
+  that never touch what is not ours, a schema version, repair of missing columns only, and version rules for the shared
+  relay plugin (never downgraded, updated only when no other relay session is active). Contexts up to 32 MB (text
+  column, then file column); the real delay of each execution is shown.
+- **Faithful setting through the relay**: a synchronous round trip is not possible (measured: in PreOperation the
+  tool's answer stays blocked until the operation ends, and the record is locked meanwhile), so it is "capture, then
+  local run": an asynchronous twin for operations that succeed, and a PreValidation twin whose input is run locally
+  when the operation failed (direct calls). Option, off by default and documented as relying on a behavior Microsoft
+  does not document: capture at the original stage with `ExecuteMultiple`, failures and nested calls included.
+- **Connection mode always shown** in the status bar; one click to use the relay for an environment, a manual URL, or
+  dev tunnels again. "Always use this mode for this environment" is kept per environment.
+- **Manual URL window** with **Test the URL** (the listener is called through the address, as Dataverse will), HTTPS
+  and public addresses only; clear messages naming the URL and the local port when it cannot be reached, at start and
+  during the session.
+- **Privileges checked before anything happens**, in every mode, including the privileges on the relay table; a user
+  without them gets the list and nothing is created.
+- **Settings › Restore defaults.**
+- **Language**: dialog buttons, numbers, dates and network errors follow the language of the tool, whatever the
+  settings of Windows; the devtunnel CLI output is decoded in the code page of its console.
+- Clean-up covers the relay (steps, rows left by a crashed session, session solutions, and the shared infrastructure,
+  never checked by default); summaries name items in plain words; only one clean-up window at a time.
+- Xrm.Workflow.Core 1.2026.12.23 (merged into the tool's DLL, as before).
+- Checked on a real environment: dev tunnels blocked through the hosts file, the relay installed, used in comfortable
+  and faithful modes (A and B, with a plugin failing in PostOperation), the context of an application user, the call
+  scope, a crash of XrmToolBox, a user without privileges, and the manual URL with a real-time breakpoint, a wrong
+  address and a relay that stops and comes back.
+
 ## 1.2026.12.21
 
 Support for every plugin shape Dataverse runs, and local execution of workflow activities and Custom API main plugins.

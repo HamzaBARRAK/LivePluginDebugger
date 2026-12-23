@@ -15,8 +15,12 @@ This package is an **XrmToolBox tool**. Install it from XrmToolBox: **Configurat
 
 Nothing permanent is installed. The dev tunnel CLI is downloaded and signed in on first use if needed.
 
+**Company network that blocks tunnels?** The tool tells you why, gives you the message for your IT department (domains to allow, outbound HTTPS only), and offers the **Dataverse relay**: execution contexts travel encrypted through the Dataverse connection XrmToolBox already uses, with no tunnel. A tested **manual public URL** is also available.
+
 ## Features
 
+- Three connection modes: Microsoft dev tunnels, a manual public URL, or the Dataverse relay (no tunnel, contexts encrypted for your session only); the mode is always shown and changes in one click
+- Network diagnostic with a ready-to-send message for your IT department
 - Any plugin shape: `IPlugin` directly, `PluginBase` of `pac plugin init`, Developer Toolkit and custom bases, plugin packages (`.nupkg`) with dependent assemblies, merged assemblies
 - Local execution of custom workflow activities (inputs read from the workflow and a real record) and Custom API main plugins, run now or captured from Dynamics
 - Comfortable (asynchronous) or faithful (synchronous, same stage) fidelity per step
