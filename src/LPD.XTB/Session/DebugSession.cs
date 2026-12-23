@@ -176,7 +176,16 @@ namespace LPD.XTB.Session
                 progress(Tr.T("Session_OpeningTunnel"));
                 _tunnel = CreateTunnel();
                 _tunnel.Output += line => Log?.Invoke("[tunnel] " + line);
-                var tunnelBase = _tunnel.OpenAsync(_endpoint.Port, cancellationToken).GetAwaiter().GetResult();
+                Uri tunnelBase;
+                try
+                {
+                    tunnelBase = _tunnel.OpenAsync(_endpoint.Port, cancellationToken).GetAwaiter().GetResult();
+                }
+                catch (TunnelException ex) when (_settings.TunnelType == TunnelKind.DevTunnels)
+                {
+                    var report = Diagnose(null, ex.Message, progress, cancellationToken);
+                    throw new TunnelBlockedException(report, ex.Message, ex);
+                }
                 _tunnel.Lost += OnTunnelLost;
                 var webhookUrl = _endpoint.BuildPublicUrl(tunnelBase);
                 Log?.Invoke(Tr.F("Session_TunnelOpen", tunnelBase, _endpoint.Port));
@@ -188,11 +197,19 @@ namespace LPD.XTB.Session
                 var health = CheckHealthAsync(tunnelBase, cancellationToken).GetAwaiter().GetResult();
                 if (health != null)
                 {
-                    if (steps.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous))
+                    var synchronous = steps.Any(s => TwinStepCalculator.Compute(s.Step, s.Fidelity).IsSynchronous);
+                    if (_settings.TunnelType == TunnelKind.DevTunnels)
                     {
-                        throw new InvalidOperationException(Tr.F("Session_UnreachableSynchronous", health));
+                        var report = Diagnose(tunnelBase, health, progress, cancellationToken);
+                        if (synchronous) throw new TunnelBlockedException(report, Tr.F("Session_UnreachableSynchronous", health));
+                        // Asynchronous twins: this machine may be the only one blocked (*.devtunnels.ms), Dataverse may still get through.
+                        Problem?.Invoke(Tr.F("Connectivity_HealthWarning", report.Summary));
                     }
-                    Problem?.Invoke(Tr.F("Session_HealthWarning", health));
+                    else
+                    {
+                        if (synchronous) throw new InvalidOperationException(Tr.F("Session_UnreachableSynchronous", health));
+                        Problem?.Invoke(Tr.F("Session_HealthWarning", health));
+                    }
                 }
 
                 var registrar = new StepRegistrar(_service);
@@ -315,6 +332,15 @@ namespace LPD.XTB.Session
             var executable = DevTunnelProvider.FindExecutable(_settings.DevTunnelPath)
                              ?? throw new InvalidOperationException(Tr.F("Session_DevTunnelNotFound", DevTunnelProvider.InstallUrl));
             return new DevTunnelProvider(executable);
+        }
+
+        /// <summary>Why the dev tunnel does not work; the full report goes to the log (metadata only, no key).</summary>
+        private ConnectivityReport Diagnose(Uri tunnelBase, string failure, Action<string> progress, CancellationToken cancellationToken)
+        {
+            progress(Tr.T("Connectivity_Diagnosing"));
+            var report = new ConnectivityDiagnostic().DiagnoseAsync(tunnelBase, failure, cancellationToken).GetAwaiter().GetResult();
+            Log?.Invoke(report.ToMessage());
+            return report;
         }
 
         /// <summary>Null if the listener responds through the public URL, otherwise the reason for the failure.</summary>

@@ -1,0 +1,11 @@
+# Domains Microsoft dev tunnels needs. Outbound connections only (HTTPS), no inbound connection.
+# Source: https://learn.microsoft.com/azure/developer/dev-tunnels/security (page updated 2026-02-12, checked 2026-12-23).
+# Embedded in LPD.Listener.dll; a file with the same name next to LPD.Listener.dll replaces it.
+# Format: group | domain. [clusterId] is replaced by the cluster of the tunnel when it is known.
+auth | login.microsoftonline.com
+auth | github.com
+tunnels | global.rel.tunnels.api.visualstudio.com
+tunnels | [clusterId].rel.tunnels.api.visualstudio.com
+tunnels | [clusterId]-data.rel.tunnels.api.visualstudio.com
+tunnels | *.[clusterId].devtunnels.ms
+tunnels | *.devtunnels.ms

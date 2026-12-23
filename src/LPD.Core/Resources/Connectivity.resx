@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connectivity_Cause_Unknown" xml:space="preserve"><value>The tunnel failed, but every network check passes now. The failure may have been temporary: try again.</value></data>
+  <data name="Connectivity_Cause_ServiceUnresolved" xml:space="preserve"><value>Your network does not resolve the address of the Microsoft dev tunnels service.</value></data>
+  <data name="Connectivity_Cause_ServiceBlocked" xml:space="preserve"><value>Your network blocks the Microsoft dev tunnels service (firewall or proxy).</value></data>
+  <data name="Connectivity_Cause_TunnelNotOpened" xml:space="preserve"><value>The Microsoft dev tunnels service answers, but the tunnel could not open: your network probably blocks the tunnel servers.</value></data>
+  <data name="Connectivity_Cause_PublicUrlBlocked" xml:space="preserve"><value>The tunnel is open, but your network blocks its public address (*.devtunnels.ms).</value></data>
+  <data name="Connectivity_MessageIntro" xml:space="preserve"><value>Live Plugin Debugger (an XrmToolBox tool for Dataverse developers) uses Microsoft dev tunnels so that Dataverse can call the developer's computer while debugging.</value></data>
+  <data name="Connectivity_MessageFinding" xml:space="preserve"><value>Finding: {0}</value></data>
+  <data name="Connectivity_MessageError" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="Connectivity_MessageDomains" xml:space="preserve"><value>To allow, for outbound HTTPS connections only (no inbound connection is needed):</value></data>
+  <data name="Connectivity_GroupAuth" xml:space="preserve"><value>Authentication:</value></data>
+  <data name="Connectivity_GroupTunnels" xml:space="preserve"><value>Dev tunnels:</value></data>
+  <data name="Connectivity_MessageCluster" xml:space="preserve"><value>[clusterId] of this computer: {0}. List of clusters: {1}</value></data>
+  <data name="Connectivity_MessageClusters" xml:space="preserve"><value>[clusterId]: list of current values at {0}</value></data>
+  <data name="Connectivity_MessageSource" xml:space="preserve"><value>Source: Microsoft documentation, {0}</value></data>
+  <data name="Connectivity_MessageChecks" xml:space="preserve"><value>Checks made from this computer:</value></data>
+  <data name="Connectivity_CheckPassed" xml:space="preserve"><value>  OK      {0}</value></data>
+  <data name="Connectivity_CheckFailed" xml:space="preserve"><value>  Failed  {0}: {1}</value></data>
+  <data name="Connectivity_DnsOf" xml:space="preserve"><value>name resolution of {0}</value></data>
+  <data name="Connectivity_NoAddress" xml:space="preserve"><value>no address</value></data>
+  <data name="Connectivity_Timeout" xml:space="preserve"><value>no answer within 10 seconds</value></data>
+  <data name="Connectivity_Diagnosing" xml:space="preserve"><value>Diagnosing the network…</value></data>
+  <data name="Connectivity_Title" xml:space="preserve"><value>The tunnel does not work on this network</value></data>
+  <data name="Connectivity_Explanation" xml:space="preserve"><value>{0}
+
+You can forward the message below to your IT department: it lists the domains to allow. Or use another connection mode.</value></data>
+  <data name="Connectivity_Copy" xml:space="preserve"><value>Copy the message</value></data>
+  <data name="Connectivity_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Connectivity_UseManualUrl" xml:space="preserve"><value>Use a manual URL…</value></data>
+  <data name="Connectivity_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Connectivity_ManualUrlHelp" xml:space="preserve"><value>Manual URL mode: relay a public HTTPS address of your own (Cloudflare Tunnel, ngrok, a server of your company) to the listener port, then set "Tunnel type" to ManualUrl and enter the address in "Manual public URL".</value></data>
+  <data name="Connectivity_HealthWarning" xml:space="preserve"><value>{0} Executions may not arrive. Details in the log.</value></data>
+</root>

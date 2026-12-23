@@ -1128,6 +1128,17 @@ namespace LPD.XTB
                         WaitForDevTunnelLogin(login.Executable);
                     }
                     break;
+                case TunnelBlockedException blocked:
+                    LogInfo(blocked.Report.ToMessage());
+                    using (var dialog = new ConnectivityDialog(blocked.Report, blocked.InnerException == null ? blocked.Message : null))
+                    {
+                        if (dialog.ShowDialog(this) == ConnectivityDialog.ManualUrl)
+                        {
+                            MessageBox.Show(this, Tr.T("Connectivity_ManualUrlHelp"), ToolName, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                            ShowSettings();
+                        }
+                    }
+                    break;
                 case FileNotFoundException notFound when notFound.Message.Contains("devtunnel"):
                     var answer = MessageBox.Show(this, Tr.F("Control_DevTunnelDownloadAsk", DevTunnelProvider.DownloadedPath),
                         ToolName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);

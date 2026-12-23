@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using LPD.Core.Localization;
 using LPD.Core.Session;
+using LPD.Listener.Tunnels;
 using Microsoft.Xrm.Sdk;
 using Label = System.Windows.Forms.Label;
 using Microsoft.Xrm.Sdk.Query;
@@ -86,6 +87,56 @@ namespace LPD.XTB.Views
         }
 
         public ToolSettings Settings { get; }
+    }
+
+    /// <summary>
+    /// The tunnel does not work on this network: cause in plain words, the message for the IT department
+    /// (domains to allow, checks made) with a copy button, and the other connection modes.
+    /// </summary>
+    internal sealed class ConnectivityDialog : ToolDialog
+    {
+        /// <summary>The user chose "Use a manual URL…".</summary>
+        public const DialogResult ManualUrl = DialogResult.Retry;
+
+        public ConnectivityDialog(ConnectivityReport report, string note) : base(Tr.T("Connectivity_Title"), new Size(760, 560))
+        {
+            var explanation = Tr.F("Connectivity_Explanation", report.Summary) + (string.IsNullOrEmpty(note) ? string.Empty : "\n\n" + note);
+            var intro = new Label { Text = explanation, Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(720, 0), Padding = new Padding(10) };
+            var message = new TextBox
+            {
+                Dock = DockStyle.Fill,
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Both,
+                WordWrap = false,
+                Font = new Font(FontFamily.GenericMonospace, 9f),
+                Text = report.ToMessage().Replace("\r\n", "\n").Replace("\n", "\r\n")
+            };
+            var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 0, 10, 0) };
+            body.Controls.Add(message);
+            Controls.Add(body);
+            Controls.Add(intro);
+
+            var copy = new Button { Text = Tr.T("Connectivity_Copy"), AutoSize = true, MinimumSize = new Size(90, 0) };
+            copy.Click += (s, e) =>
+            {
+                try
+                {
+                    Clipboard.SetText(message.Text);
+                    copy.Text = Tr.T("Connectivity_Copied");
+                }
+                catch (System.Runtime.InteropServices.ExternalException)
+                {
+                    // Clipboard held by another application: the text stays selectable.
+                    message.SelectAll();
+                    message.Focus();
+                }
+            };
+            var manual = DialogButton(Tr.T("Connectivity_UseManualUrl"), ManualUrl);
+            var close = DialogButton(Tr.T("Connectivity_Close"), DialogResult.Cancel);
+            AddButtons(close, manual, copy);
+            CancelButton = close;
+        }
     }
 
     /// <summary>

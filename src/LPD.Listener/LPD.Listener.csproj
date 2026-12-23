@@ -17,4 +17,9 @@
     <InternalsVisibleTo Include="LPD.Tests" />
   </ItemGroup>
 
+  <!-- Domains dev tunnels needs (ConnectivityDiagnostic); a file with the same name next to the DLL replaces it -->
+  <ItemGroup>
+    <EmbeddedResource Include="Tunnels\tunnel-domains.txt" LogicalName="LPD.Listener.Tunnels.tunnel-domains.txt" />
+  </ItemGroup>
+
 </Project>

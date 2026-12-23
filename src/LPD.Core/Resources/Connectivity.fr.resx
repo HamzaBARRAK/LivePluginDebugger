@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Connectivity_Cause_Unknown" xml:space="preserve"><value>Le tunnel a échoué, mais tous les contrôles réseau passent maintenant. L'échec était peut-être passager : réessayez.</value></data>
+  <data name="Connectivity_Cause_ServiceUnresolved" xml:space="preserve"><value>Votre réseau ne résout pas l'adresse du service Microsoft dev tunnels.</value></data>
+  <data name="Connectivity_Cause_ServiceBlocked" xml:space="preserve"><value>Votre réseau bloque le service Microsoft dev tunnels (pare-feu ou proxy).</value></data>
+  <data name="Connectivity_Cause_TunnelNotOpened" xml:space="preserve"><value>Le service Microsoft dev tunnels répond, mais le tunnel n'a pas pu s'ouvrir : votre réseau bloque probablement les serveurs de tunnel.</value></data>
+  <data name="Connectivity_Cause_PublicUrlBlocked" xml:space="preserve"><value>Le tunnel est ouvert, mais votre réseau bloque son adresse publique (*.devtunnels.ms).</value></data>
+  <data name="Connectivity_MessageIntro" xml:space="preserve"><value>Live Plugin Debugger (outil XrmToolBox pour les développeurs Dataverse) utilise Microsoft dev tunnels pour que Dataverse puisse appeler le poste du développeur pendant le débogage.</value></data>
+  <data name="Connectivity_MessageFinding" xml:space="preserve"><value>Constat : {0}</value></data>
+  <data name="Connectivity_MessageError" xml:space="preserve"><value>Erreur : {0}</value></data>
+  <data name="Connectivity_MessageDomains" xml:space="preserve"><value>À autoriser, pour les connexions HTTPS sortantes uniquement (aucune connexion entrante n'est nécessaire) :</value></data>
+  <data name="Connectivity_GroupAuth" xml:space="preserve"><value>Authentification :</value></data>
+  <data name="Connectivity_GroupTunnels" xml:space="preserve"><value>Dev tunnels :</value></data>
+  <data name="Connectivity_MessageCluster" xml:space="preserve"><value>[clusterId] de ce poste : {0}. Liste des clusters : {1}</value></data>
+  <data name="Connectivity_MessageClusters" xml:space="preserve"><value>[clusterId] : liste des valeurs actuelles sur {0}</value></data>
+  <data name="Connectivity_MessageSource" xml:space="preserve"><value>Source : documentation Microsoft, {0}</value></data>
+  <data name="Connectivity_MessageChecks" xml:space="preserve"><value>Contrôles faits depuis ce poste :</value></data>
+  <data name="Connectivity_CheckPassed" xml:space="preserve"><value>  OK      {0}</value></data>
+  <data name="Connectivity_CheckFailed" xml:space="preserve"><value>  Échec   {0} : {1}</value></data>
+  <data name="Connectivity_DnsOf" xml:space="preserve"><value>résolution du nom {0}</value></data>
+  <data name="Connectivity_NoAddress" xml:space="preserve"><value>aucune adresse</value></data>
+  <data name="Connectivity_Timeout" xml:space="preserve"><value>aucune réponse en 10 secondes</value></data>
+  <data name="Connectivity_Diagnosing" xml:space="preserve"><value>Diagnostic du réseau…</value></data>
+  <data name="Connectivity_Title" xml:space="preserve"><value>Le tunnel ne fonctionne pas sur ce réseau</value></data>
+  <data name="Connectivity_Explanation" xml:space="preserve"><value>{0}
+
+Vous pouvez transmettre le message ci-dessous à votre service informatique : il liste les domaines à autoriser. Ou utilisez un autre mode de connexion.</value></data>
+  <data name="Connectivity_Copy" xml:space="preserve"><value>Copier le message</value></data>
+  <data name="Connectivity_Copied" xml:space="preserve"><value>Copié</value></data>
+  <data name="Connectivity_UseManualUrl" xml:space="preserve"><value>Utiliser une URL manuelle…</value></data>
+  <data name="Connectivity_Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Connectivity_ManualUrlHelp" xml:space="preserve"><value>Mode URL manuelle : relayez une adresse HTTPS publique qui vous appartient (Cloudflare Tunnel, ngrok, un serveur de votre entreprise) vers le port d'écoute, puis choisissez ManualUrl dans « Type de tunnel » et saisissez l'adresse dans « URL publique manuelle ».</value></data>
+  <data name="Connectivity_HealthWarning" xml:space="preserve"><value>{0} Les exécutions risquent de ne pas arriver. Détails dans le journal.</value></data>
+</root>
