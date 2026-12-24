@@ -1164,6 +1164,18 @@ Open **Settings** in the toolbar. Settings are saved by XrmToolBox and apply to 
 | **Captures folder** | empty | Where captures are saved. Empty = `LivePluginDebugger\Captures` in the XrmToolBox settings folder (by default `%APPDATA%\MscrmTools\XrmToolBox\Settings`). |
 | **Purge after (days)** | `7` | Captures older than this are deleted when the tool opens. `0` = never. |
 
+### When a change takes effect
+
+Settings are saved when you click **OK**. Each one takes effect at the moment that matters for it:
+
+| When | Settings |
+| --- | --- |
+| **At once** | **Break at start of each execution**, **Launch debugger**, **Reuse plugin instance** and **Simulate original stage**: the next execution, even during a session. **Faithful: respond immediately**: the next operation received. **Reload DLL after build**: the next build. **Production warning**: the next session start. |
+| **At once, outside a session** | **Captures folder** and **Purge after (days)**. During a session the tool says so and applies them when the session stops. |
+| **Next session** | Every setting of **1. Tunnel**: tunnel type, devtunnel.exe path, manual URL, listener port, relay options. **Default caller scope**: at once when no session is running (the scope of a running session never changes). |
+| **Next DLL load** | **Default fidelity**, **Symbols folder**. |
+| **When the tool is reopened** | **Language**: close the tool's tab and open it again. |
+
 The tool also remembers, without showing them in this dialog: the recent DLLs per environment, the selected users per environment, and whether you have seen the data warning shown on first launch.
 
 **Restore defaults** puts every setting of the dialog back to its value of a new installation (tunnel type, ports, relay options, environments using the relay, folders, language…), after a confirmation. What is not a setting (recent DLLs, selected users, the data warning already accepted) is kept, and nothing is saved until you click **OK**.
