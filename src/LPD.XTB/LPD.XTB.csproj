@@ -16,7 +16,7 @@
     <PackageReference Include="MscrmTools.Xrm.Connection" Version="1.2025.9.64" />
     <!-- Workflow XAML reader and value evaluator: merged into LivePluginDebugger.dll (see MergeWorkflowCore), never
          shipped as a separate DLL, so it cannot clash with the copy another XrmToolBox tool installs. -->
-    <PackageReference Include="HamzaBarrak.Xrm.Workflow.Core" Version="1.2026.12.24" PrivateAssets="all" />
+    <PackageReference Include="HamzaBarrak.Xrm.Workflow.Core" Version="1.2026.12.25" PrivateAssets="all" />
     <PackageReference Include="ILRepack" Version="2.0.48" PrivateAssets="all" IncludeAssets="none" GeneratePathProperty="true" />
   </ItemGroup>
 

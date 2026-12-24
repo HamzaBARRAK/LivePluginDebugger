@@ -836,7 +836,7 @@ Values are typed as text: numbers (`12.5` or `12,5`), `true` / `false`, dates in
 
 The on-demand runs of a workflow cannot be captured: Dataverse allows no step on `ExecuteWorkflow` ("Custom SdkMessageProcessingStep … is not allowed on the message", checked on 2026-12-21). A workflow that also starts on create, update or delete is captured on those triggers; one that only runs on demand has **Capture the trigger** greyed: use **Run now**.
 
-The workflow XAML is read with [Xrm.Workflow.Core](https://github.com/HamzaBARRAK/XrmWorkflowCore) (MIT) 1.2026.12.24, merged into the tool's DLL.
+The workflow XAML is read with [Xrm.Workflow.Core](https://github.com/HamzaBARRAK/XrmWorkflowCore) (MIT) 1.2026.12.25, merged into the tool's DLL.
 
 ### Custom API main plugins
 

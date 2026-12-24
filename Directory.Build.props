@@ -1,9 +1,9 @@
 ﻿<Project>
   <PropertyGroup>
     <LangVersion>8.0</LangVersion>
-    <Version>1.2026.12.24</Version>
-    <AssemblyVersion>1.2026.12.24</AssemblyVersion>
-    <FileVersion>1.2026.12.24</FileVersion>
+    <Version>1.2026.12.25</Version>
+    <AssemblyVersion>1.2026.12.25</AssemblyVersion>
+    <FileVersion>1.2026.12.25</FileVersion>
     <Authors>Hamza BARRAK</Authors>
     <Company>Hamza BARRAK</Company>
     <Product>Live Plugin Debugger</Product>
